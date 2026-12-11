@@ -6,6 +6,7 @@ import { isStudy, STUDY_PREFIX, workload, type Plan, type PlanInputs } from "@ti
 import { useClasses, usePlan, usePlanInputs } from "@/lib/db/hooks";
 import { dayNames } from "@/lib/time";
 import { btn, cx, Note } from "@/components/ui";
+import { TimetableImage } from "@/components/TimetableImage";
 
 export default function PlanPage() {
   const t = useTranslations("plan");
@@ -36,7 +37,7 @@ export default function PlanPage() {
         <div className="flex flex-col gap-3 rounded-[20px] bg-inverse p-5 text-on-inverse">
           <p className="m-0 font-display text-xl font-bold">{hasReal ? t("introTitle") : t("needClasses")}</p>
           <p className="m-0 text-sm leading-5 text-on-inverse-muted">{hasReal ? t("introBody") : t("needClassesBody")}</p>
-          <Link href={hasReal ? "/plan/edit" : "/week"} className="mt-1 inline-flex h-12 items-center justify-center rounded-2xl bg-accent px-5 text-[15px] font-semibold text-on-accent no-underline">
+          <Link href={hasReal ? "/plan/edit" : "/week"} className="mt-1 inline-flex h-12 items-center justify-center rounded-2xl bg-on-inverse px-5 text-[15px] font-semibold text-inverse no-underline">
             {hasReal ? t("start") : t("goWeek")}
           </Link>
         </div>
@@ -97,6 +98,8 @@ export default function PlanPage() {
       {plan.unplaced.length > 0 && (
         <Note>{t("unplaced", { count: unplacedCount(plan, inputs), subjects: list.format(plan.unplaced) })}</Note>
       )}
+
+      <TimetableImage classes={classes} studyHours={num.format(minutes / 60)} />
 
       <section className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between">

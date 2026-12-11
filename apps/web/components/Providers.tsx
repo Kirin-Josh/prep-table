@@ -14,7 +14,7 @@ export const themeBootScript = `(function(){try{var t=localStorage.getItem("${TH
 function applyTheme(pref: string) {
   const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f1512" : "#f7f5ef");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#101125" : "#f2f2f5");
 }
 
 function ThemeSync() {

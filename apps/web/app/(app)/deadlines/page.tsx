@@ -115,7 +115,7 @@ function TaskRow({ task, now, timeZone }: { task: Task; now: number; timeZone: s
           <span
             className={cx(
               "rounded-md px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide",
-              task.kind === "exam" ? "bg-inverse text-on-inverse" : "bg-accent-soft text-accent-soft-ink",
+              task.kind === "exam" ? "bg-ink text-surface" : "bg-accent-soft text-accent-soft-ink",
             )}
           >
             {t(task.kind)}

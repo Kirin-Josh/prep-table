@@ -171,6 +171,20 @@
     "busiest": "{day} is your busiest day.",
     "freeDays": "{days} {count, plural, one {is} other {are}} completely free.",
     "change": "Change my answers",
+    "image": {
+      "title": "Your timetable",
+      "hint": "a picture to save or print",
+      "making": "Making your timetable picture…",
+      "failed": "Couldn’t make the picture. Try again later.",
+      "alt": "Your week as a timetable: {classes, plural, one {# class} other {# classes}} and {sessions, plural, one {# study session} other {# study sessions}}.",
+      "download": "Download image",
+      "share": "Share",
+      "imgTitle": "My week",
+      "imgSubtitle": "{classes, plural, one {# class} other {# classes}} · {sessions, plural, one {# study session} other {# study sessions}} · {hours} h of study",
+      "legendClass": "Class",
+      "legendStudy": "Study session",
+      "study": "Study"
+    },
     "summary": {
       "base": "{sessions, plural, =0 {No sessions this week.} one {# session, {hours} h a week.} other {# sessions, {hours} h a week.}}",
       "top": " Most time goes to {subjects}.",

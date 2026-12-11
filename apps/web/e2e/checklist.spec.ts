@@ -140,7 +140,23 @@ test("7–9. study plan: weights, exams, no overlaps, weekends off, change my an
   await expect(page.getByText(/sessions, \d+(\.\d)? h a week/)).toBeVisible();
 
   const sessions1 = (await liveClasses(page)).filter((c) => c.planId);
-  const n = (list: typeof sessions1, s: string) => list.filter((c) => c.name === `Study: ${s}`).length;
+
+  // The plan also gives the week as a picture, ready to download.
+  const pic = page.getByRole("img", { name: /^Your week as a timetable: \d+ classes and \d+ study sessions/ });
+  await expect(pic).toBeVisible();
+  expect(await pic.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1600);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download image" }).click()]);
+  expect(download.suggestedFilename()).toBe("my-timetable.png");
+  const png = await download.createReadStream().then(async (s) => {
+    const chunks: Buffer[] = [];
+    for await (const c of s) chunks.push(c as Buffer);
+    return Buffer.concat(chunks);
+  });
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  await download.saveAs("test-results/my-timetable.png");
+  await pic.screenshot({ path: "test-results/plan_timetable_image.png" });
+
+  const n =(list: typeof sessions1, s: string) => list.filter((c) => c.name === `Study: ${s}`).length;
   expect(n(sessions1, "Maths")).toBeGreaterThan(n(sessions1, "Physics")); // 7
   expect(sessions1.some((s) => s.day >= 5)).toBe(false); // 8
   for (const s of sessions1) {

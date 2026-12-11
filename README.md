@@ -2,6 +2,8 @@
 
 Mobile-first PWA for students: weekly timetable, reminders, deadlines and a study plan. See [SPEC.md](SPEC.md).
 
+Once a study plan is built, the plan screen also shows the whole week as a picture (PNG, light theme) to download or share. It is drawn on a canvas in `apps/web/lib/timetableImage.ts`, which only the plan screen loads.
+
 ## Status
 
 | Milestone | State |

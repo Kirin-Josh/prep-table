@@ -5,68 +5,68 @@
 /* Tokens: SPEC §8.2 / §8.8. Text pairs keep ≥ 4.5:1 in both themes. */
 :root {
   color-scheme: light;
-  --bg: #f7f5ef;
+  --bg: #f2f2f5;
   --surface: #ffffff;
-  --surface-2: #ece8de;
-  --border: #e4e0d5;
-  --border-strong: #bdb6a6;
-  --ink: #15211b;
-  --muted: #57605a;
-  --subtle: #7a817c;
-  --accent: #11704a;
+  --surface-2: #e7e7ee;
+  --border: #e1e1e8;
+  --border-strong: #b4b5c6;
+  --ink: #191a3a;
+  --muted: #5a5c78;
+  --subtle: #7c7e96;
+  --accent: #2e2f8f;
   --on-accent: #ffffff;
-  --accent-soft: #e3f0e8;
-  --accent-soft-ink: #0c5a3a;
-  --inverse: #15211b;
+  --accent-soft: #e8e8f7;
+  --accent-soft-ink: #2e2f8f;
+  --inverse: #2e2f8f;
   --on-inverse: #ffffff;
-  --on-inverse-muted: #c6cec9;
-  --inverse-track: #2e3b34;
-  --sun: #f5c542;
-  --on-sun: #15211b;
-  --warn-bg: #fdf1e2;
-  --warn-border: #f0c58c;
-  --warn-ink: #8a4a0b;
-  --bar: #9fc7b1;
-  --selected-border: #15211b;
+  --on-inverse-muted: #cdcef2;
+  --inverse-track: #4547a6;
+  --highlight: #ff7a1a;
+  --on-highlight: #191a3a;
+  --warn-bg: #fff1e6;
+  --warn-border: #ffc79e;
+  --warn-ink: #b33f00;
+  --bar: #b9bae6;
 }
 
 /* `data-theme` is always resolved ("system" → light/dark) by the inline script in app/layout.tsx. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f1512;
-  --surface: #18201c;
-  --surface-2: #212b26;
-  --border: #2c3731;
-  --border-strong: #46524b;
-  --ink: #eef2ef;
-  --muted: #a7b1ab;
-  --subtle: #7e8882;
-  --accent: #4cc38a;
-  --on-accent: #0f1512;
-  --accent-soft: #173327;
-  --accent-soft-ink: #8fe0b6;
-  --inverse: #233029;
-  --on-inverse: #eef2ef;
-  --on-inverse-muted: #a7b1ab;
-  --inverse-track: #33433b;
-  --warn-bg: #2f2213;
-  --warn-border: #6b4a1e;
-  --warn-ink: #f3b868;
-  --bar: #2f6b4d;
-  /* Checked on screen: dark --inverse is too close to --surface, so selected chips also get an accent edge. */
-  --selected-border: #4cc38a;
+  --bg: #101125;
+  --surface: #191a33;
+  --surface-2: #23244a;
+  --border: #2d2e55;
+  --border-strong: #4a4b78;
+  --ink: #ededf7;
+  --muted: #a9aac8;
+  --subtle: #7f80a3;
+  --accent: #8f91ff;
+  --on-accent: #101125;
+  --accent-soft: #25265a;
+  --accent-soft-ink: #c3c4ff;
+  --inverse: #25265a;
+  --on-inverse: #ededf7;
+  --on-inverse-muted: #b9bae6;
+  /* Not in the spec for dark: chosen to sit between --inverse and the subject bars. */
+  --inverse-track: #3a3c7a;
+  --bar: #4a4b78;
+  --warn-bg: #33200f;
+  --warn-border: #7a3d12;
+  --warn-ink: #ffb27a;
 }
 
-/* Subject colours (§8.2 palette). Elements set --subject to the stored light hex plus data-subject;
-   dark theme swaps in the paired dark value. The plan summary card always uses the dark value. */
+/* Subject colours (§8.2 palette). Elements set --subject-light to the stored light hex plus data-subject;
+   dark theme swaps in the paired dark value. The plan summary card always uses the dark value.
+   #D97706 (amber) is from the old palette: kept so subjects saved before the change still get a dark pair. */
 [data-theme="dark"] [data-subject="#2563EB"], .on-inverse [data-subject="#2563EB"] { --subject: #6d9bf5; }
-[data-theme="dark"] [data-subject="#D97706"], .on-inverse [data-subject="#D97706"] { --subject: #f2b35e; }
+[data-theme="dark"] [data-subject="#059669"], .on-inverse [data-subject="#059669"] { --subject: #34d399; }
 [data-theme="dark"] [data-subject="#7C3AED"], .on-inverse [data-subject="#7C3AED"] { --subject: #b39dfa; }
 [data-theme="dark"] [data-subject="#0D9488"], .on-inverse [data-subject="#0D9488"] { --subject: #2dd4bf; }
 [data-theme="dark"] [data-subject="#DB2777"], .on-inverse [data-subject="#DB2777"] { --subject: #f58bc0; }
-[data-theme="dark"] [data-subject="#059669"], .on-inverse [data-subject="#059669"] { --subject: #34d399; }
 [data-theme="dark"] [data-subject="#DC2626"], .on-inverse [data-subject="#DC2626"] { --subject: #f87171; }
 [data-theme="dark"] [data-subject="#475569"], .on-inverse [data-subject="#475569"] { --subject: #94a3b8; }
+[data-theme="dark"] [data-subject="#8B5E34"], .on-inverse [data-subject="#8B5E34"] { --subject: #c89b6d; }
+[data-theme="dark"] [data-subject="#D97706"], .on-inverse [data-subject="#D97706"] { --subject: #f2b35e; }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -85,16 +85,15 @@
   --color-on-inverse: var(--on-inverse);
   --color-on-inverse-muted: var(--on-inverse-muted);
   --color-inverse-track: var(--inverse-track);
-  --color-sun: var(--sun);
-  --color-on-sun: var(--on-sun);
+  --color-highlight: var(--highlight);
+  --color-on-highlight: var(--on-highlight);
   --color-warn-bg: var(--warn-bg);
   --color-warn-line: var(--warn-border);
   --color-warn-ink: var(--warn-ink);
   --color-bar: var(--bar);
-  --color-selected: var(--selected-border);
   --color-subject: var(--subject, var(--subject-light));
   --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
   --radius-card: 16px;
   --radius-field: 14px;
   --radius-banner: 18px;

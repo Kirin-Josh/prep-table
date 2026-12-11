@@ -51,16 +51,16 @@ function ToastView({ toast, onDone }: { toast: Toast; onDone: () => void }) {
   return (
     <div
       role={reminder ? "alert" : "status"}
-      className="animate-rise pointer-events-auto flex items-center gap-3 rounded-[14px] bg-inverse py-2 pl-4 pr-2 text-on-inverse"
+      className="animate-rise pointer-events-auto flex items-center gap-3 rounded-[14px] bg-ink py-2 pl-4 pr-2 text-surface"
     >
       {reminder && (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sun text-on-sun">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-highlight text-on-highlight">
           <IconBell size={18} />
         </span>
       )}
       <div className="min-w-0 flex-1 py-1.5">
         {toast.title && <p className="m-0 text-[15px] font-semibold">{toast.title}</p>}
-        <p className={reminder ? "m-0 text-[13px] text-on-inverse-muted" : "m-0 text-sm"}>{toast.message}</p>
+        <p className={reminder ? "m-0 text-[13px] text-surface/80" : "m-0 text-sm"}>{toast.message}</p>
       </div>
       {toast.action && (
         <button
@@ -69,13 +69,13 @@ function ToastView({ toast, onDone }: { toast: Toast; onDone: () => void }) {
             toast.action!.onClick();
             onDone();
           }}
-          className="h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-sun"
+          className="h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-surface underline underline-offset-2"
         >
           {toast.action.label}
         </button>
       )}
       {reminder && (
-        <button type="button" onClick={onDone} aria-label={t("dismiss")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-on-inverse-muted">
+        <button type="button" onClick={onDone} aria-label={t("dismiss")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-surface/80">
           <IconX />
         </button>
       )}

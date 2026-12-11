@@ -111,12 +111,12 @@ function Week() {
                 }}
                 className={cx(
                   "flex h-16 flex-col items-center justify-center gap-0.5 rounded-[14px] border p-0",
-                  on ? "border-selected bg-inverse text-on-inverse" : "border-line bg-surface text-ink",
+                  on ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink",
                 )}
               >
                 <span className="text-[11px] font-semibold uppercase tracking-wide">{n.replace(".", "").slice(0, 3)}</span>
                 <span className="font-display text-base font-bold">{Number(dates[i]!.slice(8, 10))}</span>
-                <span className={cx("h-[3px] w-3.5 rounded-sm", isToday ? (on ? "bg-sun" : "bg-accent") : "bg-transparent")} />
+                <span className={cx("h-[3px] w-3.5 rounded-sm", isToday ? "bg-highlight" : "bg-transparent")} />
               </button>
             );
           })}
@@ -199,7 +199,7 @@ function NextBanner({ next, names, duration }: { next: ReturnType<typeof nextCla
         : t("weekday", { day: names[cls.day]!, time: cls.start });
   return (
     <Link href={`/week?day=${cls.day}`} className="flex items-center gap-3.5 rounded-[18px] bg-inverse px-4 py-3.5 text-on-inverse no-underline" aria-live="polite">
-      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[14px] bg-sun text-on-sun">
+      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[14px] bg-highlight text-on-highlight">
         <span className="text-[10px] font-semibold tracking-wider">{t("badge")}</span>
         <span className="font-display text-[15px] font-bold">{cls.start}</span>
       </div>

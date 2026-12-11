@@ -34,7 +34,7 @@ Version 2 keeps every v1 behaviour, adds accounts, sync and background reminders
 | --- | --- | --- |
 | Framework | Next.js (App Router), TypeScript strict | Latest stable at init |
 | UI | Tailwind CSS v4 + CSS variable tokens (§8.8), Lucide icons | Light and dark via `prefers-color-scheme` plus manual toggle |
-| Fonts | Bricolage Grotesque (headings), Inter (body) | via `next/font`, system fallback |
+| Fonts | Plus Jakarta Sans (headings), Inter (body) | via `next/font`, system fallback |
 | Local data | IndexedDB through **Dexie** (+ `dexie-react-hooks`) | Source of truth on the device |
 | Backend | **Appwrite Cloud** (Auth, Databases, Functions) | Self-hostable later |
 | Algorithms | `packages/core` (pure TypeScript, no DOM, no Appwrite) | Portable to Dart later |
@@ -235,62 +235,64 @@ v2 additions over v1: **edit a class** (tap a class card → same form, prefille
 
 ## 8. Design
 
-Source of truth for layout: the **Student Timetable App** Design canvas, https://claude.ai/artifact/Gs5ReTnTtawccFWhrVz3TQ (artboards: Setup, Week, Add a class, Study plan, Plan questions, Deadlines). This section turns it into tokens and components so the code matches it. Light theme is designed; dark values below are the proposed mapping, to be checked on screen.
+Source of truth for layout: the **Student Timetable App** Design canvas, https://claude.ai/artifact/Gs5ReTnTtawccFWhrVz3TQ (artboards: Setup, Week, Add a class, Study plan, Plan questions, Deadlines).
+
+In the repo: `design/screens/*.png` (one image per screen, 2×) and `design/source/` (the canvas's artboard files). See `design/README.md` for which image goes with which route. This section turns it into tokens and components so the code matches it. Light theme is designed; dark values below are the proposed mapping, to be checked on screen.
 
 ### 8.1 Look
 
-Calm and paper-like: warm off-white background, white cards with hairline borders, deep green as the single action colour, sun yellow only to mark "now/next". Dark ink blocks (the next-class banner, the plan summary card, selected tabs and chips) give contrast without gradients. No shadows except the selected segment in a segmented control. No emoji; stroke icons only.
+Palette name: **Kaba**, after the kaba, the loose dress in bold printed fabric worn across Cameroon. A cool, light grey background with white cards and hairline borders; deep indigo as the single action colour and for the two hero blocks (next-class banner, plan summary card); a bright market orange used only to mark "now / next" and today. Near-black indigo ink for text and for selected tabs and chips. No gradients, no shadows except the selected segment in a segmented control. No emoji; stroke icons only.
 
 ### 8.2 Colour tokens
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--bg` | `#F7F5EF` | `#0F1512` | Page background |
-| `--surface` | `#FFFFFF` | `#18201C` | Cards, inputs, nav bar |
-| `--surface-2` | `#ECE8DE` | `#212B26` | Free-time rows, segmented track, info notes |
-| `--border` | `#E4E0D5` | `#2C3731` | Card and input borders, dividers |
-| `--border-strong` | `#BDB6A6` | `#46524B` | Dashed plan sessions, unchecked radios, switch off |
-| `--ink` | `#15211B` | `#EEF2EF` | Primary text |
-| `--muted` | `#57605A` | `#A7B1AB` | Secondary text, inactive nav |
-| `--subtle` | `#7A817C` | `#7E8882` | Placeholders and disabled text only |
-| `--accent` | `#11704A` | `#4CC38A` | Primary buttons, FAB, active nav, links, today mark |
-| `--on-accent` | `#FFFFFF` | `#0F1512` | Text/icons on accent |
-| `--accent-soft` | `#E3F0E8` | `#173327` | Selected option card, homework badge |
-| `--accent-soft-ink` | `#0C5A3A` | `#8FE0B6` | Text on accent-soft |
-| `--inverse` | `#15211B` | `#233029` | Banner, summary card, selected tabs/chips |
-| `--on-inverse` | `#FFFFFF` | `#EEF2EF` | Text on inverse |
-| `--on-inverse-muted` | `#C6CEC9` | `#A7B1AB` | Secondary text on inverse |
-| `--sun` | `#F5C542` | `#F5C542` | "Next" time tile, today mark on a selected tab (text on it: `--ink` light value) |
-| `--warn-bg` | `#FDF1E2` | `#2F2213` | Due ≤ 24 h card, warnings, exam-date pill |
-| `--warn-border` | `#F0C58C` | `#6B4A1E` | Border of due-soon card |
-| `--warn-ink` | `#8A4A0B` | `#F3B868` | Text on warn-bg |
+| `--bg` | `#F2F2F5` | `#101125` | Page background |
+| `--surface` | `#FFFFFF` | `#191A33` | Cards, inputs, nav bar |
+| `--surface-2` | `#E7E7EE` | `#23244A` | Free-time rows, segmented track, info notes |
+| `--border` | `#E1E1E8` | `#2D2E55` | Card and input borders, dividers |
+| `--border-strong` | `#B4B5C6` | `#4A4B78` | Dashed plan sessions, unchecked radios, switch off |
+| `--ink` | `#191A3A` | `#EDEDF7` | Primary text; fill of selected tabs and chips (text on it: `--surface`) |
+| `--muted` | `#5A5C78` | `#A9AAC8` | Secondary text, inactive nav |
+| `--subtle` | `#7C7E96` | `#7F80A3` | Placeholders and disabled text only |
+| `--accent` | `#2E2F8F` | `#8F91FF` | Primary buttons, FAB, active nav, links |
+| `--on-accent` | `#FFFFFF` | `#101125` | Text/icons on accent |
+| `--accent-soft` | `#E8E8F7` | `#25265A` | Selected option card, homework badge |
+| `--accent-soft-ink` | `#2E2F8F` | `#C3C4FF` | Text on accent-soft |
+| `--inverse` | `#2E2F8F` | `#25265A` | Next-class banner, plan summary card |
+| `--on-inverse` | `#FFFFFF` | `#EDEDF7` | Text on inverse |
+| `--on-inverse-muted` | `#CDCEF2` | `#B9BAE6` | Secondary text on inverse |
+| `--highlight` | `#FF7A1A` | `#FF7A1A` | "Next" time tile, today mark (text on it: `#191A3A` in both themes) |
+| `--warn-bg` | `#FFF1E6` | `#33200F` | Due ≤ 24 h card, warnings, exam-date pill |
+| `--warn-border` | `#FFC79E` | `#7A3D12` | Border of due-soon card |
+| `--warn-ink` | `#B33F00` | `#FFB27A` | Text on warn-bg |
 
-All text pairs meet 4.5:1. Never put `--muted` text on `--surface-2` below 13 px.
+All text pairs meet 4.5:1. Orange is never used for text on white (it fails contrast); it is a fill with ink text on top, or a small mark.
 
-**Subject palette** (assigned in order, cycles after 8). Used for the class colour bar, dots and plan bars, never for text.
+**Subject palette** (assigned in order, cycles after 8). Used for the class colour bar, dots and plan bars, never for text. No orange in it, so a subject never looks like the "now" marker.
 
 | # | Light | Dark |
 | --- | --- | --- |
 | 1 | `#2563EB` blue | `#6D9BF5` |
-| 2 | `#D97706` amber | `#F2B35E` |
+| 2 | `#059669` green | `#34D399` |
 | 3 | `#7C3AED` violet | `#B39DFA` |
 | 4 | `#0D9488` teal | `#2DD4BF` |
 | 5 | `#DB2777` pink | `#F58BC0` |
-| 6 | `#059669` green | `#34D399` |
-| 7 | `#DC2626` red | `#F87171` |
-| 8 | `#475569` slate | `#94A3B8` |
+| 6 | `#DC2626` red | `#F87171` |
+| 7 | `#475569` slate | `#94A3B8` |
+| 8 | `#8B5E34` brown | `#C89B6D` |
 
 ### 8.3 Typography
 
-Display: **Bricolage Grotesque** 700. Body/UI: **Inter** 400/500/600.
+Display: **Plus Jakarta Sans** 700. Body/UI: **Inter** 400/500/600.
 
 | Style | Font | Size / line | Weight | Notes |
 | --- | --- | --- | --- | --- |
-| `display` | Bricolage | 32 / 38 | 700 | Setup step title; letter-spacing −0.02em |
-| `title` | Bricolage | 30 / 36 | 700 | Screen titles (Week, Study plan, Deadlines); −0.02em |
-| `bar-title` | Bricolage | 20 / 26 | 700 | Centered title on sub-screens |
-| `section` | Bricolage | 18 / 24 | 700 | "Friday · today", "Weekly workload" |
-| `stat` | Bricolage | 30 / 36 | 700 | Numbers on the plan card |
+| `display` | Jakarta | 32 / 38 | 700 | Setup step title; letter-spacing −0.02em |
+| `title` | Jakarta | 30 / 36 | 700 | Screen titles (Week, Study plan, Deadlines); −0.02em |
+| `bar-title` | Jakarta | 20 / 26 | 700 | Centered title on sub-screens |
+| `section` | Jakarta | 18 / 24 | 700 | "Friday · today", "Weekly workload" |
+| `stat` | Jakarta | 30 / 36 | 700 | Numbers on the plan card |
 | `body-lg` | Inter | 16 / 22 | 500 | Inputs, primary buttons (600) |
 | `body` | Inter | 15 / 20 | 600 | Card titles |
 | `body-sm` | Inter | 14 / 20 | 400–600 | Labels, helper copy |
@@ -318,25 +320,25 @@ Lucide (`lucide-react`), 2 px stroke, 18–22 px, `currentColor`. Used: calendar
 | --- | --- |
 | `AppBar` | Main screens: meta line (13 px muted) above `title`, optional 44 px icon button right. Sub-screens: back icon button (44, radius 14, bordered) · centered `bar-title` · 44 px spacer. |
 | `BottomNav` | 3 tabs (Week, Study plan, Deadlines), fixed, `--surface`, top border, icon 22 + label 12. Active: `--accent`, weight 600, `aria-current="page"`. |
-| `NextClassBanner` | `--inverse` block, radius 18, padding 14/16. Left: 48×48 `--sun` tile with "NEXT" (10 px caps) and time (15 px Bricolage). Right: "Today at 13:00 · in 1 h 20 min" (12 px), subject (17 px 600), room (13 px). |
-| `DayTabs` | 7-column grid, gap 4, each 64 tall: weekday caps 11 px + date 16 px Bricolage + 14×3 mark (today: `--accent`, or `--sun` when selected). Selected: `--inverse` fill. `role="tablist"`. |
+| `NextClassBanner` | `--inverse` block, radius 18, padding 14/16. Left: 48×48 `--highlight` tile with "NEXT" (10 px caps) and time (15 px Jakarta). Right: "Today at 13:00 · in 1 h 20 min" (12 px), subject (17 px 600), room (13 px). |
+| `DayTabs` | 7-column grid, gap 4, each 64 tall: weekday caps 11 px + date 16 px Jakarta + 14×3 mark on today in `--highlight`. Selected: `--ink` fill, `--surface` text. `role="tablist"`. |
 | `ClassCard` | Row: time column 52 px (start 600 / end muted, 13 px) · 10×36 colour bar radius 5 · name (15/600, ellipsis) + room or "Study plan session" (13 muted) · 44 px delete icon. Normal: `--surface` + border, radius 16. Plan session: transparent + dashed border. Tap opens edit. |
 | `FreeTimeRow` | `--surface-2`, radius 14, padding 4/4/4/14: "11:15–13:00 · 1 h 45 min" + white 40 px button "+ Study block" in `--accent` text. |
 | `EmptyDay` | Dashed `--border-strong` box, radius 16, centered title + one line. |
 | `Fab` | 56×56, radius 18, `--accent`, plus icon; bottom 92 px (above nav), right 20. |
 | `TextField` | Label 14/600 above (optional hint in muted 400), input 52 tall, radius 14, `--surface`, border; focus: 2 px `--accent` ring. Errors: 13 px `--warn-ink` below with `role="alert"`. |
 | `SegmentedControl` | Track `--surface-2` radius 16 padding 4; segments 44 tall radius 12; selected `--surface` with a 1 px shadow. Used for "One class / Generate my week". |
-| `ChoiceChips` | Equal grid of 44–48 px buttons radius 10–12. Selected: `--inverse` fill, `--on-inverse` text. Unselected: `--surface`/`--bg` + border. Used for day picker, comfort level, session length, focus time (with a 12 px sub-label). `aria-pressed` or radio roles. |
+| `ChoiceChips` | Equal grid of 44–48 px buttons radius 10–12. Selected: `--ink` fill, `--surface` text. Unselected: `--surface`/`--bg` + border. Used for day picker, comfort level, session length, focus time (with a 12 px sub-label). `aria-pressed` or radio roles. |
 | `OptionCard` | Setup level choice: 16 px padding, radius 16, 2 px border; 22 px radio; title 16/600 + hint 13 muted. Selected: `--accent-soft` fill, `--accent` border. |
 | `Stepper` | Row card: label left, `−` value `+` right; buttons 44×44 radius 12. |
 | `Switch` | 48×28 track radius 14 (`--accent` on, `--border-strong` off), 22 px white knob. Whole row is the button, `role="switch"`. |
-| `PlanSummaryCard` | `--inverse`, radius 20, padding 18: three stats (`stat` + 13 px label), one-sentence summary (14/20), per-subject bars (8 px tall, track `#2E3B34`, fill = subject colour dark variant). |
-| `WorkloadBars` | Row per day: day label 32 px · 14 px bar on `--surface-2` (fill `#9FC7B1`, busiest day `--accent`) · hours right-aligned. One sentence naming busiest and lightest day below. |
-| `TaskCard` | 24 px rounded-square checkbox (radius 8; done = `--accent` fill + white check) in a 44 px hit area · title 15/600 (done: muted + strikethrough) · meta: type badge (EXAM = `--inverse`, HOMEWORK = `--accent-soft`) + subject · date · due label right (13/600). Due ≤ 24 h: `--warn-bg`, `--warn-border`, label in `--warn-ink`. |
+| `PlanSummaryCard` | `--inverse`, radius 20, padding 18: three stats (`stat` + 13 px label), one-sentence summary (14/20), per-subject bars (8 px tall, track `#4547A6`, fill = subject colour dark variant). |
+| `WorkloadBars` | Row per day: day label 32 px · 14 px bar on `--surface-2` (fill `#B9BAE6`, busiest day `--accent`) · hours right-aligned. One sentence naming busiest and lightest day below. |
+| `TaskCard` | 24 px rounded-square checkbox (radius 8; done = `--accent` fill + white check) in a 44 px hit area · title 15/600 (done: muted + strikethrough) · meta: type badge (EXAM = `--ink` with `--surface` text, HOMEWORK = `--accent-soft`) + subject · date · due label right (13/600). Due ≤ 24 h: `--warn-bg`, `--warn-border`, label in `--warn-ink`. |
 | `Notice` | Radius 12, padding 10/12, 13/18 text. Warning = `--warn-bg`/`--warn-ink`; info = `--surface-2` with bell icon. |
 | `ProgressDots` | Setup steps: 4 bars 28×6 radius 3, done/current `--accent`, rest `--border`. |
 | `PrimaryButton` | 56 tall, radius 16, `--accent`, 16/600 `--on-accent`. Sticky at the bottom of form screens (20 px sides, 24 px bottom). Secondary: 52 tall, 1.5 px `--ink` border, transparent. |
-| `Toast` | `--inverse`, radius 14, 14 px text, bottom above nav, auto-hide 4 s, `role="status"`. Used for in-page reminders and undo. |
+| `Toast` | `--ink` with `--surface` text, radius 14, 14 px text, bottom above nav, auto-hide 4 s, `role="status"`. Used for in-page reminders and undo. |
 
 ### 8.7 Screen notes
 
@@ -354,18 +356,18 @@ Lucide (`lucide-react`), 2 px stroke, 18–22 px, `currentColor`. Used: calendar
 @import "tailwindcss";
 
 :root {
-  --bg:#F7F5EF; --surface:#FFFFFF; --surface-2:#ECE8DE; --border:#E4E0D5; --border-strong:#BDB6A6;
-  --ink:#15211B; --muted:#57605A; --subtle:#7A817C;
-  --accent:#11704A; --on-accent:#FFFFFF; --accent-soft:#E3F0E8; --accent-soft-ink:#0C5A3A;
-  --inverse:#15211B; --on-inverse:#FFFFFF; --on-inverse-muted:#C6CEC9; --sun:#F5C542;
-  --warn-bg:#FDF1E2; --warn-border:#F0C58C; --warn-ink:#8A4A0B;
+  --bg:#F2F2F5; --surface:#FFFFFF; --surface-2:#E7E7EE; --border:#E1E1E8; --border-strong:#B4B5C6;
+  --ink:#191A3A; --muted:#5A5C78; --subtle:#7C7E96;
+  --accent:#2E2F8F; --on-accent:#FFFFFF; --accent-soft:#E8E8F7; --accent-soft-ink:#2E2F8F;
+  --inverse:#2E2F8F; --on-inverse:#FFFFFF; --on-inverse-muted:#CDCEF2; --highlight:#FF7A1A;
+  --warn-bg:#FFF1E6; --warn-border:#FFC79E; --warn-ink:#B33F00;
 }
 [data-theme="dark"] {
-  --bg:#0F1512; --surface:#18201C; --surface-2:#212B26; --border:#2C3731; --border-strong:#46524B;
-  --ink:#EEF2EF; --muted:#A7B1AB; --subtle:#7E8882;
-  --accent:#4CC38A; --on-accent:#0F1512; --accent-soft:#173327; --accent-soft-ink:#8FE0B6;
-  --inverse:#233029; --on-inverse:#EEF2EF; --on-inverse-muted:#A7B1AB;
-  --warn-bg:#2F2213; --warn-border:#6B4A1E; --warn-ink:#F3B868;
+  --bg:#101125; --surface:#191A33; --surface-2:#23244A; --border:#2D2E55; --border-strong:#4A4B78;
+  --ink:#EDEDF7; --muted:#A9AAC8; --subtle:#7F80A3;
+  --accent:#8F91FF; --on-accent:#101125; --accent-soft:#25265A; --accent-soft-ink:#C3C4FF;
+  --inverse:#25265A; --on-inverse:#EDEDF7; --on-inverse-muted:#B9BAE6;
+  --warn-bg:#33200F; --warn-border:#7A3D12; --warn-ink:#FFB27A;
 }
 
 @theme inline {
@@ -375,15 +377,15 @@ Lucide (`lucide-react`), 2 px stroke, 18–22 px, `currentColor`. Used: calendar
   --color-accent: var(--accent); --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft); --color-accent-soft-ink: var(--accent-soft-ink);
   --color-inverse: var(--inverse); --color-on-inverse: var(--on-inverse); --color-on-inverse-muted: var(--on-inverse-muted);
-  --color-sun: var(--sun);
+  --color-highlight: var(--highlight);
   --color-warn-bg: var(--warn-bg); --color-warn-line: var(--warn-border); --color-warn-ink: var(--warn-ink);
-  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-display: var(--font-jakarta), system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --radius-card: 16px; --radius-field: 14px; --radius-banner: 18px; --radius-hero: 20px;
 }
 ```
 
-Set `data-theme` on `<html>` from `profile.theme` ("system" follows `prefers-color-scheme`). Load fonts with `next/font/google` as CSS variables `--font-bricolage` and `--font-inter`.
+Set `data-theme` on `<html>` from `profile.theme` ("system" follows `prefers-color-scheme`). Load fonts with `next/font/google` as CSS variables `--font-jakarta` and `--font-inter`.
 
 ---
 

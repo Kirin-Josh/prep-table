@@ -28,7 +28,7 @@ export const inputCls =
 export function chipCls(on: boolean) {
   return cx(
     "h-11 rounded-xl border px-1 text-[13px] font-semibold",
-    on ? "border-selected bg-inverse text-on-inverse" : "border-line bg-surface text-ink",
+    on ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink",
   );
 }
 
@@ -131,7 +131,7 @@ export function Segmented<T extends string | number>({
             className={cx(
               "rounded-xl border px-1.5 text-[13px] font-semibold",
               size === "lg" ? "py-3" : "min-h-11",
-              on ? "border-selected bg-inverse text-on-inverse" : "border-line bg-surface text-ink",
+              on ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink",
             )}
           >
             <span className="block">{o.label}</span>

@@ -7,10 +7,10 @@ import { fileURLToPath } from "node:url";
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "icons");
 mkdirSync(out, { recursive: true });
 
-const GREEN = [0x11, 0x70, 0x4a];
+const INDIGO = [0x2e, 0x2f, 0x8f];
 const WHITE = [0xff, 0xff, 0xff];
-const YELLOW = [0xf5, 0xc5, 0x42];
-const INK = [0x15, 0x21, 0x1b];
+const ORANGE = [0xff, 0x7a, 0x1a];
+const INK = [0x19, 0x1a, 0x3a];
 
 /** Signed distance to a rounded rectangle (unit coordinates). */
 function rrect(x, y, x0, y0, x1, y1, r) {
@@ -25,15 +25,15 @@ function layers({ round, scale }) {
   const s = (v) => 0.5 + (v - 0.5) * scale;
   const R = (x0, y0, x1, y1, r) => (x, y) => rrect(x, y, s(x0), s(y0), s(x1), s(y1), r * scale);
   return [
-    [round ? (x, y) => rrect(x, y, 0, 0, 1, 1, 0.22) : () => -1, GREEN],
+    [round ? (x, y) => rrect(x, y, 0, 0, 1, 1, 0.22) : () => -1, INDIGO],
     [R(0.24, 0.29, 0.76, 0.77, 0.07), WHITE],
     [R(0.24, 0.29, 0.76, 0.43, 0.07), INK],
     [R(0.24, 0.39, 0.76, 0.43, 0), INK],
     [R(0.335, 0.22, 0.385, 0.35, 0.025), WHITE],
     [R(0.615, 0.22, 0.665, 0.35, 0.025), WHITE],
-    [R(0.31, 0.5, 0.45, 0.6, 0.025), [0xcf, 0xe3, 0xd7]],
-    [R(0.55, 0.5, 0.69, 0.6, 0.025), YELLOW],
-    [R(0.31, 0.64, 0.45, 0.72, 0.025), [0xcf, 0xe3, 0xd7]],
+    [R(0.31, 0.5, 0.45, 0.6, 0.025), [0xcd, 0xce, 0xf2]],
+    [R(0.55, 0.5, 0.69, 0.6, 0.025), ORANGE],
+    [R(0.31, 0.64, 0.45, 0.72, 0.025), [0xcd, 0xce, 0xf2]],
   ];
 }
 
