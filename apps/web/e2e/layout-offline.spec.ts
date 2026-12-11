@@ -74,3 +74,16 @@ test("11. works offline after the first load and keeps changes made offline", as
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await context.setOffline(false);
 });
+
+test("12. accounts: optional; without an Appwrite project the app says so, and a bad link explains itself", async ({ page }) => {
+  await skipSetup(page);
+  await page.goto("/settings");
+  const account = page.locator("section", { has: page.getByRole("heading", { name: "Account" }) });
+  await expect(account.getByText("Sign-in isn’t set up for this copy of the app.")).toBeVisible();
+
+  await page.goto("/auth/callback");
+  await expect(page.getByRole("heading", { name: "Couldn’t sign you in" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /expired or was already used/ })).toBeVisible();
+  await page.getByRole("link", { name: "Back to settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+});

@@ -1,0 +1,710 @@
+{
+  "projectId": "6b1c71a60026393a4cfc",
+  "projectName": "Timetable",
+  "tablesDB": [
+    {
+      "$id": "timetable",
+      "name": "timetable",
+      "enabled": true
+    }
+  ],
+  "tables": [
+    {
+      "$id": "profiles",
+      "$permissions": [
+        "create(\"users\")"
+      ],
+      "databaseId": "timetable",
+      "name": "profiles",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "userId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 60,
+          "default": null
+        },
+        {
+          "key": "level",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 12,
+          "default": null
+        },
+        {
+          "key": "timeZone",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null
+        },
+        {
+          "key": "leadMinutes",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 30,
+          "default": null
+        },
+        {
+          "key": "locale",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 2,
+          "default": null
+        },
+        {
+          "key": "theme",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 6,
+          "default": null
+        },
+        {
+          "key": "onboarded",
+          "type": "boolean",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "generator",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 4000,
+          "default": null
+        },
+        {
+          "key": "updatedAt",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_user_updated",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "userId",
+            "updatedAt"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "classes",
+      "$permissions": [
+        "create(\"users\")"
+      ],
+      "databaseId": "timetable",
+      "name": "classes",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "userId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 60,
+          "default": null
+        },
+        {
+          "key": "day",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 6,
+          "default": null
+        },
+        {
+          "key": "start",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 5,
+          "default": null
+        },
+        {
+          "key": "end",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 5,
+          "default": null
+        },
+        {
+          "key": "room",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 40,
+          "default": null
+        },
+        {
+          "key": "color",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 7,
+          "default": null
+        },
+        {
+          "key": "planId",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "updatedAt",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        },
+        {
+          "key": "deletedAt",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_user_updated",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "userId",
+            "updatedAt"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "tasks",
+      "$permissions": [
+        "create(\"users\")"
+      ],
+      "databaseId": "timetable",
+      "name": "tasks",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "userId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 120,
+          "default": null
+        },
+        {
+          "key": "kind",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 10,
+          "default": null
+        },
+        {
+          "key": "subject",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 60,
+          "default": null
+        },
+        {
+          "key": "dueAt",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        },
+        {
+          "key": "done",
+          "type": "boolean",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "updatedAt",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        },
+        {
+          "key": "deletedAt",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_user_updated",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "userId",
+            "updatedAt"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_done_due",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "done",
+            "dueAt"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "plan_inputs",
+      "$permissions": [
+        "create(\"users\")"
+      ],
+      "databaseId": "timetable",
+      "name": "plan_inputs",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "userId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "levels",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 4000,
+          "default": null
+        },
+        {
+          "key": "exams",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 4000,
+          "default": null
+        },
+        {
+          "key": "focus",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 10,
+          "default": null
+        },
+        {
+          "key": "hoursPerWeek",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 1,
+          "max": 30,
+          "default": null
+        },
+        {
+          "key": "weekends",
+          "type": "boolean",
+          "required": true,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "sessionMinutes",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 30,
+          "max": 90,
+          "default": null
+        },
+        {
+          "key": "updatedAt",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_user_updated",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "userId",
+            "updatedAt"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "plans",
+      "$permissions": [
+        "create(\"users\")"
+      ],
+      "databaseId": "timetable",
+      "name": "plans",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "userId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "inputsId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 500,
+          "default": null
+        },
+        {
+          "key": "sessionCount",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        },
+        {
+          "key": "minutes",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        },
+        {
+          "key": "unplaced",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "size": 60,
+          "default": null
+        },
+        {
+          "key": "createdAt",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        },
+        {
+          "key": "updatedAt",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        },
+        {
+          "key": "deletedAt",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_user_updated",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "userId",
+            "updatedAt"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "push_subscriptions",
+      "$permissions": [],
+      "databaseId": "timetable",
+      "name": "push_subscriptions",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "userId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "endpoint",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 1000,
+          "default": null
+        },
+        {
+          "key": "p256dh",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 200,
+          "default": null
+        },
+        {
+          "key": "auth",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 100,
+          "default": null
+        },
+        {
+          "key": "userAgent",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 300,
+          "default": null
+        },
+        {
+          "key": "createdAt",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        },
+        {
+          "key": "lastOkAt",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_user",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "userId"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_endpoint",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "endpoint"
+          ],
+          "orders": [
+            "ASC"
+          ],
+          "lengths": [
+            767
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "reminder_log",
+      "$permissions": [],
+      "databaseId": "timetable",
+      "name": "reminder_log",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "userId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "refId",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 36,
+          "default": null
+        },
+        {
+          "key": "kind",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 10,
+          "default": null
+        },
+        {
+          "key": "occurrence",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 30,
+          "default": null
+        },
+        {
+          "key": "sentAt",
+          "type": "integer",
+          "required": true,
+          "array": false,
+          "min": 0,
+          "max": 9007199254740991,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "key": "once",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "userId",
+            "refId",
+            "kind",
+            "occurrence"
+          ],
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC",
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_sent",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "sentAt"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    }
+  ]
+}

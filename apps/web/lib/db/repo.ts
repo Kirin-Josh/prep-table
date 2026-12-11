@@ -42,10 +42,10 @@ export function defaultProfile(): Profile {
 const enqueue = (table: TableName, ids: string[], at: number) =>
   ids.length ? db.outbox.bulkAdd(ids.map((recordId) => ({ table, recordId, at }))) : Promise.resolve();
 
-/** userId stamped on new records: empty until sign-in (M2 fills it in). */
+/** userId stamped on new records: the signed-in account (meta "account"), empty when signed out. */
 async function currentUserId(): Promise<string> {
-  const p = await db.profile.get(LOCAL_PROFILE_ID);
-  return p && p.id !== LOCAL_PROFILE_ID ? p.id : "";
+  const a = (await db.meta.get("account"))?.value as { userId?: string } | undefined;
+  return a?.userId ?? "";
 }
 
 // ---------- Profile ----------
@@ -71,7 +71,7 @@ export type ClassInput = Pick<Class, "name" | "day" | "start" | "end" | "room"> 
 export const liveClasses = () => db.classes.filter((c) => c.deletedAt === null).toArray();
 
 export async function addClass(input: ClassInput): Promise<Class> {
-  return db.transaction("rw", db.classes, db.outbox, db.profile, async () => {
+  return db.transaction("rw", db.classes, db.outbox, db.profile, db.meta, async () => {
     const now = Date.now();
     const existing = (await liveClasses()).filter((c) => c.planId === null);
     const record = classSchema.parse({
@@ -127,7 +127,7 @@ export const restoreClass = (id: string) => db.transaction("rw", db.classes, db.
 
 /** Generator result: replaces ALL classes, study-plan sessions included (§8.1 step 7). */
 export async function replaceAllClasses(classes: Class[]): Promise<void> {
-  await db.transaction("rw", [db.classes, db.plans, db.outbox, db.profile], async () => {
+  await db.transaction("rw", [db.classes, db.plans, db.outbox, db.profile, db.meta], async () => {
     const now = Date.now();
     const userId = await currentUserId();
     const old = (await liveClasses()).map((c) => c.id);
@@ -149,7 +149,7 @@ export async function replaceAllClasses(classes: Class[]): Promise<void> {
 export type TaskInput = Pick<Task, "title" | "kind" | "subject" | "dueAt">;
 
 export async function addTask(input: TaskInput): Promise<Task> {
-  return db.transaction("rw", db.tasks, db.outbox, db.profile, async () => {
+  return db.transaction("rw", db.tasks, db.outbox, db.profile, db.meta, async () => {
     const now = Date.now();
     const record = taskSchema.parse({
       id: newId(),
@@ -182,7 +182,7 @@ export const restoreTask = (id: string) => db.transaction("rw", db.tasks, db.out
 
 /** Saves the answers, the plan and its sessions; deletes only the previous plan's sessions (§8.2). */
 export async function savePlan(inputs: PlanInputs, plan: Omit<Plan, "userId" | "updatedAt" | "deletedAt">, sessions: Class[]) {
-  await db.transaction("rw", [db.classes, db.plans, db.planInputs, db.outbox, db.profile], async () => {
+  await db.transaction("rw", [db.classes, db.plans, db.planInputs, db.outbox, db.profile, db.meta], async () => {
     const now = Date.now();
     const userId = await currentUserId();
 

@@ -7,6 +7,7 @@ import { useProfile } from "@/lib/db/hooks";
 import { clearAll, updateProfile } from "@/lib/db/repo";
 import { beep, notificationState, requestNotifications, showSystemNotification, type NotifyState } from "@/lib/reminders/inPage";
 import { useToast } from "@/components/Toaster";
+import { AccountSection } from "@/components/AccountSection";
 import { btn, cx, Field, inputCls, Segmented, TopBar, TwoTapButton } from "@/components/ui";
 
 const LEADS = [0, 5, 10, 15, 30] as const;
@@ -88,8 +89,7 @@ function Settings({ profile }: { profile: Profile }) {
       </Section>
 
       <Section title={t("account")}>
-        <p className="m-0 text-sm leading-5">{t("accountBody")}</p>
-        <p className="m-0 text-[13px] text-muted">{t("accountSoon")}</p>
+        <AccountSection />
       </Section>
 
       <Section title={t("profile")}>
