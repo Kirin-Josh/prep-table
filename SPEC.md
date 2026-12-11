@@ -1,0 +1,571 @@
+# Student Timetable App: Build Specification
+
+Version 2.0 (full-stack web, PWA). Supersedes the v1.0 single-file prototype spec.
+Status: ready to build. Owner: Kirin.
+
+---
+
+## 1. Summary
+
+A mobile-first Progressive Web App that helps students build a weekly class timetable, get reminders (even with the browser closed), track homework and exam deadlines, and get a personal study plan.
+
+Version 2 keeps every v1 behaviour, adds accounts, sync and background reminders, and is structured so a native mobile client can be added later against the same backend.
+
+### 1.1 Goals
+
+- Zero to a working weekly timetable in under two minutes.
+- Works with **no account** and **no network** after first load. Signing in only adds sync and backup.
+- Reminders before classes and deadlines that arrive when the app is closed (Web Push).
+- Fast on low-end Android phones and weak connections (Cameroon first).
+- One backend that a future Flutter or Capacitor app can reuse unchanged.
+
+### 1.2 Non-goals (v2)
+
+- Native app store builds (planned, see §16).
+- Multi-week or date-specific class scheduling (timetable still repeats weekly).
+- School system or Google Calendar integration (ICS export comes later).
+- Teacher/admin roles.
+
+---
+
+## 2. Tech stack
+
+| Layer | Choice | Notes |
+| --- | --- | --- |
+| Framework | Next.js (App Router), TypeScript strict | Latest stable at init |
+| UI | Tailwind CSS v4 + CSS variable tokens (§8.8), Lucide icons | Light and dark via `prefers-color-scheme` plus manual toggle |
+| Fonts | Bricolage Grotesque (headings), Inter (body) | via `next/font`, system fallback |
+| Local data | IndexedDB through **Dexie** (+ `dexie-react-hooks`) | Source of truth on the device |
+| Backend | **Appwrite Cloud** (Auth, Databases, Functions) | Self-hostable later |
+| Algorithms | `packages/core` (pure TypeScript, no DOM, no Appwrite) | Portable to Dart later |
+| PWA | Service worker via **Serwist** (`@serwist/next`) | Offline shell + push handler |
+| Push | Web Push (VAPID) with the `web-push` library in an Appwrite Function | |
+| i18n | `next-intl`, English first, French in milestone 5 | All strings in message files from day one |
+| Validation | Zod | Shared between forms, sync and functions |
+| Tests | Vitest (core + data), Playwright (e2e, 360px viewport) | |
+| Package manager | pnpm workspaces | |
+| Hosting | Vercel (web) | Appwrite Sites is an alternative |
+
+---
+
+## 3. Repository layout
+
+```
+timetable/
+├─ apps/
+│  └─ web/                     Next.js app
+│     ├─ app/
+│     │  ├─ (app)/week/        Week view (home)
+│     │  ├─ (app)/plan/        Study plan summary + workload
+│     │  ├─ (app)/plan/edit/   Study plan questions
+│     │  ├─ (app)/deadlines/   Deadlines list
+│     │  ├─ (app)/add/         Add a class / Generate my week
+│     │  ├─ setup/             First-time setup (4 steps)
+│     │  ├─ settings/          Reminders, account, theme, language, export, reset
+│     │  ├─ auth/callback/     Magic link / OAuth return
+│     │  └─ layout.tsx
+│     ├─ components/
+│     ├─ lib/
+│     │  ├─ db/                Dexie schema, repositories
+│     │  ├─ sync/              Sync queue + pull/push
+│     │  ├─ appwrite/          Client, auth helpers
+│     │  ├─ reminders/         In-page scheduler, push subscription
+│     │  └─ time.ts            Day/time helpers (see §6)
+│     ├─ messages/en.json
+│     ├─ public/manifest.webmanifest
+│     └─ sw.ts                 Service worker (Serwist)
+├─ packages/
+│  └─ core/                    generator, planner, freeTime, workload, copyAsText
+│     ├─ src/
+│     └─ test/
+├─ functions/
+│  ├─ send-reminders/          Scheduled every minute
+│  └─ cleanup/                 Daily: prune reminder log, dead push subscriptions
+├─ appwrite.json               Appwrite CLI project config (databases, functions)
+└─ SPEC.md
+```
+
+Rule: **UI never talks to Appwrite directly.** Components call repositories in `lib/db`, which write to Dexie and enqueue sync. Swapping the backend touches `lib/sync` and `lib/appwrite` only.
+
+---
+
+## 4. Data model
+
+### 4.1 Shared rules
+
+- IDs are client-generated UUID v4 strings (works offline; same ID locally and in Appwrite).
+- Every record has `userId` (empty string until sign-in), `updatedAt` (epoch ms, set on every write) and `deletedAt` (epoch ms or null; soft delete for sync).
+- Days: `0` = Monday … `6` = Sunday. Times: `"HH:MM"` 24-hour, in the user's time zone.
+
+### 4.2 Entities
+
+```ts
+Profile {
+  id: string                // = userId once signed in, "local" before
+  name: string              // optional, from setup
+  level: "secondary" | "university" | "self"
+  timeZone: string          // IANA, e.g. "Africa/Douala"; detected, editable
+  leadMinutes: 0 | 5 | 10 | 15 | 30   // 0 = class reminders off
+  locale: "en" | "fr"
+  theme: "system" | "light" | "dark"
+  onboarded: boolean
+  generator: GeneratorInputs | null  // last generator answers
+  updatedAt: number
+}
+
+Class {
+  id: string; userId: string
+  name: string              // 1..60 chars
+  day: 0..6
+  start: "HH:MM"; end: "HH:MM"      // end > start
+  room: string              // 0..40 chars
+  color: string             // hex from palette
+  planId: string | null     // set on study-plan sessions
+  updatedAt: number; deletedAt: number | null
+}
+
+Task {
+  id: string; userId: string
+  title: string             // 1..120 chars
+  kind: "homework" | "exam"
+  subject: string           // optional
+  dueAt: number             // epoch ms (absolute instant)
+  done: boolean
+  updatedAt: number; deletedAt: number | null
+}
+
+PlanInputs {
+  id: string; userId: string
+  levels: Record<subject, 1 | 2 | 3>   // 3 struggling, 2 getting there, 1 strong
+  exams: Record<subject, "YYYY-MM-DD" | "">
+  focus: "morning" | "afternoon" | "evening"
+  hoursPerWeek: number      // 1..30
+  weekends: boolean
+  sessionMinutes: 30 | 45 | 60 | 90
+  updatedAt: number
+}
+
+Plan {
+  id: string; userId: string
+  inputsId: string
+  summary: string           // sentence shown on the plan card
+  sessionCount: number; minutes: number
+  unplaced: string[]        // subjects whose sessions did not fit
+  createdAt: number; updatedAt: number; deletedAt: number | null
+}
+
+GeneratorInputs {
+  subjects: { name: string; perWeek: number }[]   // perWeek 1..7
+  days: boolean[6]          // Mon..Sat
+  dayStart: "HH:MM"; dayEnd: "HH:MM"
+  sessionMinutes: number; breakMinutes: number
+}
+```
+
+Server-only:
+
+```ts
+PushSubscription { id; userId; endpoint; p256dh; auth; userAgent; createdAt; lastOkAt }
+ReminderLog      { id; userId; refId; kind: "class" | "task24h" | "task1h"; occurrence: string; sentAt }
+                 // unique on (userId, refId, kind, occurrence); occurrence = local date "YYYY-MM-DD" for classes, dueAt for tasks
+```
+
+### 4.3 Dexie schema (v1)
+
+```ts
+db.version(1).stores({
+  profile:  "id",
+  classes:  "id, day, planId, updatedAt, deletedAt",
+  tasks:    "id, dueAt, done, updatedAt, deletedAt",
+  planInputs: "id, updatedAt",
+  plans:    "id, updatedAt, deletedAt",
+  outbox:   "++seq, table, recordId",   // pending sync ops
+  meta:     "key"                        // lastPulledAt, etc.
+});
+```
+
+### 4.4 Appwrite
+
+- Database `timetable`. One collection/table per entity in §4.2 (`profiles`, `classes`, `tasks`, `plan_inputs`, `plans`, `push_subscriptions`, `reminder_log`).
+- Row/document-level security ON. Each record created with read/update/delete for `Role.user(userId)` only.
+- `push_subscriptions` and `reminder_log`: readable by the owner, written only by functions (API key).
+- Indexes: `classes(userId, updatedAt)`, `tasks(userId, updatedAt)`, `tasks(done, dueAt)`, `reminder_log` unique `(userId, refId, kind, occurrence)`.
+- Define everything in `appwrite.json` and deploy with the Appwrite CLI. No hand-made console changes.
+
+---
+
+## 5. Sync
+
+- **Local first.** Every write: validate with Zod → write Dexie → append to `outbox`.
+- **Push:** when online and signed in, drain `outbox` in order (upsert by `id`; soft deletes are updates). Retry with backoff; keep the op on failure.
+- **Pull:** fetch records with `updatedAt > meta.lastPulledAt` for each table, then apply.
+- **Conflicts:** last write wins on `updatedAt`, per record.
+- **Triggers:** app start, sign-in, `online` event, tab focus, and every 5 minutes while open.
+- **First sign-in on a device with local data:** upload all local records, set their `userId`, then pull. If the account already has data, ask once: "Merge" (default) or "Use account data".
+- Sign-out keeps local data unless the user chooses "Remove data from this device".
+
+---
+
+## 6. Time rules
+
+- Classes are weekly and local: `(day, "HH:MM")` in `profile.timeZone`.
+- Tasks are absolute instants (`dueAt`).
+- One helper module (`lib/time.ts`, mirrored in the function) converts "now" to `{day, minutes}` in the user's zone. Never use the server's local time.
+- The week starts on Monday. The app opens on today's tab.
+
+---
+
+## 7. Screens
+
+Designs: the "Student Timetable App" Design canvas (6 artboards); tokens and components in §8. Bottom tab bar on Week, Study plan and Deadlines. Mobile layout, max content width 720px, safe-area padding.
+
+| Route | Screen | Key behaviour |
+| --- | --- | --- |
+| `/setup` | First-time setup, 4 steps | Shown when `onboarded` is false and there are no classes or tasks. Steps: name + level → subjects → days/hours/session/break → reminder lead time + notification permission. Finish runs the generator. "Skip setup" sets `onboarded`. |
+| `/week` | Week (home) | Next-class banner (looks 7 days ahead). Day tabs Mon–Sun, today marked. Classes sorted by start; study-plan sessions dashed. Free time ≥30 min between 08:00 and 20:00 with "+ Study block". Copy week as text. FAB → `/add`. |
+| `/add` | Add a class / Generate my week | Tab 1: subject, day, start, end, room; colour auto. Tab 2: generator inputs with warning that it replaces all classes. |
+| `/plan` | Study plan | Shown once a non-study class exists. Summary card, sessions per subject, unplaced warning, weekly workload bars, "Change my answers". |
+| `/plan/edit` | Plan questions | Comfort per subject + optional exam date, focus time, hours/week stepper, weekends switch, session length. "Build my plan". |
+| `/deadlines` | Deadlines | Add homework/exam, list (pending first, then by due), due labels, ≤24 h in warning colour, tick done, delete. |
+| `/settings` | Settings | Reminders lead time + "Test reminder", push on/off per device, account (sign in/out), theme, language, export (later), "Run setup again", "Clear all" (two-tap confirm). |
+
+v2 additions over v1: **edit a class** (tap a class card → same form, prefilled) and **overlap warning** on save (non-blocking: "Overlaps Physics 13:00–14:30. Save anyway?").
+
+---
+
+## 8. Design
+
+Source of truth for layout: the **Student Timetable App** Design canvas, https://claude.ai/artifact/Gs5ReTnTtawccFWhrVz3TQ (artboards: Setup, Week, Add a class, Study plan, Plan questions, Deadlines). This section turns it into tokens and components so the code matches it. Light theme is designed; dark values below are the proposed mapping, to be checked on screen.
+
+### 8.1 Look
+
+Calm and paper-like: warm off-white background, white cards with hairline borders, deep green as the single action colour, sun yellow only to mark "now/next". Dark ink blocks (the next-class banner, the plan summary card, selected tabs and chips) give contrast without gradients. No shadows except the selected segment in a segmented control. No emoji; stroke icons only.
+
+### 8.2 Colour tokens
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--bg` | `#F7F5EF` | `#0F1512` | Page background |
+| `--surface` | `#FFFFFF` | `#18201C` | Cards, inputs, nav bar |
+| `--surface-2` | `#ECE8DE` | `#212B26` | Free-time rows, segmented track, info notes |
+| `--border` | `#E4E0D5` | `#2C3731` | Card and input borders, dividers |
+| `--border-strong` | `#BDB6A6` | `#46524B` | Dashed plan sessions, unchecked radios, switch off |
+| `--ink` | `#15211B` | `#EEF2EF` | Primary text |
+| `--muted` | `#57605A` | `#A7B1AB` | Secondary text, inactive nav |
+| `--subtle` | `#7A817C` | `#7E8882` | Placeholders and disabled text only |
+| `--accent` | `#11704A` | `#4CC38A` | Primary buttons, FAB, active nav, links, today mark |
+| `--on-accent` | `#FFFFFF` | `#0F1512` | Text/icons on accent |
+| `--accent-soft` | `#E3F0E8` | `#173327` | Selected option card, homework badge |
+| `--accent-soft-ink` | `#0C5A3A` | `#8FE0B6` | Text on accent-soft |
+| `--inverse` | `#15211B` | `#233029` | Banner, summary card, selected tabs/chips |
+| `--on-inverse` | `#FFFFFF` | `#EEF2EF` | Text on inverse |
+| `--on-inverse-muted` | `#C6CEC9` | `#A7B1AB` | Secondary text on inverse |
+| `--sun` | `#F5C542` | `#F5C542` | "Next" time tile, today mark on a selected tab (text on it: `--ink` light value) |
+| `--warn-bg` | `#FDF1E2` | `#2F2213` | Due ≤ 24 h card, warnings, exam-date pill |
+| `--warn-border` | `#F0C58C` | `#6B4A1E` | Border of due-soon card |
+| `--warn-ink` | `#8A4A0B` | `#F3B868` | Text on warn-bg |
+
+All text pairs meet 4.5:1. Never put `--muted` text on `--surface-2` below 13 px.
+
+**Subject palette** (assigned in order, cycles after 8). Used for the class colour bar, dots and plan bars, never for text.
+
+| # | Light | Dark |
+| --- | --- | --- |
+| 1 | `#2563EB` blue | `#6D9BF5` |
+| 2 | `#D97706` amber | `#F2B35E` |
+| 3 | `#7C3AED` violet | `#B39DFA` |
+| 4 | `#0D9488` teal | `#2DD4BF` |
+| 5 | `#DB2777` pink | `#F58BC0` |
+| 6 | `#059669` green | `#34D399` |
+| 7 | `#DC2626` red | `#F87171` |
+| 8 | `#475569` slate | `#94A3B8` |
+
+### 8.3 Typography
+
+Display: **Bricolage Grotesque** 700. Body/UI: **Inter** 400/500/600.
+
+| Style | Font | Size / line | Weight | Notes |
+| --- | --- | --- | --- | --- |
+| `display` | Bricolage | 32 / 38 | 700 | Setup step title; letter-spacing −0.02em |
+| `title` | Bricolage | 30 / 36 | 700 | Screen titles (Week, Study plan, Deadlines); −0.02em |
+| `bar-title` | Bricolage | 20 / 26 | 700 | Centered title on sub-screens |
+| `section` | Bricolage | 18 / 24 | 700 | "Friday · today", "Weekly workload" |
+| `stat` | Bricolage | 30 / 36 | 700 | Numbers on the plan card |
+| `body-lg` | Inter | 16 / 22 | 500 | Inputs, primary buttons (600) |
+| `body` | Inter | 15 / 20 | 600 | Card titles |
+| `body-sm` | Inter | 14 / 20 | 400–600 | Labels, helper copy |
+| `meta` | Inter | 13 / 18 | 400–500 | Rooms, dates, counts |
+| `nav` | Inter | 12 / 16 | 500 (600 active) | Tab bar labels |
+| `caps` | Inter | 11–13 | 600–700 | Uppercase, +0.04–0.06em: day tabs, "FREE TIME", badges |
+
+Minimum input font size 16 px (prevents iOS zoom).
+
+### 8.4 Spacing, size, radius
+
+- Screen padding: 20 px sides, 16 px top. Bottom padding clears the fixed bar (96–104 px).
+- Spacing steps: 4, 6, 8, 10, 12, 14, 16, 20, 24.
+- Heights: input 52, primary button 56, secondary button 52, icon button 44, segment 44, chip/small button 40–44, day tab 64, FAB 56, bottom nav 76 (+ safe area).
+- Radius: 6 badge, 10 segment, 12 small button/note, 14 input/icon button/day tab/option tile, 16 card/primary button, 18 banner/FAB, 20 summary card.
+- Borders: 1 px `--border`; selected option card 2 px `--accent`; plan session 1.5 px dashed `--border-strong`.
+
+### 8.5 Icons
+
+Lucide (`lucide-react`), 2 px stroke, 18–22 px, `currentColor`. Used: calendar (Week, date), book (Study plan), check-square (Deadlines), plus, chevron-left, copy, trash, clock, bell, briefcase/graduation-cap/dumbbell etc. only if subject icons are added later. Icon-only buttons always get `aria-label`.
+
+### 8.6 Components
+
+| Component | Spec |
+| --- | --- |
+| `AppBar` | Main screens: meta line (13 px muted) above `title`, optional 44 px icon button right. Sub-screens: back icon button (44, radius 14, bordered) · centered `bar-title` · 44 px spacer. |
+| `BottomNav` | 3 tabs (Week, Study plan, Deadlines), fixed, `--surface`, top border, icon 22 + label 12. Active: `--accent`, weight 600, `aria-current="page"`. |
+| `NextClassBanner` | `--inverse` block, radius 18, padding 14/16. Left: 48×48 `--sun` tile with "NEXT" (10 px caps) and time (15 px Bricolage). Right: "Today at 13:00 · in 1 h 20 min" (12 px), subject (17 px 600), room (13 px). |
+| `DayTabs` | 7-column grid, gap 4, each 64 tall: weekday caps 11 px + date 16 px Bricolage + 14×3 mark (today: `--accent`, or `--sun` when selected). Selected: `--inverse` fill. `role="tablist"`. |
+| `ClassCard` | Row: time column 52 px (start 600 / end muted, 13 px) · 10×36 colour bar radius 5 · name (15/600, ellipsis) + room or "Study plan session" (13 muted) · 44 px delete icon. Normal: `--surface` + border, radius 16. Plan session: transparent + dashed border. Tap opens edit. |
+| `FreeTimeRow` | `--surface-2`, radius 14, padding 4/4/4/14: "11:15–13:00 · 1 h 45 min" + white 40 px button "+ Study block" in `--accent` text. |
+| `EmptyDay` | Dashed `--border-strong` box, radius 16, centered title + one line. |
+| `Fab` | 56×56, radius 18, `--accent`, plus icon; bottom 92 px (above nav), right 20. |
+| `TextField` | Label 14/600 above (optional hint in muted 400), input 52 tall, radius 14, `--surface`, border; focus: 2 px `--accent` ring. Errors: 13 px `--warn-ink` below with `role="alert"`. |
+| `SegmentedControl` | Track `--surface-2` radius 16 padding 4; segments 44 tall radius 12; selected `--surface` with a 1 px shadow. Used for "One class / Generate my week". |
+| `ChoiceChips` | Equal grid of 44–48 px buttons radius 10–12. Selected: `--inverse` fill, `--on-inverse` text. Unselected: `--surface`/`--bg` + border. Used for day picker, comfort level, session length, focus time (with a 12 px sub-label). `aria-pressed` or radio roles. |
+| `OptionCard` | Setup level choice: 16 px padding, radius 16, 2 px border; 22 px radio; title 16/600 + hint 13 muted. Selected: `--accent-soft` fill, `--accent` border. |
+| `Stepper` | Row card: label left, `−` value `+` right; buttons 44×44 radius 12. |
+| `Switch` | 48×28 track radius 14 (`--accent` on, `--border-strong` off), 22 px white knob. Whole row is the button, `role="switch"`. |
+| `PlanSummaryCard` | `--inverse`, radius 20, padding 18: three stats (`stat` + 13 px label), one-sentence summary (14/20), per-subject bars (8 px tall, track `#2E3B34`, fill = subject colour dark variant). |
+| `WorkloadBars` | Row per day: day label 32 px · 14 px bar on `--surface-2` (fill `#9FC7B1`, busiest day `--accent`) · hours right-aligned. One sentence naming busiest and lightest day below. |
+| `TaskCard` | 24 px rounded-square checkbox (radius 8; done = `--accent` fill + white check) in a 44 px hit area · title 15/600 (done: muted + strikethrough) · meta: type badge (EXAM = `--inverse`, HOMEWORK = `--accent-soft`) + subject · date · due label right (13/600). Due ≤ 24 h: `--warn-bg`, `--warn-border`, label in `--warn-ink`. |
+| `Notice` | Radius 12, padding 10/12, 13/18 text. Warning = `--warn-bg`/`--warn-ink`; info = `--surface-2` with bell icon. |
+| `ProgressDots` | Setup steps: 4 bars 28×6 radius 3, done/current `--accent`, rest `--border`. |
+| `PrimaryButton` | 56 tall, radius 16, `--accent`, 16/600 `--on-accent`. Sticky at the bottom of form screens (20 px sides, 24 px bottom). Secondary: 52 tall, 1.5 px `--ink` border, transparent. |
+| `Toast` | `--inverse`, radius 14, 14 px text, bottom above nav, auto-hide 4 s, `role="status"`. Used for in-page reminders and undo. |
+
+### 8.7 Screen notes
+
+- **Setup:** progress dots + "Skip setup" link on top; step label in `--accent`; `display` title; Back (1 part) / Next (2 parts) sticky footer. Level defaults shown inside each option card.
+- **Week:** order is AppBar → NextClassBanner → DayTabs (fixed), then a scrolling list: section heading with count ("4 classes · 1 study") → ClassCards → "FREE TIME" rows. FAB and BottomNav fixed.
+- **Add:** SegmentedControl switches between the class form and generator form; the CTA text follows the mode ("Add to Thursday" / "Generate timetable"). Generator shows the replace-all warning notice.
+- **Study plan:** summary card, unplaced warning notice (only if any), workload, "Change my answers" secondary button above the nav.
+- **Plan questions:** one numbered section per question; each subject is a card with its colour dot, an exam pill (set = warn pill with date; unset = "+ Exam date" text button in `--accent`) and a 3-way ChoiceChips. Sticky "Build my plan" footer.
+- **Deadlines:** title with "N still to do"; "Add" button opens a bottom sheet with the task form; info notice about 24 h / 1 h reminders under the list.
+
+### 8.8 Tailwind setup (v4, CSS-first)
+
+```css
+/* app/globals.css */
+@import "tailwindcss";
+
+:root {
+  --bg:#F7F5EF; --surface:#FFFFFF; --surface-2:#ECE8DE; --border:#E4E0D5; --border-strong:#BDB6A6;
+  --ink:#15211B; --muted:#57605A; --subtle:#7A817C;
+  --accent:#11704A; --on-accent:#FFFFFF; --accent-soft:#E3F0E8; --accent-soft-ink:#0C5A3A;
+  --inverse:#15211B; --on-inverse:#FFFFFF; --on-inverse-muted:#C6CEC9; --sun:#F5C542;
+  --warn-bg:#FDF1E2; --warn-border:#F0C58C; --warn-ink:#8A4A0B;
+}
+[data-theme="dark"] {
+  --bg:#0F1512; --surface:#18201C; --surface-2:#212B26; --border:#2C3731; --border-strong:#46524B;
+  --ink:#EEF2EF; --muted:#A7B1AB; --subtle:#7E8882;
+  --accent:#4CC38A; --on-accent:#0F1512; --accent-soft:#173327; --accent-soft-ink:#8FE0B6;
+  --inverse:#233029; --on-inverse:#EEF2EF; --on-inverse-muted:#A7B1AB;
+  --warn-bg:#2F2213; --warn-border:#6B4A1E; --warn-ink:#F3B868;
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-surface-2: var(--surface-2);
+  --color-line: var(--border); --color-line-strong: var(--border-strong);
+  --color-ink: var(--ink); --color-muted: var(--muted); --color-subtle: var(--subtle);
+  --color-accent: var(--accent); --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft); --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-inverse: var(--inverse); --color-on-inverse: var(--on-inverse); --color-on-inverse-muted: var(--on-inverse-muted);
+  --color-sun: var(--sun);
+  --color-warn-bg: var(--warn-bg); --color-warn-line: var(--warn-border); --color-warn-ink: var(--warn-ink);
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --radius-card: 16px; --radius-field: 14px; --radius-banner: 18px; --radius-hero: 20px;
+}
+```
+
+Set `data-theme` on `<html>` from `profile.theme` ("system" follows `prefers-color-scheme`). Load fonts with `next/font/google` as CSS variables `--font-bricolage` and `--font-inter`.
+
+---
+
+## 9. Core algorithms (`packages/core`)
+
+All pure functions. Inputs and outputs are plain objects. Deterministic (no `Math.random`, no `Date.now()` inside: pass `now`).
+
+### 8.1 `generateTimetable(input: GeneratorInputs): { classes: Class[]; dropped: number }`
+
+1. `slotsPerDay = floor((end − start + break) / (session + break))`. If < 1 → throw `DayTooShortError`.
+2. Build sessions in rounds: round *r* contains one session of every subject whose `perWeek > r`. (Interleaves subjects.)
+3. For each session, candidate days = selected days with a free slot. Prefer days without that subject, then days with the fewest sessions, then the earliest day.
+4. No candidate → drop and count.
+5. Within a day, place back to back from `dayStart`, separated by `break`.
+6. Colours from the 8-colour palette, one per subject in input order.
+7. Caller replaces **all** existing classes, including plan sessions.
+
+### 8.2 `buildStudyPlan(classes, inputs, now): { sessions: Class[]; summary; unplaced[] }`
+
+- Subjects = unique names of classes with `planId = null`.
+- Weight = level (3/2/1) × 1.5 if exam within 14 days × 2 if within 7 days (use the higher multiplier only).
+- Total sessions = `max(subjects, round(hours × 60 / sessionMinutes))`. Split by weight with the largest-remainder method; every subject gets ≥ 1.
+- Candidate window 06:00–21:30 on Mon–Fri, plus Sat/Sun if `weekends`.
+- Free gaps between classes, keeping a 10-minute buffer before and after each class, cut into slots of `sessionMinutes` separated by 10 minutes.
+- Limits: ≤ 3 sessions on a weekday, ≤ 4 on a weekend day.
+- Place sessions (highest-weight subject first, round robin) in the lowest-scoring slot:
+  - +100 if outside the focus window (morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–21:30)
+  - +12 per session already that day
+  - +40 if the same subject is already studied that day
+  - −15 if the subject has a class the day before
+  - + `startMinutes / 10000` (tiny bias to earlier)
+- Sessions that don't fit → `unplaced`.
+- Output sessions named `"Study: <subject>"` in the subject's colour, with `planId`. Caller deletes the previous plan's sessions only.
+- Summary: sessions, hours, top subjects, whether exams raised weights, how many didn't fit.
+
+### 8.3 Others
+
+- `freeTime(classesOfDay, { from: "08:00", to: "20:00", min: 30 })` → gaps.
+- `studyBlock(gap, tasks, now)` → up to 60 min named `"Study: <nearest pending task title>"` or `"Study"`.
+- `workload(classes)` → hours per day, busiest and lightest day.
+- `nextClass(classes, nowLocal)` → next start within 7 days with label "Today at" / "Tomorrow at" / weekday.
+- `weekAsText(classes)` → plain text for WhatsApp.
+- `findOverlaps(classes, candidate)` → conflicting classes.
+
+---
+
+## 10. Reminders
+
+### 9.1 Rules (unchanged from v1)
+
+- **Class:** fires when `0 < minutesUntilStart ≤ leadMinutes`, once per class per local day. Off when `leadMinutes = 0`.
+- **Deadline 24 h:** a pending task due in (1 h, 24 h]. Once.
+- **Deadline 1 h:** a pending task due in (0, 1 h]. Once.
+
+### 9.2 Delivery
+
+1. **Web Push (primary).** After the user enables reminders and signs in: request `Notification` permission → `pushManager.subscribe` with the VAPID public key → store the subscription in `push_subscriptions`.
+2. **Function `send-reminders`** (Appwrite schedule `* * * * *`):
+   - Query users with active subscriptions (paginate).
+   - For each user, compute due reminders using `profile.timeZone` and the rules above (import the shared logic from `packages/core`).
+   - Insert into `reminder_log` first (the unique index prevents duplicates), then send with `web-push`.
+   - On HTTP 404 or 410 from the push service, delete that subscription.
+   - Payload: `{ title, body, url, tag }`, where `tag` = refId so repeats collapse.
+3. **In-page fallback:** while the app is open, a 20-second timer shows a toast and a short beep (Web Audio) using the same rules, and checks `reminder_log` locally to avoid double alerts.
+4. **Service worker** handles `push` (show notification) and `notificationclick` (focus or open `url`).
+
+Note in Settings: on iPhone, reminders need the app added to the Home Screen.
+
+---
+
+## 11. Auth
+
+- Optional. The app is fully usable signed out.
+- Methods: Google OAuth and email magic link (Appwrite). Phone OTP later.
+- Signed-in state: Appwrite session; the client SDK only from the browser. No secrets in the web app.
+- Server-side work (reminders, cleanup) runs in Appwrite Functions with an API key scoped to the `timetable` database.
+
+---
+
+## 12. Accessibility and UX
+
+- All controls labelled; errors inline with `role="alert"`.
+- Touch targets ≥ 44 px; visible focus ring.
+- Colour never the only signal (time and name always shown as text).
+- Text contrast ≥ 4.5:1 in both themes.
+- No `alert()`/`confirm()`; destructive actions use a two-tap confirm.
+- Layout works at 360 px width.
+- Respect `prefers-reduced-motion`.
+
+---
+
+## 13. Performance budgets
+
+- First load JS ≤ 170 KB gzipped on `/week`.
+- LCP ≤ 2.5 s on a mid-range Android over 3G (Lighthouse mobile).
+- Fully usable offline after first visit (app shell + Dexie data).
+
+---
+
+## 14. Environment
+
+`apps/web/.env.local`
+
+```
+NEXT_PUBLIC_APPWRITE_ENDPOINT=https://<region>.cloud.appwrite.io/v1
+NEXT_PUBLIC_APPWRITE_PROJECT_ID=
+NEXT_PUBLIC_APPWRITE_DATABASE_ID=timetable
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+Function variables (`send-reminders`):
+
+```
+APPWRITE_API_KEY=            # scoped: databases.read/write
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=mailto:<you>
+```
+
+Generate VAPID keys once: `npx web-push generate-vapid-keys`.
+
+---
+
+## 15. Getting started
+
+```bash
+mkdir timetable && cd timetable
+pnpm init
+# pnpm-workspace.yaml → packages: ["apps/*", "packages/*", "functions/*"]
+pnpm create next-app apps/web --ts --tailwind --app --eslint --src-dir=false --import-alias "@/*"
+mkdir -p packages/core/src packages/core/test functions/send-reminders functions/cleanup
+pnpm add -w -D vitest typescript
+pnpm --filter web add dexie dexie-react-hooks appwrite zod next-intl @serwist/next lucide-react
+pnpm --filter web add -D serwist @playwright/test
+npm i -g appwrite-cli && appwrite login && appwrite init project
+```
+
+---
+
+## 16. Milestones
+
+Each milestone ends deployed to Vercel with its acceptance checks passing.
+
+### M1: Core + local app (no backend)
+- `packages/core` with all §9 functions and tests.
+- Dexie schema, repositories, all screens in §7 working offline. PWA installable.
+- In-page reminders (toast + beep).
+- **Done when:** v1 test checklist items 1–10 pass in Playwright at 360 px, and data survives reload and offline mode.
+
+### M2: Accounts + sync
+- Appwrite project from `appwrite.json`, Google + magic link, sync queue (§5), merge on first sign-in.
+- **Done when:** edits on phone appear on laptop within one sync; offline edits upload when back online; one user cannot read another's records (tested with two accounts).
+
+### M3: Background reminders
+- Push subscription, `send-reminders` function, `reminder_log` dedupe, service worker handlers, Settings toggle and "Test reminder".
+- **Done when:** with the browser closed on Android Chrome, a class reminder arrives within 1 minute of the lead time, exactly once; the 24 h and 1 h deadline reminders each arrive once.
+
+### M4: Editing + overlaps
+- Edit class, overlap warning, delete undo (5-second snackbar).
+
+### M5: French
+- `fr.json`, language switch in Settings and setup, dates formatted per locale.
+
+### Later
+- Share a timetable by read-only link; ICS and PDF export; exam countdown planner; mark study sessions done and adjust the plan; native client (Capacitor wrapper first, Flutter if demand justifies it, reusing the same Appwrite project).
+
+---
+
+## 17. Test checklist (carried from v1, extended)
+
+1. First visit shows setup; finishing creates a timetable; reload keeps data and skips setup.
+2. Skip setup, add a class; it shows on the right day and in "Next class".
+3. Generator with 3 subjects and different counts: no subject repeats on a day unless needed; counts correct.
+4. Generator with a day too short shows an error.
+5. Class reminder at 5 minutes fires once and not again that day.
+6. Deadline due in 50 minutes fires the 1 h reminder; due in 20 hours fires the 24 h reminder.
+7. Study plan: struggling subject gets more sessions than a strong one; exam within 7 days raises its share; no session overlaps a class.
+8. Weekends off → nothing on Saturday or Sunday.
+9. "Change my answers" pre-fills and replaces only the old plan's sessions.
+10. Light and dark both readable; layout works at 360 px.
+11. (v2) Works offline after first load; changes made offline sync when back online.
+12. (v2) Two accounts cannot see each other's data.
+13. (v2) Push reminder arrives with the browser closed, exactly once.
+14. (v2) Editing a class into an overlap shows the warning and still allows saving.

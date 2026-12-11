@@ -1,0 +1,43 @@
+import Dexie, { type EntityTable } from "dexie";
+import type { Class, Plan, PlanInputs, Profile, Task } from "@timetable/core";
+
+export type TableName = "profile" | "classes" | "tasks" | "planInputs" | "plans";
+
+/** A pending sync operation. The record itself is read from its table at push time (latest wins). */
+export interface OutboxOp {
+  seq?: number;
+  table: TableName;
+  recordId: string;
+  at: number;
+}
+
+export interface Meta {
+  key: string;
+  value: unknown;
+}
+
+export class TimetableDB extends Dexie {
+  profile!: EntityTable<Profile, "id">;
+  classes!: EntityTable<Class, "id">;
+  tasks!: EntityTable<Task, "id">;
+  planInputs!: EntityTable<PlanInputs, "id">;
+  plans!: EntityTable<Plan, "id">;
+  outbox!: EntityTable<OutboxOp, "seq">;
+  meta!: EntityTable<Meta, "key">;
+
+  constructor(name = "timetable") {
+    super(name);
+    // §4.3 — keep in step with the spec. Bump the version for any change.
+    this.version(1).stores({
+      profile: "id",
+      classes: "id, day, planId, updatedAt, deletedAt",
+      tasks: "id, dueAt, done, updatedAt, deletedAt",
+      planInputs: "id, updatedAt",
+      plans: "id, updatedAt, deletedAt",
+      outbox: "++seq, table, recordId",
+      meta: "key",
+    });
+  }
+}
+
+export const db = new TimetableDB();

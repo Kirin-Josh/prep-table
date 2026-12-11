@@ -1,0 +1,232 @@
+/**
+ * Repositories: the only way the UI changes data.
+ * Every write: validate with Zod → write Dexie → append to the outbox (§5), in one transaction.
+ */
+import {
+  classSchema,
+  pickColor,
+  planInputsSchema,
+  planSchema,
+  profileSchema,
+  taskSchema,
+  type Class,
+  type Plan,
+  type PlanInputs,
+  type Profile,
+  type Task,
+} from "@timetable/core";
+import { db, type TableName } from "./db";
+import { newId } from "../ids";
+
+export const LOCAL_PROFILE_ID = "local";
+
+export function defaultProfile(): Profile {
+  let timeZone = "UTC";
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {}
+  return {
+    id: LOCAL_PROFILE_ID,
+    name: "",
+    level: "secondary",
+    timeZone,
+    leadMinutes: 10,
+    locale: "en",
+    theme: "system",
+    onboarded: false,
+    generator: null,
+    updatedAt: 0,
+  };
+}
+
+const enqueue = (table: TableName, ids: string[], at: number) =>
+  ids.length ? db.outbox.bulkAdd(ids.map((recordId) => ({ table, recordId, at }))) : Promise.resolve();
+
+/** userId stamped on new records: empty until sign-in (M2 fills it in). */
+async function currentUserId(): Promise<string> {
+  const p = await db.profile.get(LOCAL_PROFILE_ID);
+  return p && p.id !== LOCAL_PROFILE_ID ? p.id : "";
+}
+
+// ---------- Profile ----------
+
+export async function getProfile(): Promise<Profile> {
+  return (await db.profile.get(LOCAL_PROFILE_ID)) ?? defaultProfile();
+}
+
+export async function updateProfile(patch: Partial<Omit<Profile, "id" | "updatedAt">>): Promise<Profile> {
+  return db.transaction("rw", db.profile, db.outbox, async () => {
+    const now = Date.now();
+    const next = profileSchema.parse({ ...(await getProfile()), ...patch, updatedAt: now });
+    await db.profile.put(next);
+    await enqueue("profile", [next.id], now);
+    return next;
+  });
+}
+
+// ---------- Classes ----------
+
+export type ClassInput = Pick<Class, "name" | "day" | "start" | "end" | "room"> & Partial<Pick<Class, "color" | "planId">>;
+
+export const liveClasses = () => db.classes.filter((c) => c.deletedAt === null).toArray();
+
+export async function addClass(input: ClassInput): Promise<Class> {
+  return db.transaction("rw", db.classes, db.outbox, db.profile, async () => {
+    const now = Date.now();
+    const existing = (await liveClasses()).filter((c) => c.planId === null);
+    const record = classSchema.parse({
+      id: newId(),
+      userId: await currentUserId(),
+      planId: null,
+      ...input,
+      name: input.name.trim(),
+      room: input.room.trim(),
+      color: input.color ?? pickColor(input.name, existing),
+      updatedAt: now,
+      deletedAt: null,
+    });
+    await db.classes.add(record);
+    await enqueue("classes", [record.id], now);
+    return record;
+  });
+}
+
+export async function updateClass(id: string, patch: Partial<ClassInput>): Promise<Class> {
+  return db.transaction("rw", db.classes, db.outbox, async () => {
+    const cur = await db.classes.get(id);
+    if (!cur) throw new Error("not found");
+    const now = Date.now();
+    let color = patch.color ?? cur.color;
+    if (patch.name !== undefined && patch.name.trim() !== cur.name && patch.color === undefined) {
+      const others = (await liveClasses()).filter((c) => c.id !== id && c.planId === null);
+      color = pickColor(patch.name, others);
+    }
+    const record = classSchema.parse({
+      ...cur,
+      ...patch,
+      name: (patch.name ?? cur.name).trim(),
+      room: (patch.room ?? cur.room).trim(),
+      color,
+      updatedAt: now,
+    });
+    await db.classes.put(record);
+    await enqueue("classes", [id], now);
+    return record;
+  });
+}
+
+async function setDeleted(table: "classes" | "tasks", ids: string[], deletedAt: number | null) {
+  const now = Date.now();
+  const t = db.table(table);
+  await t.where("id").anyOf(ids).modify({ deletedAt, updatedAt: now });
+  await enqueue(table, ids, now);
+}
+
+export const removeClass = (id: string) => db.transaction("rw", db.classes, db.outbox, () => setDeleted("classes", [id], Date.now()));
+export const restoreClass = (id: string) => db.transaction("rw", db.classes, db.outbox, () => setDeleted("classes", [id], null));
+
+/** Generator result: replaces ALL classes, study-plan sessions included (§8.1 step 7). */
+export async function replaceAllClasses(classes: Class[]): Promise<void> {
+  await db.transaction("rw", [db.classes, db.plans, db.outbox, db.profile], async () => {
+    const now = Date.now();
+    const userId = await currentUserId();
+    const old = (await liveClasses()).map((c) => c.id);
+    if (old.length) await setDeleted("classes", old, now);
+    const fresh = classes.map((c) => classSchema.parse({ ...c, userId, updatedAt: now }));
+    await db.classes.bulkAdd(fresh);
+    await enqueue("classes", fresh.map((c) => c.id), now);
+    // The old plan's sessions are gone, so the plan record goes too.
+    const plans = await db.plans.filter((p) => p.deletedAt === null).toArray();
+    if (plans.length) {
+      await db.plans.bulkPut(plans.map((p) => ({ ...p, deletedAt: now, updatedAt: now })));
+      await enqueue("plans", plans.map((p) => p.id), now);
+    }
+  });
+}
+
+// ---------- Tasks ----------
+
+export type TaskInput = Pick<Task, "title" | "kind" | "subject" | "dueAt">;
+
+export async function addTask(input: TaskInput): Promise<Task> {
+  return db.transaction("rw", db.tasks, db.outbox, db.profile, async () => {
+    const now = Date.now();
+    const record = taskSchema.parse({
+      id: newId(),
+      userId: await currentUserId(),
+      ...input,
+      title: input.title.trim(),
+      subject: input.subject.trim(),
+      done: false,
+      updatedAt: now,
+      deletedAt: null,
+    });
+    await db.tasks.add(record);
+    await enqueue("tasks", [record.id], now);
+    return record;
+  });
+}
+
+export async function setTaskDone(id: string, done: boolean): Promise<void> {
+  await db.transaction("rw", db.tasks, db.outbox, async () => {
+    const now = Date.now();
+    await db.tasks.update(id, { done, updatedAt: now });
+    await enqueue("tasks", [id], now);
+  });
+}
+
+export const removeTask = (id: string) => db.transaction("rw", db.tasks, db.outbox, () => setDeleted("tasks", [id], Date.now()));
+export const restoreTask = (id: string) => db.transaction("rw", db.tasks, db.outbox, () => setDeleted("tasks", [id], null));
+
+// ---------- Study plan ----------
+
+/** Saves the answers, the plan and its sessions; deletes only the previous plan's sessions (§8.2). */
+export async function savePlan(inputs: PlanInputs, plan: Omit<Plan, "userId" | "updatedAt" | "deletedAt">, sessions: Class[]) {
+  await db.transaction("rw", [db.classes, db.plans, db.planInputs, db.outbox, db.profile], async () => {
+    const now = Date.now();
+    const userId = await currentUserId();
+
+    const oldSessions = (await liveClasses()).filter((c) => c.planId !== null).map((c) => c.id);
+    if (oldSessions.length) await setDeleted("classes", oldSessions, now);
+    const oldPlans = await db.plans.filter((p) => p.deletedAt === null).toArray();
+    if (oldPlans.length) {
+      await db.plans.bulkPut(oldPlans.map((p) => ({ ...p, deletedAt: now, updatedAt: now })));
+      await enqueue("plans", oldPlans.map((p) => p.id), now);
+    }
+
+    const pi = planInputsSchema.parse({ ...inputs, userId, updatedAt: now });
+    await db.planInputs.put(pi);
+    await enqueue("planInputs", [pi.id], now);
+
+    const p = planSchema.parse({ ...plan, userId, updatedAt: now, deletedAt: null });
+    await db.plans.put(p);
+    await enqueue("plans", [p.id], now);
+
+    const fresh = sessions.map((s) => classSchema.parse({ ...s, userId, updatedAt: now }));
+    await db.classes.bulkAdd(fresh);
+    await enqueue("classes", fresh.map((c) => c.id), now);
+  });
+}
+
+// ---------- Reset ----------
+
+/** "Clear all": soft-deletes every record (so sync removes them too) and resets onboarding. */
+export async function clearAll(): Promise<void> {
+  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.outbox, db.meta], async () => {
+    const now = Date.now();
+    const cls = (await liveClasses()).map((c) => c.id);
+    if (cls.length) await setDeleted("classes", cls, now);
+    const tasks = (await db.tasks.filter((t) => t.deletedAt === null).toArray()).map((t) => t.id);
+    if (tasks.length) await setDeleted("tasks", tasks, now);
+    const plans = await db.plans.filter((p) => p.deletedAt === null).toArray();
+    if (plans.length) {
+      await db.plans.bulkPut(plans.map((p) => ({ ...p, deletedAt: now, updatedAt: now })));
+      await enqueue("plans", plans.map((p) => p.id), now);
+    }
+    const cur = await getProfile();
+    const reset = profileSchema.parse({ ...defaultProfile(), id: cur.id, theme: cur.theme, locale: cur.locale, updatedAt: now });
+    await db.profile.put(reset);
+    await enqueue("profile", [reset.id], now);
+    await db.meta.where("key").startsWith("sent:").delete();
+  });
+}

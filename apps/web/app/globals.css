@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Tokens: SPEC §8.2 / §8.8. Text pairs keep ≥ 4.5:1 in both themes. */
+:root {
+  color-scheme: light;
+  --bg: #f7f5ef;
+  --surface: #ffffff;
+  --surface-2: #ece8de;
+  --border: #e4e0d5;
+  --border-strong: #bdb6a6;
+  --ink: #15211b;
+  --muted: #57605a;
+  --subtle: #7a817c;
+  --accent: #11704a;
+  --on-accent: #ffffff;
+  --accent-soft: #e3f0e8;
+  --accent-soft-ink: #0c5a3a;
+  --inverse: #15211b;
+  --on-inverse: #ffffff;
+  --on-inverse-muted: #c6cec9;
+  --inverse-track: #2e3b34;
+  --sun: #f5c542;
+  --on-sun: #15211b;
+  --warn-bg: #fdf1e2;
+  --warn-border: #f0c58c;
+  --warn-ink: #8a4a0b;
+  --bar: #9fc7b1;
+  --selected-border: #15211b;
+}
+
+/* `data-theme` is always resolved ("system" → light/dark) by the inline script in app/layout.tsx. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1512;
+  --surface: #18201c;
+  --surface-2: #212b26;
+  --border: #2c3731;
+  --border-strong: #46524b;
+  --ink: #eef2ef;
+  --muted: #a7b1ab;
+  --subtle: #7e8882;
+  --accent: #4cc38a;
+  --on-accent: #0f1512;
+  --accent-soft: #173327;
+  --accent-soft-ink: #8fe0b6;
+  --inverse: #233029;
+  --on-inverse: #eef2ef;
+  --on-inverse-muted: #a7b1ab;
+  --inverse-track: #33433b;
+  --warn-bg: #2f2213;
+  --warn-border: #6b4a1e;
+  --warn-ink: #f3b868;
+  --bar: #2f6b4d;
+  /* Checked on screen: dark --inverse is too close to --surface, so selected chips also get an accent edge. */
+  --selected-border: #4cc38a;
+}
+
+/* Subject colours (§8.2 palette). Elements set --subject to the stored light hex plus data-subject;
+   dark theme swaps in the paired dark value. The plan summary card always uses the dark value. */
+[data-theme="dark"] [data-subject="#2563EB"], .on-inverse [data-subject="#2563EB"] { --subject: #6d9bf5; }
+[data-theme="dark"] [data-subject="#D97706"], .on-inverse [data-subject="#D97706"] { --subject: #f2b35e; }
+[data-theme="dark"] [data-subject="#7C3AED"], .on-inverse [data-subject="#7C3AED"] { --subject: #b39dfa; }
+[data-theme="dark"] [data-subject="#0D9488"], .on-inverse [data-subject="#0D9488"] { --subject: #2dd4bf; }
+[data-theme="dark"] [data-subject="#DB2777"], .on-inverse [data-subject="#DB2777"] { --subject: #f58bc0; }
+[data-theme="dark"] [data-subject="#059669"], .on-inverse [data-subject="#059669"] { --subject: #34d399; }
+[data-theme="dark"] [data-subject="#DC2626"], .on-inverse [data-subject="#DC2626"] { --subject: #f87171; }
+[data-theme="dark"] [data-subject="#475569"], .on-inverse [data-subject="#475569"] { --subject: #94a3b8; }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-on-inverse-muted: var(--on-inverse-muted);
+  --color-inverse-track: var(--inverse-track);
+  --color-sun: var(--sun);
+  --color-on-sun: var(--on-sun);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-line: var(--warn-border);
+  --color-warn-ink: var(--warn-ink);
+  --color-bar: var(--bar);
+  --color-selected: var(--selected-border);
+  --color-subject: var(--subject, var(--subject-light));
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter), system-ui, sans-serif;
+  --radius-card: 16px;
+  --radius-field: 14px;
+  --radius-banner: 18px;
+  --radius-hero: 20px;
+}
+
+/* Base styles live in the base layer so Tailwind utilities (e.g. text-bg on a button) win. */
+@layer base {
+  html {
+    background: var(--bg);
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--subtle);
+  }
+
+  input[type="time"],
+  input[type="date"] {
+    min-width: 0;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+
+@keyframes rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.animate-rise {
+  animation: rise 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Bottom sheet (components/ui.tsx Sheet). */
+dialog.sheet[open] {
+  display: block;
+  animation: rise 200ms ease-out;
+}
+dialog.sheet::backdrop {
+  background: rgb(15 21 18 / 0.45);
+}
