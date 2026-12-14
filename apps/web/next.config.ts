@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@timetable/core"],
   poweredByHeader: false,
+  // For hosting as plain files (out/). `next start`, which the browser tests use, needs the normal build.
+  output: process.env.STATIC_EXPORT === "1" ? "export" : undefined,
 };
 
 export default withSerwist(withNextIntl(nextConfig));
