@@ -41,7 +41,7 @@ export interface SnapResult {
 export const MAX_BASE64 = Math.ceil((5 * 1024 * 1024 * 4) / 3) + 16;
 /** Keep in step with MAX_WORD_TEXT in apps/web/lib/import/docx.ts. */
 export const MAX_FILE_TEXT = 20_000;
-const MEDIA: MediaType[] = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"];
+export const MEDIA: MediaType[] = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"];
 
 /** The shape the model must answer in. Ranges and formats are checked per row in `clean`, so one bad row doesn't sink the rest. */
 const wire = z.object({

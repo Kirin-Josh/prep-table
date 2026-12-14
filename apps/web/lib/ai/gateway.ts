@@ -2,7 +2,7 @@
  * The app's side of AI (§11.6): sends `{ feature, input }` to the `ai-gateway` function as an async
  * execution, waits for it to end, then fetches the answer. Loaded only by AI screens, so it never weighs on first load.
  */
-import { AI_LIMITS, aiMonth, aiResetsOn, type AiFeature } from "@timetable/core";
+import { AI_LIMITS, aiPeriod, aiResetsOn, type AiFeature } from "@timetable/core";
 import { appwrite, errorInfo, tables } from "../appwrite/client";
 import { appwriteConfig } from "../appwrite/config";
 
@@ -122,7 +122,7 @@ function parseQuota(q: unknown): Quota | null {
   return x && typeof x.limit === "number" && typeof x.remaining === "number" && /^\d{4}-\d\d-\d\d$/.test(String(x.resetsOn)) ? (x as Quota) : null;
 }
 
-/** What's left this month, before asking. The gateway has the last word; null when we can't tell. */
+/** What's left this month (or week), before asking. The gateway has the last word; null when we can't tell. */
 export async function fetchQuota(feature: AiFeature, userId: string, now = Date.now()): Promise<Quota | null> {
   try {
     const { mod, tables: db } = await tables();
@@ -130,13 +130,13 @@ export async function fetchQuota(feature: AiFeature, userId: string, now = Date.
     const res = await db.listRows({
       databaseId: appwriteConfig.databaseId,
       tableId: "ai_usage",
-      queries: [Q.equal("userId", userId), Q.equal("feature", feature), Q.equal("period", aiMonth(now)), Q.limit(1)],
+      queries: [Q.equal("userId", userId), Q.equal("feature", feature), Q.equal("period", aiPeriod(feature, now)), Q.limit(1)],
       total: false,
     });
     const used = Number((res.rows[0] as { count?: unknown } | undefined)?.count) || 0;
     // Everyone is on the free plan until Plus (M7).
     const limit = AI_LIMITS[feature].free;
-    return { limit, remaining: Math.max(0, limit - used), resetsOn: aiResetsOn(now) };
+    return { limit, remaining: Math.max(0, limit - used), resetsOn: aiResetsOn(feature, now) };
   } catch {
     return null;
   }

@@ -243,8 +243,9 @@ export async function savePlan(inputs: PlanInputs, plan: Omit<Plan, "userId" | "
 
 /** "Clear all": soft-deletes every record (so sync removes them too) and resets onboarding. */
 export async function clearAll(): Promise<void> {
-  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.outbox, db.meta], async () => {
+  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.outbox, db.meta], async () => {
     const now = Date.now();
+    await db.quizzes.clear();
     const cls = (await liveClasses()).map((c) => c.id);
     if (cls.length) await setDeleted("classes", cls, now);
     const tasks = (await db.tasks.filter((t) => t.deletedAt === null).toArray()).map((t) => t.id);

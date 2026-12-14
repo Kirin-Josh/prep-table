@@ -11,6 +11,31 @@ export interface OutboxOp {
   at: number;
 }
 
+/** F5. On this device only: not synced, so not in the outbox. */
+export interface Quiz {
+  id: string;
+  /** One of the student's subjects, or "". */
+  subject: string;
+  topic: string;
+  questions: QuizQuestion[];
+  /** Made from the start of a long file only. */
+  cut: boolean;
+  /** 0..100, the last time it was taken. */
+  score: number | null;
+  takenAt: number | null;
+  createdAt: number;
+}
+
+export interface QuizQuestion {
+  kind: "recall" | "understand" | "apply" | "mistake";
+  q: string;
+  choices: string[];
+  answer: number;
+  why: string;
+  /** The words of the notes it rests on. */
+  source: string;
+}
+
 export interface Meta {
   key: string;
   value: unknown;
@@ -22,6 +47,7 @@ export class TimetableDB extends Dexie {
   tasks!: EntityTable<Task, "id">;
   planInputs!: EntityTable<PlanInputs, "id">;
   plans!: EntityTable<Plan, "id">;
+  quizzes!: EntityTable<Quiz, "id">;
   outbox!: EntityTable<OutboxOp, "seq">;
   meta!: EntityTable<Meta, "key">;
 
@@ -48,6 +74,8 @@ export class TimetableDB extends Dexie {
             if (c.kind === undefined) c.kind = "class";
           }),
       );
+    // v3 (F5): quizzes made from the student's notes.
+    this.version(3).stores({ quizzes: "id, createdAt" });
   }
 }
 

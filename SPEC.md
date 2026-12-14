@@ -284,7 +284,7 @@ db.version(1).stores({   // AI tables can arrive as version(2) in M6
 
 ## 7. Screens
 
-Designs: the "Student Timetable App" Design canvas (10 artboards: 6 core screens, then Snap, Quick add, Quiz taster + Plus preview, Plus); tokens and components in §8. Bottom tab bar on Week, Study plan, Deadlines and Profile. Mobile layout, max content width 720px, safe-area padding.
+Designs: the "Student Timetable App" Design canvas (10 artboards: 6 core screens, then Snap, Quick add, Quiz taster + Plus preview, Plus); tokens and components in §8. Bottom tab bar on Week, Study plan, Quiz, Deadlines and Profile. Mobile layout, max content width 720px, safe-area padding.
 
 | Route | Screen | Key behaviour |
 | --- | --- | --- |
@@ -305,7 +305,7 @@ AI and Plus screens (designs to add to the canvas):
 | `/week`, `/deadlines` | Quick-add bar | One text field: "Maths Mon and Wed 8–10 Room A12" or a pasted WhatsApp message → proposed classes or deadline → confirm. |
 | `/plan` | "Why this plan?" | Button under the summary card; opens a sheet with a plain-language explanation and one tip. The app works out the facts (`planFacts`), the AI only words them. |
 | `/week` (Sunday) | Weekly recap card | One paragraph: done vs planned, what improved, next week's focus. |
-| `/notes` | Notes | Add from photo, PDF or typed text; list by subject with readiness per topic. |
+| `/notes` | Quiz (tab) | F5 today: "New quiz" from a photo, PDF, Word file or typed text; one question at a time with the reason and the line of the notes; score; list of quizzes. On this device only. With P3: notes by subject with readiness per topic, synced. |
 | `/notes/[id]` | Quiz and flashcards | Take the quiz, see answers with explanations, review due cards. |
 | `/study/[id]` | Session coach (Plus) | 45-minute agenda for a study block, questions, rate the session at the end. |
 | `/plus` | Plus | What Plus adds (shown with the student's own data), prices, trial, Mobile Money checkout, referral code. |
@@ -626,12 +626,12 @@ Until a paid API key is in place, the gateway runs on two free tiers, each doing
 | Feature | Provider | Model class | Why |
 | --- | --- | --- | --- |
 | F1 Snap your timetable | **Gemini**; **Groq** for Word files | Fast multimodal ("Flash" class); larger open model | Reads photos and tables well, handles French. A Word file is text, so Groq reads it, with Gemini as fallback |
-| F5 / P3 notes from a photo or PDF | **Gemini** | Fast multimodal | Images and PDFs in one call |
+| F5 / P3 notes from a photo or PDF | **Gemini** | Small, fast multimodal ("Flash-Lite") | Only copies the text out; the quiz is then written from text like any other. 1–3 s, where the Flash model took 80 s or more |
 | P1 syllabus → topics | **Gemini** | Fast multimodal (long context) | Long syllabus PDFs and photos |
 | F2 Quick add | **Groq** | Small open model (8B–30B class) | Short text, near-instant replies |
 | F3 Why this plan? | **Groq** | Larger open model | Short text, kept on the device per plan. The small model mixed up the facts and wrote poor French |
 | F4 Weekly recap | **Groq** | Small open model | Short text, batch on Sundays |
-| F5 / P3 quiz and flashcards from typed text | **Groq** | Larger open model (70B class) | Better questions; text only |
+| F5 / P3 quiz and flashcards from text | **Groq** (own variables, so it can move to Claude alone) | Larger open model | Better questions; text only. A second call solves the quiz blind and drops what it answers differently |
 | P2 Re-planning note, P4 Coach | **Groq** | Larger open model | Text only |
 
 Rules:
@@ -736,7 +736,11 @@ Function variables (`ai-gateway`, `weekly-recap`):
 # Phase 1 (Gemini + Groq, §11.6.1)
 AI_PROVIDER_FAST=groq        # F2, F4
 AI_PROVIDER_VISION=gemini    # F1, photo/PDF notes, P1
-AI_PROVIDER_REASONING=groq   # quizzes from text, P2, P4
+AI_PROVIDER_REASONING=groq   # F3, Word timetables, P2, P4; quizzes unless AI_PROVIDER_QUIZ is set
+AI_PROVIDER_READ=gemini      # copies notes out of photos and PDFs; empty = vision
+AI_PROVIDER_QUIZ=            # quizzes; empty = reasoning
+AI_MODEL_READ=               # small, fast Gemini model ID
+AI_MODEL_QUIZ=
 AI_PROVIDER_FALLBACK=gemini  # used when the primary text provider is rate-limited
 GROQ_API_KEY=
 GEMINI_API_KEY=

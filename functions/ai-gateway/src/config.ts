@@ -5,7 +5,12 @@ import { gemini } from "./providers/gemini";
 import { openaiCompatible } from "./providers/openaiCompatible";
 import { ProviderError, type Complete } from "./providers/types";
 
-export type Tier = "vision" | "fast" | "reasoning";
+/**
+ * "read" copies the text out of a photo or PDF; "quiz" writes questions. Each has its own variables
+ * (AI_PROVIDER_READ, AI_MODEL_QUIZ…) and uses the tier in INSTEAD while those aren't set.
+ */
+export type Tier = "vision" | "fast" | "reasoning" | "read" | "quiz";
+const INSTEAD: Partial<Record<Tier | "fallback", Tier>> = { read: "vision", quiz: "reasoning" };
 export type Env = Record<string, string | undefined>;
 
 export interface Target {
@@ -54,7 +59,8 @@ export function readConfig(env: Env): Config {
 
   return {
     target(tier) {
-      const name = tier.toUpperCase();
+      const instead = INSTEAD[tier];
+      const name = (instead && !env[`AI_PROVIDER_${tier.toUpperCase()}`]?.trim() ? instead : tier).toUpperCase();
       const provider = key(`AI_PROVIDER_${name}`);
       const make = adapters[provider];
       if (!make) throw new ProviderError("config", `unknown provider "${provider}" in AI_PROVIDER_${name}`);

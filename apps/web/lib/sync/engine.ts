@@ -214,8 +214,8 @@ export async function adoptLocalData(userId: string): Promise<void> {
 
 /** "Use account data": forget this device's records, keep its settings until the account's arrive. */
 export async function replaceWithAccountData(): Promise<void> {
-  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.outbox, db.meta], async () => {
-    await Promise.all([db.classes.clear(), db.tasks.clear(), db.plans.clear(), db.planInputs.clear(), db.outbox.clear()]);
+  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.outbox, db.meta], async () => {
+    await Promise.all([db.classes.clear(), db.tasks.clear(), db.plans.clear(), db.planInputs.clear(), db.quizzes.clear(), db.outbox.clear()]);
     // The account's profile wins whenever it exists.
     await db.profile.where("id").equals(LOCAL_PROFILE_ID).modify({ updatedAt: 0 });
     await resetPullCursors();
@@ -228,9 +228,9 @@ async function resetPullCursors() {
 
 /** Sign-out on this device. Data stays unless asked; then everything local goes. */
 export async function signOutLocal(removeData: boolean): Promise<void> {
-  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.outbox, db.meta], async () => {
+  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.outbox, db.meta], async () => {
     if (removeData) {
-      await Promise.all([db.classes.clear(), db.tasks.clear(), db.plans.clear(), db.planInputs.clear(), db.outbox.clear(), db.profile.clear(), db.meta.clear()]);
+      await Promise.all([db.classes.clear(), db.tasks.clear(), db.plans.clear(), db.planInputs.clear(), db.quizzes.clear(), db.outbox.clear(), db.profile.clear(), db.meta.clear()]);
       return;
     }
     await db.meta.bulkDelete(["account", "sync", ...SYNC_TABLES.map(cursorKey)]);

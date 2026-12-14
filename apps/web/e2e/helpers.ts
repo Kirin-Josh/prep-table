@@ -24,6 +24,14 @@ export async function readStore<T = Record<string, unknown>>(page: Page, store: 
   );
 }
 
+/** Addresses on other servers that the service worker kept a copy of. There must be none (account, rows, AI answers). */
+export const cachedElsewhere = (page: Page) =>
+  page.evaluate(async () => {
+    const urls: string[] = [];
+    for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) urls.push(r.url);
+    return urls.filter((u) => !u.startsWith(location.origin));
+  });
+
 export interface DbClass {
   id: string;
   name: string;

@@ -2,7 +2,7 @@
  * Lucide icons (§8.5): 2 px stroke, currentColor, hidden from assistive tech.
  * Every icon-only button sets its own aria-label. Import from here so sizes stay consistent.
  */
-import { Bell, Book, Calendar, Check, ChevronDown, ChevronLeft, Copy, Download, Plus, Share2, Settings, SquareCheckBig, Trash2, User, X, type LucideIcon } from "lucide-react";
+import { Bell, Book, Calendar, Check, ChevronDown, ChevronLeft, CircleQuestionMark, Copy, Download, Plus, Share2, Settings, SquareCheckBig, Trash2, User, X, type LucideIcon } from "lucide-react";
 
 type P = { size?: number };
 
@@ -14,6 +14,7 @@ const make = (Icon: LucideIcon, defaultSize: number, strokeWidth = 2) =>
 export const IconCalendar = make(Calendar, 22);
 export const IconBook = make(Book, 22);
 export const IconCheckSquare = make(SquareCheckBig, 22);
+export const IconQuiz = make(CircleQuestionMark, 22);
 export const IconUser = make(User, 22);
 export const IconChevronDown = make(ChevronDown, 18);
 export const IconCopy = make(Copy, 20);

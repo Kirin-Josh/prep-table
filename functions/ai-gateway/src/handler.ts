@@ -3,9 +3,10 @@
  * (ask once more if it's unusable) → count it. No Appwrite or network objects here, so it can be tested.
  */
 import { createHash } from "node:crypto";
-import { AI_LIMITS, aiMonth, aiResetsOn, type AiFeature, type AiPlan } from "@timetable/core";
+import { AI_LIMITS, aiMonth, aiPeriod, aiResetsOn, type AiFeature, type AiPlan } from "@timetable/core";
 import { ask, PausedError, REROUTE_AT, type AskDeps } from "./ask";
 import { quickAdd } from "./features/quickAdd";
+import { quiz } from "./features/quiz";
 import { snap } from "./features/snap";
 import { whyPlan } from "./features/whyPlan";
 import { InputError, type Feature } from "./features/types";
@@ -15,7 +16,7 @@ import { BUDGET } from "./store";
 /** Attempts a day per user across all features, failed ones included: stops someone looping on bad photos. */
 export const DAILY_ATTEMPTS = 40;
 
-const FEATURES: Record<AiFeature, Feature<any, any>> = { snap, quickAdd, whyPlan };
+const FEATURES: Record<AiFeature, Feature<any, any>> = { snap, quickAdd, whyPlan, quiz };
 
 export interface Quota {
   /** Infinity (null once it is JSON) when the feature has no monthly limit. */
@@ -60,21 +61,21 @@ export async function handle(userId: string | undefined, body: unknown, d: Deps)
     throw e;
   }
 
-  const month = aiMonth(now);
+  const period = aiPeriod(name, now);
   const plan = await d.plan(userId);
   const limit = AI_LIMITS[name][plan];
-  const quota = (used: number): Quota => ({ limit, remaining: Math.max(0, limit - used), resetsOn: aiResetsOn(now) });
+  const quota = (used: number): Quota => ({ limit, remaining: Math.max(0, limit - used), resetsOn: aiResetsOn(name, now) });
 
   if ((await d.store.add(userId, "attempts", new Date(now).toISOString().slice(0, 10), 1)) > DAILY_ATTEMPTS) return fail(429, "daily_limit");
 
   // Take one use up front (atomic, so parallel requests can't slip past the limit) and give it back unless it helped.
-  const used = await d.store.add(userId, name, month, 1);
+  const used = await d.store.add(userId, name, period, 1);
   let counted = false;
   try {
     if (used > limit) return fail(429, "limit", { quota: quota(limit) });
 
     if (plan === "free" && d.config.monthlyBudget) {
-      const spent = (await d.store.get(BUDGET, "all", month)) / 1e6;
+      const spent = (await d.store.get(BUDGET, "all", aiMonth(now))) / 1e6;
       if (spent >= d.config.monthlyBudget * REROUTE_AT) throw new PausedError("monthly budget");
     }
 
@@ -106,11 +107,42 @@ export async function handle(userId: string | undefined, body: unknown, d: Deps)
     }
     return fail(500, "failed", more);
   } finally {
-    if (!counted) await d.store.add(userId, name, month, -1);
+    if (!counted) await d.store.add(userId, name, period, -1);
   }
 }
 
-async function run(name: AiFeature, feature: Feature<any, any>, input: unknown, d: Deps): Promise<object> {
+/** Enough for a check, and to answer the student in time if it fails. */
+const CHECK_MS = 25_000;
+
+async function checked(name: AiFeature, feature: Feature<any, any>, out: object, d: Deps): Promise<object | null> {
+  const input = feature.check?.prompt(out);
+  if (!feature.check || !input) return out;
+  const { tier, system, schema, apply } = feature.check;
+  try {
+    const r = await ask({ feature: `${name}Check`, tier, system, schema, input }, { ...d, deadline: Math.min(d.deadline, d.now() + CHECK_MS) });
+    return apply(JSON.parse(r.text), out);
+  } catch {
+    // The check is an extra: when it can't run, the answer has still passed the code's own checks.
+    d.log(`${name}: not checked`);
+    return out;
+  }
+}
+
+async function prepared(name: AiFeature, { prepare }: Feature<any, any>, input: unknown, d: Deps): Promise<unknown> {
+  const q = prepare?.prompt(input);
+  if (!prepare || !q) return input;
+  const r = await ask({ feature: `${name}Read`, tier: prepare.tier, system: prepare.system, schema: prepare.schema, ...q }, d);
+  try {
+    return prepare.apply(JSON.parse(r.text), input);
+  } catch {
+    throw new UnusableError(""); // cut off or declined
+  }
+}
+
+async function run(name: AiFeature, feature: Feature<any, any>, asked: unknown, d: Deps): Promise<object> {
+  const input = await prepared(name, feature, asked, d);
+  const ready = feature.shortcut?.(input);
+  if (ready) return ready;
   let text = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     const r = await ask({ feature: name, tier: feature.tier(input), system: feature.system, schema: feature.schema, ...feature.prompt(input) }, d);
@@ -124,7 +156,8 @@ async function run(name: AiFeature, feature: Feature<any, any>, input: unknown, 
       continue;
     }
     const out = feature.parseOutput(raw, input);
-    if (out) return out;
+    const good = out && (await checked(name, feature, out, d));
+    if (good) return feature.finish?.(good) ?? good;
   }
   throw new UnusableError(text);
 }

@@ -51,6 +51,8 @@ export function kindOf(status: number, body = ""): ProviderErrorKind {
   if (status >= 500 || status === 408) return "server";
   // Gemini answers 400 for a bad key.
   if (status === 401 || status === 403 || status === 404 || /api.?key/i.test(body)) return "config";
+  // Groq: more tokens than its free tier takes in a minute. Another provider may take it.
+  if (status === 413 && /rate_limit/i.test(body)) return "rate";
   return "input";
 }
 

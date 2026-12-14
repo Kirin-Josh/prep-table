@@ -4,7 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 import withSerwistInit from "@serwist/next";
 
 /** Every app route is precached so the whole app works offline after the first visit. */
-const ROUTES = ["/week", "/plan", "/plan/edit", "/deadlines", "/add", "/setup", "/settings", "/profile"];
+const ROUTES = ["/week", "/plan", "/plan/edit", "/deadlines", "/add", "/setup", "/settings", "/profile", "/notes"];
 const revision = randomUUID();
 
 const withSerwist = withSerwistInit({
