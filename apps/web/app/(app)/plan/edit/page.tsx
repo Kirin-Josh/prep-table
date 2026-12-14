@@ -2,10 +2,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { buildStudyPlan, planSubjects, type Class, type Comfort, type Focus, type PlanInputs, type PlanSummary, type Profile } from "@timetable/core";
+import { buildStudyPlan, planSubjects, type Class, type Comfort, type Focus, type PlanInputs, type Profile } from "@timetable/core";
 import { useClasses, usePlanInputs, useProfile } from "@/lib/db/hooks";
 import { savePlan } from "@/lib/db/repo";
 import { newId } from "@/lib/ids";
+import { usePlanSummary } from "@/lib/usePlanSummary";
 import { shortDate } from "@/lib/time";
 import { useToast } from "@/components/Toaster";
 import { btn, cx, ErrorText, Segmented, Stepper, subjectProps, Switch, TopBar } from "@/components/ui";
@@ -23,20 +24,6 @@ export default function PlanEditPage() {
   return <PlanEdit classes={classes} saved={inputs} profile={profile} />;
 }
 
-function usePlanSummaryText() {
-  const t = useTranslations("plan.summary");
-  const locale = useLocale();
-  const list = new Intl.ListFormat(locale, { type: "conjunction" });
-  const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  return (s: PlanSummary) =>
-    [
-      t("base", { sessions: s.sessions, hours: num.format(s.minutes / 60) }),
-      s.top.length ? t("top", { subjects: list.format(s.top) }) : "",
-      s.examBoosted.length ? t("exam", { subjects: list.format(s.examBoosted) }) : "",
-      s.unplacedSessions ? t("unplaced", { count: s.unplacedSessions }) : "",
-    ].join("");
-}
-
 function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanInputs | null; profile: Profile }) {
   const t = useTranslations("planEdit");
   const tn = useTranslations("nav");
@@ -44,7 +31,7 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
   const locale = useLocale();
   const router = useRouter();
   const toast = useToast();
-  const summaryText = usePlanSummaryText();
+  const summaryText = usePlanSummary();
   const subjects = useMemo(() => planSubjects(classes), [classes]);
 
   const [levels, setLevels] = useState<Record<string, Comfort>>(() =>

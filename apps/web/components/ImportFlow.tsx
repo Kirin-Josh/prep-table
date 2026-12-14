@@ -12,7 +12,7 @@ import { useClasses } from "@/lib/db/hooks";
 import { ACCEPT, forGroup, groupsIn, parseResult, prepareFile, readUpload, type ImportEntry, type Target } from "@/lib/import/read";
 import { emptyRow, invalidRows, rowOverlaps, saveRows, toRows, type Row } from "@/lib/import/save";
 import { useFileDrop } from "@/lib/import/useFileDrop";
-import { dayNames } from "@/lib/time";
+import { cap, dayNames } from "@/lib/time";
 import { SignIn } from "./AccountSection";
 import { SlotRow } from "./SlotRow";
 import { btn, cx, ErrorText, Note, TwoTapButton } from "./ui";
@@ -38,7 +38,7 @@ export function ImportFlow({
   const locale = useLocale();
   const { blocked, quota, setQuota, resets } = useAiAccess("snap");
   const classes = useClasses();
-  const names = useMemo(() => dayNames(locale, "long"), [locale]);
+  const names = useMemo(() => dayNames(locale, "long").map(cap), [locale]);
   const fileRef = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
 

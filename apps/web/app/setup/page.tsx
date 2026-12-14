@@ -11,6 +11,7 @@ import { generateAndSave, LEVEL_DEFAULTS, WEEKDAYS_ONLY } from "@/lib/generate";
 import { notificationState, requestNotifications, type NotifyState } from "@/lib/reminders/inPage";
 import { dayNames } from "@/lib/time";
 import { useToast } from "@/components/Toaster";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { btn, cx, DayChips, ErrorText, Field, inputCls, Segmented, Stepper } from "@/components/ui";
 import { IconX } from "@/components/icons";
 
@@ -168,6 +169,7 @@ function Setup({ profile }: { profile: Profile }) {
 
       {step === "about" && (
         <>
+          <LanguageSwitch value={profile.locale} />
           <Field label={t("name")} optional={tc("optional")} htmlFor="setup-name">
             <input id="setup-name" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="given-name" placeholder={t("namePlaceholder")} />
           </Field>

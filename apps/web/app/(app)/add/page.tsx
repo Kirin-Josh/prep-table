@@ -17,6 +17,7 @@ import { useClasses, useProfile } from "@/lib/db/hooks";
 import { addClass, updateClass } from "@/lib/db/repo";
 import { generateAndSave, LEVEL_DEFAULTS, parseSubjects, subjectsToText, WEEKDAYS_ONLY } from "@/lib/generate";
 import { dayNames, localNow } from "@/lib/time";
+import { useClassName } from "@/lib/useClassName";
 import { useToast } from "@/components/Toaster";
 import { btn, chipCls, cx, DayChips, subjectProps, ErrorText, Field, inputCls, Note, Segmented, TopBar } from "@/components/ui";
 
@@ -131,7 +132,9 @@ function ClassForm({ classes, editing, timeZone }: { classes: Class[]; editing?:
     const p = params.get("day");
     return p && /^[0-6]$/.test(p) ? (Number(p) as Day) : localNow(Date.now(), timeZone).day;
   })();
-  const [name, setName] = useState(editing?.name ?? "");
+  const className = useClassName();
+  const shownName = editing ? className(editing.name) : "";
+  const [name, setName] = useState(shownName);
   const [day, setDay] = useState<Day>(initialDay);
   const [start, setStart] = useState(editing?.start ?? "08:00");
   const [end, setEnd] = useState(editing?.end ?? "09:30");
@@ -160,7 +163,8 @@ function ClassForm({ classes, editing, timeZone }: { classes: Class[]; editing?:
     }
     setBusy(true);
     try {
-      const input = { name, day, start, end, room };
+      // Untouched: keep the saved name, so a study session stays one in every language.
+      const input = { name: editing && name.trim() === shownName ? editing.name : name, day, start, end, room };
       if (editing) {
         await updateClass(editing.id, input);
         toast(t("updated", { name: name.trim() }));
@@ -175,7 +179,7 @@ function ClassForm({ classes, editing, timeZone }: { classes: Class[]; editing?:
     }
   };
 
-  const overlapText = overlaps.map((c) => `${c.name} ${c.start}–${c.end}`).join(", ");
+  const overlapText = overlaps.map((c) => `${className(c.name)} ${c.start}–${c.end}`).join(", ");
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-[18px]">
@@ -311,7 +315,7 @@ function GenerateForm({ initial, level }: { initial: GeneratorInputs | null; lev
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={5}
-          placeholder={"Maths, 4\nPhysics, 3\nEnglish, 2"}
+          placeholder={t("subjectsPlaceholder")}
           className="min-h-32 rounded-[14px] border border-line bg-surface px-4 py-3 text-[15px] font-medium leading-6"
         />
       </Field>

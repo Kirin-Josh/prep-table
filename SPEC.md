@@ -42,7 +42,7 @@ Version 2 keeps every v1 behaviour, adds accounts, sync and background reminders
 | Algorithms | `packages/core` (pure TypeScript, no DOM, no Appwrite) | Portable to Dart later |
 | PWA | Service worker via **Serwist** (`@serwist/next`) | Offline shell + push handler |
 | Push | Web Push (VAPID) with the `web-push` library in an Appwrite Function | |
-| i18n | `next-intl`, English first, French in milestone 5 | All strings in message files from day one |
+| i18n | `next-intl`, English and French (the choice is `profile.locale`; first visit follows the browser) | All strings in message files from day one |
 | Validation | Zod | Shared between forms, sync and functions |
 | Tests | Vitest (core + data), Playwright (e2e, 360px viewport) | |
 | Package manager | pnpm workspaces | |

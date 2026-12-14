@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { isCommitment, isLesson, planFacts, STUDY_PREFIX, workload, type Plan, type PlanInputs } from "@timetable/core";
 import { useClasses, usePlan, usePlanInputs, useProfile } from "@/lib/db/hooks";
-import { dayNames } from "@/lib/time";
+import { cap, dayNames } from "@/lib/time";
+import { usePlanSummary } from "@/lib/usePlanSummary";
 import { useNow } from "@/lib/useNow";
 import { btn, cx, Note } from "@/components/ui";
 import { PlanSessions } from "@/components/PlanSessions";
@@ -15,6 +16,7 @@ export default function PlanPage() {
   const t = useTranslations("plan");
   const tf = useTranslations("planEdit.focus");
   const locale = useLocale();
+  const summaryText = usePlanSummary();
   const classes = useClasses();
   const plan = usePlan();
   const inputs = usePlanInputs();
@@ -66,6 +68,22 @@ export default function PlanPage() {
   const maxH = Math.max(1, ...load.hours);
   const minutes = sessions.length * (inputs?.sessionMinutes ?? 60);
 
+  const facts = inputs && planFacts(plan, inputs, classes, profile.timeZone);
+  // Worded here and not read from plan.summary, which stays in the language the plan was made in.
+  const summary = facts
+    ? summaryText({
+        sessions: sessions.length,
+        minutes,
+        top: [...facts.subjects]
+          .filter((s) => s.sessions > 0)
+          .sort((a, b) => b.sessions - a.sessions || b.level * (b.examSoon ? 2 : 1) - a.level * (a.examSoon ? 2 : 1))
+          .slice(0, 2)
+          .map((s) => s.name),
+        examBoosted: facts.subjects.filter((s) => s.examSoon).map((s) => s.name),
+        unplacedSessions: plan.unplaced.length ? unplacedCount(plan, inputs) : 0,
+      })
+    : plan.summary;
+
   return (
     <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-28">
       {header}
@@ -87,7 +105,7 @@ export default function PlanPage() {
             </div>
           )}
         </dl>
-        <p className="m-0 text-sm leading-5 text-on-inverse/90">{plan.summary}</p>
+        <p className="m-0 text-sm leading-5 text-on-inverse/90">{summary}</p>
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {subjects.map((s) => (
             <li key={s.name} className="flex items-center gap-2.5 text-[13px]">
@@ -101,7 +119,7 @@ export default function PlanPage() {
         </ul>
       </section>
 
-      {inputs && <WhyPlanButton facts={planFacts(plan, inputs, classes, profile.timeZone)} />}
+      {facts && <WhyPlanButton facts={facts} />}
 
       {plan.unplaced.length > 0 && (
         <Note>{t("unplaced", { count: unplacedCount(plan, inputs), subjects: list.format(plan.unplaced) })}</Note>
@@ -122,7 +140,7 @@ export default function PlanPage() {
             return (
               <li key={d} className="flex items-center gap-2.5 text-[13px]" aria-label={`${longNames[d]}: ${h ? `${num.format(h)} h` : t("free")}`}>
                 <span className={cx("w-9", top ? "font-bold" : "font-medium")} aria-hidden="true">
-                  {shortNames[d]}
+                  {cap(shortNames[d]!)}
                 </span>
                 <span className="h-3.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
                   <span className={cx("block h-3.5 rounded-full", top ? "bg-accent" : "bg-bar")} style={{ width: `${(h / maxH) * 100}%` }} />

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { isLesson, type Class } from "@timetable/core";
-import { dayNames } from "@/lib/time";
+import { cap, dayNames } from "@/lib/time";
 import { btn, cx } from "@/components/ui";
 import { IconDownload, IconShare } from "@/components/icons";
 
@@ -21,7 +21,7 @@ export function TimetableImage({ classes, studyHours }: { classes: Class[]; stud
     () => ({
       title: t("imgTitle"),
       subtitle: t("imgSubtitle", { classes: real, sessions: study, hours: studyHours }),
-      days: dayNames(locale, "short"),
+      days: dayNames(locale, "short").map(cap),
       legendClass: t("legendClass"),
       legendStudy: t("legendStudy"),
       study: t("study"),

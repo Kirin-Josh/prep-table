@@ -20,6 +20,7 @@ import { db, type TableName } from "./db";
 /** Commitments share one neutral colour so they read as "busy", not as a subject (§9.4). */
 export const COMMITMENT_COLOR = "#475569";
 import { newId } from "../ids";
+import { deviceLanguage } from "../language";
 
 export const LOCAL_PROFILE_ID = "local";
 
@@ -34,7 +35,7 @@ export function defaultProfile(): Profile {
     level: "secondary",
     timeZone,
     leadMinutes: 10,
-    locale: "en",
+    locale: deviceLanguage(),
     theme: "system",
     onboarded: false,
     generator: null,

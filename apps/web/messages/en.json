@@ -27,6 +27,10 @@
     "dayShort": "{day}",
     "timeRange": "{start}–{end}"
   },
+  "study": {
+    "one": "Study",
+    "of": "Study: {name}"
+  },
   "errors": {
     "required": "Enter a name.",
     "endAfterStart": "The end time must be after the start time.",
@@ -106,7 +110,8 @@
     "generate": "Generate timetable",
     "generated": "Your week is ready: {count, plural, one {# class} other {# classes}}.",
     "dropped": "{count, plural, one {# session didn’t fit} other {# sessions didn’t fit}}. Add days or make the day longer.",
-    "tabImport": "From a file"
+    "tabImport": "From a file",
+    "subjectsPlaceholder": "Maths, 4\nPhysics, 3\nEnglish, 2"
   },
   "setup": {
     "skip": "Skip setup",
@@ -327,10 +332,6 @@
       "dark": "Dark"
     },
     "language": "Language",
-    "languages": {
-      "en": "English",
-      "fr": "Français (coming soon)"
-    },
     "data": "Your data",
     "export": "Export (coming soon)",
     "rerun": "Run setup again",

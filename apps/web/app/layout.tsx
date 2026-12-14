@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { LanguageProvider } from "@/components/LanguageProvider";
 import { Providers, themeBootScript } from "@/components/Providers";
+import { languageBootScript } from "@/lib/language";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -33,11 +35,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale === "en" ? "en-GB" : locale} className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript + ";" + languageBootScript }} />
       </head>
       <body>
         <NextIntlClientProvider>
-          <Providers>{children}</Providers>
+          <LanguageProvider>
+            <Providers>{children}</Providers>
+          </LanguageProvider>
         </NextIntlClientProvider>
       </body>
     </html>

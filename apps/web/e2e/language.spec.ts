@@ -1,0 +1,91 @@
+import { expect, test, type Page } from "@playwright/test";
+import { generate, liveClasses, readStore, signIn, skipSetup, WED_0900 } from "./helpers";
+
+const pick = async (page: Page, language: "English" | "Français") => {
+  await page.getByRole("radio", { name: language }).click();
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: WED_0900 });
+});
+
+test("29. language: switching in Settings changes the whole app, is kept, and works offline", async ({ page, context }) => {
+  await skipSetup(page);
+  await generate(page, "Maths, 3\nPhysics, 2");
+  await expect(page).toHaveURL(/\/week$/);
+  await page.goto("/plan/edit");
+  await page.getByRole("button", { name: "Build my plan" }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.getByText(/Most time goes to/)).toBeVisible();
+  const before = (await liveClasses(page)).map((c) => c.name).sort();
+
+  await page.goto("/settings");
+  await pick(page, "Français");
+  await expect(page.getByRole("heading", { name: "Paramètres" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  expect(await readStore(page, "profile")).toMatchObject([{ locale: "fr" }]);
+  await page.screenshot({ path: "test-results/screens/fr_settings.png", fullPage: true });
+
+  // A plan made in English reads in French; what is saved doesn't change.
+  await page.goto("/plan");
+  await expect(page.getByRole("heading", { name: "Plan de révision" })).toBeVisible();
+  await expect(page.getByText(/Le plus de temps va à/)).toBeVisible();
+  await expect(page.getByText(/Most time|sessions/)).toHaveCount(0);
+  await page.screenshot({ path: "test-results/screens/fr_plan.png", fullPage: true });
+  expect((await liveClasses(page)).map((c) => c.name).sort()).toEqual(before);
+
+  await page.goto("/week");
+  await expect(page.getByRole("heading", { name: "Mercredi · aujourd’hui" })).toBeVisible();
+  await page.screenshot({ path: "test-results/screens/fr_week.png" });
+  for (const day of await page.getByRole("tab").all()) {
+    await day.click();
+    await expect(page.getByText(/^Study/)).toHaveCount(0);
+  }
+
+  // Editing a study session without touching its name keeps it a study session.
+  const session = (await liveClasses(page)).find((c) => c.planId)!;
+  await page.goto(`/add?edit=${session.id}`);
+  await expect(page.getByLabel("Matière")).toHaveValue(/^Révision/);
+  await page.getByLabel(/^Salle/).fill("B1");
+  await page.getByRole("button", { name: /^Enregistrer/ }).click();
+  await expect(page).toHaveURL(/\/week/);
+  expect((await liveClasses(page)).find((c) => c.id === session.id)!.name).toBe(session.name);
+
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  await page.goto("/deadlines");
+  await expect(page.getByRole("heading", { name: "Échéances" })).toBeVisible();
+  await expect(page.getByText(/Tu es hors ligne/)).toBeVisible();
+  await page.goto("/settings");
+  await pick(page, "English");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await context.setOffline(false);
+});
+
+test("30. language: can be chosen at the first step of setup, without losing what was typed", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel(/Your name/).fill("Amina");
+  await pick(page, "Français");
+  await expect(page.getByRole("heading", { name: "Créons ta semaine" })).toBeVisible();
+  await expect(page.getByLabel(/Ton nom/)).toHaveValue("Amina");
+  await page.screenshot({ path: "test-results/screens/fr_setup.png", fullPage: true });
+});
+
+test.describe("French browser", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("31. language: a French browser starts in French, and every screen fits 360 px", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Créons ta semaine" })).toBeVisible();
+    await page.getByRole("button", { name: "Passer" }).click();
+    await expect(page.getByRole("heading", { name: "Ma semaine" })).toBeVisible();
+    await signIn(page);
+    for (const route of ["/week", "/plan", "/plan/edit", "/deadlines", "/notes", "/profile", "/settings", "/add", "/add?tab=generate", "/add?tab=import&target=classes"]) {
+      await page.goto(route);
+      await expect(page.locator("html")).not.toHaveAttribute("data-language-wait");
+      await expect(page.locator("main, h1").first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBeLessThanOrEqual(360);
+      await page.screenshot({ path: `test-results/screens/fr_all${route.replace(/\W+/g, "_")}.png` });
+    }
+  });
+});

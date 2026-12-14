@@ -8,7 +8,8 @@ import { useProfile } from "@/lib/db/hooks";
 import { clearAll, updateProfile } from "@/lib/db/repo";
 import { beep, notificationState, requestNotifications, showSystemNotification, type NotifyState } from "@/lib/reminders/inPage";
 import { useToast } from "@/components/Toaster";
-import { btn, cx, Field, inputCls, Section, Segmented, TopBar, TwoTapButton } from "@/components/ui";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { btn, cx, Section, Segmented, TopBar, TwoTapButton } from "@/components/ui";
 
 const LEADS = [0, 5, 10, 15, 30] as const;
 const THEMES = ["system", "light", "dark"] as const;
@@ -79,14 +80,10 @@ function Settings({ profile }: { profile: Profile }) {
           <p className="m-0 text-sm font-semibold">{t("theme.label")}</p>
           <Segmented label={t("theme.label")} value={profile.theme} onChange={(v) => save({ theme: v })} options={THEMES.map((v) => ({ value: v, label: t(`theme.${v}`) }))} />
         </div>
-        <Field label={t("language")} htmlFor="set-lang">
-          <select id="set-lang" className={cx(inputCls, "bg-bg")} value={profile.locale} onChange={(e) => save({ locale: e.target.value as Profile["locale"] })}>
-            <option value="en">{t("languages.en")}</option>
-            <option value="fr" disabled>
-              {t("languages.fr")}
-            </option>
-          </select>
-        </Field>
+        <div className="flex flex-col gap-2">
+          <p className="m-0 text-sm font-semibold">{t("language")}</p>
+          <LanguageSwitch value={profile.locale} />
+        </div>
       </Section>
 
       <Section title={t("data")}>

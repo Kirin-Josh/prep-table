@@ -8,7 +8,8 @@ import { askQuickAdd, emptyDeadline, invalidDeadlines, MAX_TEXT, saveProposal, t
 import { useAiAccess } from "@/lib/ai/useAiAccess";
 import { useClasses, useProfile } from "@/lib/db/hooks";
 import { emptyRow, invalidRows, rowOverlaps, type Row } from "@/lib/import/save";
-import { addDays, dayNames } from "@/lib/time";
+import { cap, addDays, dayNames } from "@/lib/time";
+import { useClassName } from "@/lib/useClassName";
 import { SignIn } from "./AccountSection";
 import { CheckThis, RemoveButton, SlotRow } from "./SlotRow";
 import { useToast } from "./Toaster";
@@ -21,11 +22,12 @@ export function QuickAdd({ onDone }: { onDone: () => void }) {
   const t = useTranslations("quickAdd");
   const ti = useTranslations("import");
   const locale = useLocale();
+  const className = useClassName();
   const toast = useToast();
   const classes = useClasses();
   const profile = useProfile();
   const { blocked, quota, setQuota, resets } = useAiAccess("quickAdd");
-  const names = useMemo(() => dayNames(locale, "long"), [locale]);
+  const names = useMemo(() => dayNames(locale, "long").map(cap), [locale]);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -165,7 +167,7 @@ export function QuickAdd({ onDone }: { onDone: () => void }) {
                 n={i + 1}
                 dayNames={names}
                 invalid={badSlots.has(r.key)}
-                overlaps={rowOverlaps(r, slots, classes)}
+                overlaps={rowOverlaps(r, slots, classes, className)}
                 onChange={(patch) => setSlots(slots.map((x) => (x.key === r.key ? { ...x, ...patch, low: false } : x)))}
                 onRemove={() => setSlots(slots.filter((x) => x.key !== r.key))}
               />

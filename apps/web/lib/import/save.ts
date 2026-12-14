@@ -28,11 +28,11 @@ export function invalidRows(rows: Row[]): Set<string> {
 }
 
 /** Overlaps with other rows, and (for commitments) with existing lessons. Warnings only. */
-export function rowOverlaps(row: Row, rows: Row[], existing: Class[]): string[] {
+export function rowOverlaps(row: Row, rows: Row[], existing: Class[], show = (name: string) => name): string[] {
   if (!TIME.test(row.start) || !TIME.test(row.end) || toMinutes(row.end) <= toMinutes(row.start)) return [];
   const asClasses = rows.filter((r) => r.key !== row.key && r.name.trim()).map((r) => fakeClass(r));
   return findOverlaps([...asClasses, ...existing], { id: row.key, day: row.day, start: row.start, end: row.end }).map(
-    (c) => `${c.name} ${c.start}–${c.end}`,
+    (c) => `${show(c.name)} ${c.start}–${c.end}`,
   );
 }
 
