@@ -1,0 +1,67 @@
+/** Providers, models and limits from env vars (§15). Models are configuration, not code. */
+import Anthropic from "@anthropic-ai/sdk";
+import { anthropic } from "./providers/anthropic";
+import { gemini } from "./providers/gemini";
+import { openaiCompatible } from "./providers/openaiCompatible";
+import { ProviderError, type Complete } from "./providers/types";
+
+export type Tier = "vision" | "fast" | "reasoning";
+export type Env = Record<string, string | undefined>;
+
+export interface Target {
+  provider: string;
+  model: string;
+  complete: Complete;
+}
+
+export interface Config {
+  /** Throws a "config" ProviderError when the tier isn't set up. */
+  target(tier: Tier | "fallback"): Target;
+  /** Requests a day the provider allows; null = not watched. */
+  dailyCap(provider: string): number | null;
+  /** USD a month; null = no budget. */
+  monthlyBudget: number | null;
+  /** USD per million tokens by model; a model without a price costs 0 in the log. */
+  prices: Record<string, { in: number; out: number }>;
+}
+
+const positive = (v: string | undefined): number | null => {
+  const n = Number(v);
+  return v?.trim() && Number.isFinite(n) && n > 0 ? n : null;
+};
+
+export function readConfig(env: Env): Config {
+  const key = (name: string): string => {
+    const v = env[name]?.trim();
+    if (!v) throw new ProviderError("config", `${name} is not set`);
+    return v;
+  };
+  const adapters: Record<string, () => Complete> = {
+    gemini: () => gemini(key("GEMINI_API_KEY")),
+    groq: () => openaiCompatible("groq", "https://api.groq.com/openai/v1", key("GROQ_API_KEY")),
+    // Retries are the gateway's job.
+    anthropic: () => anthropic(new Anthropic({ apiKey: key("ANTHROPIC_API_KEY"), maxRetries: 0 })),
+  };
+
+  let prices: Config["prices"] = {};
+  if (env.AI_PRICES?.trim()) {
+    try {
+      prices = JSON.parse(env.AI_PRICES);
+    } catch {
+      throw new ProviderError("config", "AI_PRICES is not valid JSON");
+    }
+  }
+
+  return {
+    target(tier) {
+      const name = tier.toUpperCase();
+      const provider = key(`AI_PROVIDER_${name}`);
+      const make = adapters[provider];
+      if (!make) throw new ProviderError("config", `unknown provider "${provider}" in AI_PROVIDER_${name}`);
+      return { provider, model: key(`AI_MODEL_${name}`), complete: make() };
+    },
+    dailyCap: (provider) => positive(env[`AI_DAILY_CAP_${provider.toUpperCase()}`]),
+    monthlyBudget: positive(env.AI_MONTHLY_BUDGET),
+    prices,
+  };
+}

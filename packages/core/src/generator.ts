@@ -16,7 +16,7 @@ export interface RecordContext {
   userId?: string;
 }
 
-/** §8.1. The caller replaces all existing classes with the result. */
+/** §8.1. The caller replaces all existing lessons and plan sessions with the result; commitments stay (§9.4). */
 export function generateTimetable(input: GeneratorInputs, ctx: RecordContext): { classes: Class[]; dropped: number } {
   const start = toMinutes(input.dayStart);
   const end = toMinutes(input.dayEnd);
@@ -62,6 +62,7 @@ export function generateTimetable(input: GeneratorInputs, ctx: RecordContext): {
         id: ctx.newId(),
         userId: ctx.userId ?? "",
         name: input.subjects[subject]!.name.trim(),
+        kind: "class",
         day: d,
         start: toHHMM(s),
         end: toHHMM(s + session),

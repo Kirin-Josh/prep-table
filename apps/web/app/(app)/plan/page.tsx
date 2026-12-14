@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { isStudy, STUDY_PREFIX, workload, type Plan, type PlanInputs } from "@timetable/core";
-import { useClasses, usePlan, usePlanInputs } from "@/lib/db/hooks";
+import { isCommitment, isLesson, STUDY_PREFIX, workload, type Plan, type PlanInputs } from "@timetable/core";
+import { useClasses, usePlan, usePlanInputs, useProfile } from "@/lib/db/hooks";
 import { dayNames } from "@/lib/time";
+import { useNow } from "@/lib/useNow";
 import { btn, cx, Note } from "@/components/ui";
+import { PlanSessions } from "@/components/PlanSessions";
 import { TimetableImage } from "@/components/TimetableImage";
 
 export default function PlanPage() {
@@ -15,14 +17,16 @@ export default function PlanPage() {
   const classes = useClasses();
   const plan = usePlan();
   const inputs = usePlanInputs();
+  const profile = useProfile();
+  const now = useNow(60_000);
   const shortNames = useMemo(() => dayNames(locale, "short"), [locale]);
   const longNames = useMemo(() => dayNames(locale, "long"), [locale]);
   const num = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }), [locale]);
   const list = useMemo(() => new Intl.ListFormat(locale, { type: "conjunction" }), [locale]);
 
-  if (!classes || plan === undefined || inputs === undefined) return <div className="min-h-dvh" aria-busy="true" />;
+  if (!classes || plan === undefined || inputs === undefined || !profile) return <div className="min-h-dvh" aria-busy="true" />;
 
-  const hasReal = classes.some((c) => !isStudy(c));
+  const hasReal = classes.some(isLesson);
   const header = (
     <div>
       <p className="m-0 text-[13px] text-muted">{t("kicker")}</p>
@@ -56,7 +60,8 @@ export default function PlanPage() {
   const subjects = [...bySubject.values()].sort((a, b) => b.n - a.n);
   const maxN = Math.max(1, ...subjects.map((s) => s.n));
 
-  const load = workload(classes);
+  // Workload is lessons + study: commitments are someone else's time, not school work.
+  const load = workload(classes.filter((c) => !isCommitment(c)));
   const maxH = Math.max(1, ...load.hours);
   const minutes = sessions.length * (inputs?.sessionMinutes ?? 60);
 
@@ -100,6 +105,8 @@ export default function PlanPage() {
       )}
 
       <TimetableImage classes={classes} studyHours={num.format(minutes / 60)} />
+
+      {inputs && <PlanSessions sessions={sessions} classes={classes} inputs={inputs} now={now} timeZone={profile.timeZone} shortNames={shortNames} longNames={longNames} />}
 
       <section className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between">

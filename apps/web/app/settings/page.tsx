@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Profile } from "@timetable/core";
@@ -7,20 +8,10 @@ import { useProfile } from "@/lib/db/hooks";
 import { clearAll, updateProfile } from "@/lib/db/repo";
 import { beep, notificationState, requestNotifications, showSystemNotification, type NotifyState } from "@/lib/reminders/inPage";
 import { useToast } from "@/components/Toaster";
-import { AccountSection } from "@/components/AccountSection";
-import { btn, cx, Field, inputCls, Segmented, TopBar, TwoTapButton } from "@/components/ui";
+import { btn, cx, Field, inputCls, Section, Segmented, TopBar, TwoTapButton } from "@/components/ui";
 
 const LEADS = [0, 5, 10, 15, 30] as const;
 const THEMES = ["system", "light", "dark"] as const;
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">{title}</h2>
-      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">{children}</div>
-    </section>
-  );
-}
 
 export default function SettingsPage() {
   const profile = useProfile();
@@ -36,15 +27,6 @@ function Settings({ profile }: { profile: Profile }) {
   const toast = useToast();
   const [notify, setNotify] = useState<NotifyState>("default");
   const [ios, setIos] = useState(false);
-  const [name, setName] = useState(profile.name);
-  const zones = useMemo(() => {
-    try {
-      const all = Intl.supportedValuesOf("timeZone");
-      return all.includes(profile.timeZone) ? all : [profile.timeZone, ...all];
-    } catch {
-      return [profile.timeZone];
-    }
-  }, [profile.timeZone]);
 
   useEffect(() => {
     setNotify(notificationState());
@@ -64,6 +46,10 @@ function Settings({ profile }: { profile: Profile }) {
   return (
     <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-16">
       <TopBar title={t("title")} back="/week" backLabel={tn("back")} />
+
+      <Link href="/profile" className={cx(btn.secondary, "h-12 w-full text-[15px] no-underline")}>
+        {t("profileLink")}
+      </Link>
 
       <Section title={t("reminders")}>
         <div className="flex flex-col gap-2">
@@ -88,32 +74,6 @@ function Settings({ profile }: { profile: Profile }) {
         {ios && <p className="m-0 rounded-xl bg-warn-bg px-3 py-2.5 text-[13px] leading-[18px] text-warn-ink">{t("iosNote")}</p>}
       </Section>
 
-      <Section title={t("account")}>
-        <AccountSection />
-      </Section>
-
-      <Section title={t("profile")}>
-        <Field label={t("name")} htmlFor="set-name">
-          <input
-            id="set-name"
-            className={cx(inputCls, "bg-bg")}
-            value={name}
-            maxLength={60}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={() => name.trim() !== profile.name && void save({ name: name.trim() }).then(() => toast(t("saved")))}
-          />
-        </Field>
-        <Field label={t("timeZone")} htmlFor="set-tz">
-          <select id="set-tz" className={cx(inputCls, "bg-bg")} value={profile.timeZone} onChange={(e) => save({ timeZone: e.target.value })}>
-            {zones.map((z) => (
-              <option key={z} value={z}>
-                {z.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </Section>
-
       <Section title={t("appearance")}>
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm font-semibold">{t("theme.label")}</p>
@@ -130,6 +90,12 @@ function Settings({ profile }: { profile: Profile }) {
       </Section>
 
       <Section title={t("data")}>
+        <Link href="/add?tab=import&target=classes" className={cx(btn.secondary, "h-12 w-full text-[15px] no-underline")}>
+          {t("importClasses")}
+        </Link>
+        <Link href="/add?tab=import&target=commitments" className={cx(btn.secondary, "h-12 w-full text-[15px] no-underline")}>
+          {t("importCommitments")}
+        </Link>
         <button type="button" disabled className={cx(btn.secondary, "h-12 w-full text-[15px]")}>
           {t("export")}
         </button>

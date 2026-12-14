@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { DayTooShortError, generateTimetable, toMinutes, type Profile } from "@timetable/core";
-import { useProfile } from "@/lib/db/hooks";
+import { DayTooShortError, generateTimetable, isLesson, toMinutes, type Profile } from "@timetable/core";
+import { db } from "@/lib/db/db";
+import { useClasses, useProfile } from "@/lib/db/hooks";
 import { updateProfile } from "@/lib/db/repo";
 import { generateAndSave, LEVEL_DEFAULTS, WEEKDAYS_ONLY } from "@/lib/generate";
 import { notificationState, requestNotifications, type NotifyState } from "@/lib/reminders/inPage";
@@ -15,6 +17,21 @@ import { IconX } from "@/components/icons";
 type Level = Profile["level"];
 const LEVELS: Level[] = ["secondary", "university", "self"];
 const LEADS = [0, 5, 10, 15, 30] as const;
+/** Set before sign-in leaves the page from the upload step, so setup comes back to it. */
+const RESUME_KEY = "setupResume";
+
+// Only loaded when a student picks "upload" or reaches the commitments step.
+const ImportFlow = dynamic(() => import("@/components/ImportFlow").then((m) => m.ImportFlow), {
+  ssr: false,
+  loading: () => <div className="h-40" aria-busy="true" />,
+});
+
+type Step = "about" | "start" | "upload" | "subjects" | "times" | "commitments" | "reminders";
+type Mode = "upload" | "questions";
+const FLOW: Record<Mode, Step[]> = {
+  upload: ["about", "start", "upload", "commitments", "reminders"],
+  questions: ["about", "start", "subjects", "times", "commitments", "reminders"],
+};
 
 export default function SetupPage() {
   const profile = useProfile();
@@ -26,15 +43,22 @@ function Setup({ profile }: { profile: Profile }) {
   const t = useTranslations("setup");
   const te = useTranslations("errors");
   const ta = useTranslations("add");
+  const ti = useTranslations("import");
   const tl = useTranslations("lead");
   const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const toast = useToast();
   const names = useMemo(() => dayNames(locale, "long").slice(0, 6), [locale]);
+  const classes = useClasses();
+  const hasLessons = (classes ?? []).some(isLesson);
   const g = profile.generator;
 
-  const [step, setStep] = useState(1);
+  const [mode, setMode] = useState<Mode>("questions");
+  const [step, setStep] = useState<Step>("about");
+  const flow = FLOW[mode];
+  const index = flow.indexOf(step);
+  const go = (delta: number) => setStep(flow[Math.min(flow.length - 1, Math.max(0, index + delta))]!);
   const [name, setName] = useState(profile.name);
   const [level, setLevel] = useState<Level>(profile.level);
   const [subjects, setSubjects] = useState(g?.subjects.length ? g.subjects : [{ name: "", perWeek: 2 }]);
@@ -46,6 +70,15 @@ function Setup({ profile }: { profile: Profile }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => setNotify(notificationState()), []);
+  useEffect(() => {
+    // Back from sign-in (Google or magic link): return to the upload step.
+    db.meta.get(RESUME_KEY).then(async (m) => {
+      if (m?.value !== "upload") return;
+      await db.meta.delete(RESUME_KEY);
+      setMode("upload");
+      setStep("upload");
+    });
+  }, []);
   useEffect(() => {
     setError(null);
     document.getElementById("step-title")?.focus();
@@ -63,48 +96,60 @@ function Setup({ profile }: { profile: Profile }) {
     router.replace("/week");
   };
 
+  const pickMode = (m: Mode) => {
+    setMode(m);
+    setStep(FLOW[m][2]!);
+  };
+
+  /** Before sign-in leaves the page: keep the answers so far and come back to the upload step. */
+  const beforeSignIn = async () => {
+    await updateProfile({ name: name.trim(), level });
+    await db.meta.put({ key: RESUME_KEY, value: "upload" });
+  };
+
   const next = async () => {
     setError(null);
-    if (step === 2 && cleanSubjects.length === 0) return setError(te("noSubjects"));
-    if (step === 3) {
+    if (step === "subjects" && cleanSubjects.length === 0) return setError(te("noSubjects"));
+    if (step === "times") {
       if (!days.some(Boolean)) return setError(te("noDays"));
       if (!/^\d\d:\d\d$/.test(times.dayStart) || !/^\d\d:\d\d$/.test(times.dayEnd) || toMinutes(times.dayEnd) <= toMinutes(times.dayStart))
         return setError(te("endAfterStart"));
+      setBusy(true);
       try {
-        generateTimetable({ subjects: cleanSubjects, days, ...times }, { newId: () => "x", now: 0 });
+        // Classes are saved here so the commitments step can check overlaps and the plan can use them.
+        const r = await generateAndSave({ subjects: cleanSubjects, days, ...times }, { name: name.trim(), level });
+        toast(r.dropped ? ta("dropped", { count: r.dropped }) : ta("generated", { count: r.count }));
       } catch (e) {
         return setError(e instanceof DayTooShortError ? te("dayTooShort") : te("invalid"));
+      } finally {
+        setBusy(false);
       }
     }
-    if (step < 4) return setStep(step + 1);
+    if (step !== "reminders") return go(1);
 
     setBusy(true);
-    try {
-      const r = await generateAndSave(
-        { subjects: cleanSubjects, days, ...times },
-        { name: name.trim(), level, leadMinutes: lead, onboarded: true },
-      );
-      toast(r.dropped ? ta("dropped", { count: r.dropped }) : ta("generated", { count: r.count }));
-      router.replace("/week");
-    } catch (e) {
-      setBusy(false);
-      setError(e instanceof DayTooShortError ? te("dayTooShort") : te("invalid"));
-    }
+    await updateProfile({ name: name.trim(), level, leadMinutes: lead, onboarded: true });
+    // With lessons in place, go straight on to the reading plan (§9.4).
+    router.replace(hasLessons ? "/plan/edit" : "/week");
   };
 
-  const titles: Record<number, [string, string]> = {
-    1: [t("s1Title"), t("s1Body")],
-    2: [t("s2Title"), t("s2Body")],
-    3: [t("s3Title"), t("s3Body")],
-    4: [t("s4Title"), t("s4Body")],
+  const titles: Record<Step, [string, string]> = {
+    about: [t("s1Title"), t("s1Body")],
+    start: [t("startTitle"), t("startBody")],
+    upload: [ti("pickTitleClasses"), ""],
+    subjects: [t("s2Title"), t("s2Body")],
+    times: [t("s3Title"), t("s3Body")],
+    commitments: [t("commitmentsTitle"), t("commitmentsBody")],
+    reminders: [t("s4Title"), t("s4Body")],
   };
+  const stepLabel = t("stepOf", { step: index + 1, total: flow.length });
 
   return (
     <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-36">
       <div className="flex h-11 items-center justify-between">
-        <div className="flex gap-1.5" role="img" aria-label={t("stepOf", { step })}>
-          {[1, 2, 3, 4].map((i) => (
-            <span key={i} className={cx("h-1.5 w-7 rounded-full", i <= step ? "bg-accent" : "bg-line")} />
+        <div className="flex gap-1.5" role="img" aria-label={stepLabel}>
+          {flow.map((s, i) => (
+            <span key={s} className={cx("h-1.5 w-7 rounded-full", i <= index ? "bg-accent" : "bg-line")} />
           ))}
         </div>
         <button type="button" onClick={skip} className={btn.ghost}>
@@ -113,15 +158,15 @@ function Setup({ profile }: { profile: Profile }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="m-0 text-[13px] font-semibold text-accent">{t("stepOf", { step })}</p>
+        <p className="m-0 text-[13px] font-semibold text-accent">{stepLabel}</p>
         <h1 id="step-title" tabIndex={-1} className="m-0 font-display text-[32px] font-bold leading-[38px] tracking-tight outline-none">
-          {step === 2 && name.trim() ? `${t("hello", { name: name.trim() })} ` : ""}
-          {titles[step]![0]}
+          {step === "start" && name.trim() ? `${t("hello", { name: name.trim() })} ` : ""}
+          {titles[step][0]}
         </h1>
-        <p className="m-0 text-[15px] leading-[22px] text-muted">{titles[step]![1]}</p>
+        {titles[step][1] && <p className="m-0 text-[15px] leading-[22px] text-muted">{titles[step][1]}</p>}
       </div>
 
-      {step === 1 && (
+      {step === "about" && (
         <>
           <Field label={t("name")} optional={tc("optional")} htmlFor="setup-name">
             <input id="setup-name" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="given-name" placeholder={t("namePlaceholder")} />
@@ -152,7 +197,50 @@ function Setup({ profile }: { profile: Profile }) {
         </>
       )}
 
-      {step === 2 && (
+      {step === "start" && (
+        <div className="flex flex-col gap-2.5">
+          {(
+            [
+              ["upload", t("startUpload"), t("startUploadHint")],
+              ["questions", t("startQuestions"), t("startQuestionsHint")],
+            ] as const
+          ).map(([m, title, hint]) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => pickMode(m)}
+              className="flex flex-col gap-0.5 rounded-2xl border-2 border-line bg-surface p-4 text-left text-ink"
+            >
+              <span className="text-base font-semibold">{title}</span>
+              <span className="text-[13px] text-muted">{hint}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {step === "upload" && (
+        <ImportFlow
+          target="classes"
+          onBeforeSignIn={beforeSignIn}
+          onSaved={(n) => {
+            toast(ti("savedClasses", { count: n }));
+            go(1);
+          }}
+        />
+      )}
+
+      {step === "commitments" && (
+        <ImportFlow
+          target="commitments"
+          onBeforeSignIn={beforeSignIn}
+          onSaved={(n) => {
+            toast(ti("savedCommitments", { count: n }));
+            go(1);
+          }}
+        />
+      )}
+
+      {step === "subjects" && (
         <div className="flex flex-col gap-2.5">
           {subjects.map((s, i) => {
             const label = s.name.trim() || t("subjectN", { n: i + 1 });
@@ -194,7 +282,7 @@ function Setup({ profile }: { profile: Profile }) {
         </div>
       )}
 
-      {step === 3 && (
+      {step === "times" && (
         <div className="flex flex-col gap-[18px]">
           <div className="flex flex-col gap-2">
             <p className="m-0 text-sm font-semibold">{ta("studyDays")}</p>
@@ -217,7 +305,7 @@ function Setup({ profile }: { profile: Profile }) {
         </div>
       )}
 
-      {step === 4 && (
+      {step === "reminders" && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <p className="m-0 text-sm font-semibold">{t("lead")}</p>
@@ -240,12 +328,18 @@ function Setup({ profile }: { profile: Profile }) {
 
       <div className="fixed inset-x-0 bottom-0 z-20 bg-bg">
         <div className="pb-[calc(env(safe-area-inset-bottom)+24px)] mx-auto grid max-w-[720px] grid-cols-[1fr_2fr] gap-2.5 px-5 pt-3">
-          <button type="button" disabled={step === 1 || busy} onClick={() => setStep(step - 1)} className={btn.secondary}>
+          <button type="button" disabled={step === "about" || busy} onClick={() => go(-1)} className={btn.secondary}>
             {t("back")}
           </button>
-          <button type="button" disabled={busy} onClick={next} className={btn.primary}>
-            {step === 4 ? t("finish") : t("next")}
-          </button>
+          {step === "start" ? null : step === "commitments" ? (
+            <button type="button" disabled={busy} onClick={next} className={btn.secondary}>
+              {t("skipStep")}
+            </button>
+          ) : (
+            <button type="button" disabled={busy || (step === "upload" && !hasLessons)} onClick={next} className={btn.primary}>
+              {step === "reminders" ? (hasLessons ? t("finishPlan") : t("finish")) : t("next")}
+            </button>
+          )}
         </div>
       </div>
     </main>

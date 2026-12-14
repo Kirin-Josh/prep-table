@@ -8,6 +8,7 @@
     "week": "Week",
     "plan": "Study plan",
     "deadlines": "Deadlines",
+    "profile": "Profile",
     "settings": "Settings",
     "back": "Back"
   },
@@ -69,7 +70,8 @@
       "in": "in {duration}",
       "none": "No classes in the next 7 days",
       "noneBody": "Tap + to add your first class."
-    }
+    },
+    "commitment": "Commitment"
   },
   "add": {
     "title": "Add classes",
@@ -102,16 +104,17 @@
     "replaceWarning": "Generating replaces all the classes you have now, study-plan sessions included.",
     "generate": "Generate timetable",
     "generated": "Your week is ready: {count, plural, one {# class} other {# classes}}.",
-    "dropped": "{count, plural, one {# session didn’t fit} other {# sessions didn’t fit}}. Add days or make the day longer."
+    "dropped": "{count, plural, one {# session didn’t fit} other {# sessions didn’t fit}}. Add days or make the day longer.",
+    "tabImport": "From a file"
   },
   "setup": {
     "skip": "Skip setup",
-    "stepOf": "Step {step} of 4",
+    "stepOf": "Step {step} of {total}",
     "back": "Back",
     "next": "Next",
-    "finish": "Build my week",
+    "finish": "Finish",
     "s1Title": "Let’s build your week",
-    "s1Body": "Four quick questions and you’ll have a working timetable in under two minutes.",
+    "s1Body": "A few quick questions and you’ll have a working timetable in under two minutes.",
     "name": "Your name",
     "namePlaceholder": "e.g. Amina",
     "where": "Where do you study?",
@@ -142,7 +145,17 @@
     "notifyGranted": "Notifications are on for this device.",
     "notifyDenied": "Notifications are blocked. You can allow them in your browser settings.",
     "notifyUnsupported": "This browser can’t show notifications. You’ll still see reminders while the app is open.",
-    "hello": "Hi {name}!"
+    "hello": "Hi {name}!",
+    "startTitle": "How do you want to start?",
+    "startBody": "Pick the quickest way for you. You can change everything later.",
+    "startUpload": "Upload my class timetable",
+    "startUploadHint": "Photo, PDF or Word file. We read it, you check it.",
+    "startQuestions": "Answer a few questions",
+    "startQuestionsHint": "We build a week from your subjects.",
+    "commitmentsTitle": "Anything else in your week?",
+    "commitmentsBody": "Work, chores, church, sport, travel… We’ll keep your study time clear of them.",
+    "skipStep": "Skip this step",
+    "finishPlan": "Finish and plan my study time"
   },
   "lead": {
     "0": "Off",
@@ -191,16 +204,42 @@
       "exam": " Coming exams raised the weight of {subjects}.",
       "unplaced": " {count, plural, one {# session didn’t fit.} other {# sessions didn’t fit.}}"
     },
-    "and": "{a} and {b}"
+    "and": "{a} and {b}",
+    "method": {
+      "pastPapers": "Past papers: timed practice, then mark and fix your mistakes.",
+      "recallSpaced": "Active recall + spaced review: quiz yourself, then revisit weak topics.",
+      "reviewNotes": "Review yesterday’s notes: rewrite the key points from memory, then check.",
+      "workedExamples": "Worked examples: study one solved example, then do two alone.",
+      "activeRecall": "Active recall: close the book, write what you remember, then check."
+    },
+    "methodShort": {
+      "pastPapers": "Past papers",
+      "recallSpaced": "Recall + spaced review",
+      "reviewNotes": "Review yesterday’s notes",
+      "workedExamples": "Worked examples",
+      "activeRecall": "Active recall"
+    },
+    "split": "Split into 25-minute blocks with 5-minute breaks.",
+    "reason": {
+      "exam": "Exam {date}",
+      "dayAfterClass": "Day after your class",
+      "focus": "In your best focus time",
+      "hardest": "One of your hardest subjects",
+      "lightDay": "Light day"
+    },
+    "sessionsTitle": "Your sessions",
+    "sessionsHint": "tap one to see how to use it",
+    "sessionsDay": "Day of the plan",
+    "sessionsOnDay": "{day}, {count, plural, =0 {no sessions} one {# session} other {# sessions}}"
   },
   "planEdit": {
     "title": "Plan my study time",
     "q1": "1. How do you feel about each subject?",
     "comfortGroup": "{name} comfort level",
     "comfort": {
-      "3": "Struggling",
+      "1": "Strong",
       "2": "Getting there",
-      "1": "Strong"
+      "3": "Struggling"
     },
     "addExam": "+ Exam date",
     "exam": "Exam {date}",
@@ -278,10 +317,7 @@
     },
     "inPageNote": "While the app is open you get a sound and a banner. Reminders with the app closed arrive once you sign in.",
     "iosNote": "On iPhone, add the app to your Home Screen to get reminders.",
-    "account": "Account",
-    "profile": "You",
-    "name": "Name",
-    "timeZone": "Time zone",
+    "profileLink": "Your profile and account",
     "appearance": "Appearance",
     "theme": {
       "label": "Theme",
@@ -300,6 +336,22 @@
     "clear": "Clear all",
     "clearConfirm": "Tap again to clear everything",
     "cleared": "Everything was cleared.",
+    "importCommitments": "Import my commitments",
+    "importClasses": "Import my class timetable"
+  },
+  "profile": {
+    "title": "Profile",
+    "summary": "Your profile at a glance",
+    "noName": "Add your name",
+    "noAccount": "Not signed in",
+    "classes": "weekly classes",
+    "study": "planned study",
+    "deadlines": "open deadlines",
+    "about": "About you",
+    "name": "Name",
+    "level": "Where you study",
+    "timeZone": "Time zone",
+    "account": "Account",
     "saved": "Saved."
   },
   "account": {
@@ -344,7 +396,7 @@
       "offline": "You’re offline. Connect to the internet and open the link again.",
       "google": "Google sign-in was cancelled or didn’t work. Try again, or use an email link."
     },
-    "backToSettings": "Back to settings"
+    "backToProfile": "Back to my profile"
   },
   "reminder": {
     "classTitle": "{name} in {n} min",
@@ -354,5 +406,112 @@
     "taskBody": "Due at {time}",
     "dismiss": "Dismiss"
   },
-  "offline": "You’re offline. Your changes are saved on this device."
+  "offline": "You’re offline. Your changes are saved on this device.",
+  "import": {
+    "pickTitleClasses": "Upload your class timetable",
+    "pickTitleCommitments": "Upload your other commitments",
+    "pickBody": "A clear photo, a PDF or a Word file of your timetable works best. You’ll check everything before it’s saved.",
+    "choose": "Take a photo or choose a file",
+    "dropHint": "or drag and drop it here",
+    "dropNow": "Drop it to read it",
+    "oneFile": "Drop one file at a time.",
+    "typeIt": "Type it in instead",
+    "formats": "Photo (JPG, PNG, WebP), PDF or Word (.docx), up to 5 MB.",
+    "needAccount": "Reading a file needs a free account, so we can keep it fair for everyone. Sign in below, or type your timetable in.",
+    "noAccounts": "Reading files isn’t available in this version. Type your timetable in instead.",
+    "offline": "You’re offline. Reading a file needs the internet. You can type it in now.",
+    "reading": "Reading your timetable…",
+    "readingHint": "This can take up to a minute. Keep this screen open.",
+    "cancel": "Cancel",
+    "groupTitle": "Which class are you in?",
+    "groupBody": "This file has the timetables of {count} classes. Pick yours and we’ll leave out the rest.",
+    "groupCount": "{count, plural, one {# slot} other {# slots}}",
+    "groupChange": "Pick another class",
+    "reviewTitle": "Check your timetable",
+    "reviewBodyClasses": "Fix anything we got wrong, then save. Rows marked “Check this” were hard to read.",
+    "reviewBodyCommitments": "Fix anything we got wrong, then save. These are blocked out of your study time.",
+    "typeTitleClasses": "Type your classes",
+    "typeTitleCommitments": "Type your commitments",
+    "typeBody": "Add one row for each weekly slot.",
+    "found": "{count, plural, =0 {We couldn’t find anything to read.} one {We found # slot.} other {We found # slots.}}",
+    "checkThis": "Check this",
+    "dropped": "{count, plural, one {# row couldn’t be used and was left out.} other {# rows couldn’t be used and were left out.}}",
+    "name": "Subject",
+    "nameCommitment": "Activity",
+    "namePlaceholder": "e.g. Physics",
+    "namePlaceholderCommitment": "e.g. Work, Church, Football",
+    "room": "Room",
+    "place": "Place",
+    "rowN": "Row {n}",
+    "removeRow": "Remove {name}",
+    "addRow": "+ Add a row",
+    "overlap": "Overlaps {list}",
+    "save": "Save {count, plural, one {# slot} other {# slots}}",
+    "replaceConfirm": "Tap again to replace your classes",
+    "replaceNote": "Saving replaces the classes you have now, study-plan sessions included. Your commitments stay.",
+    "empty": "Add at least one row.",
+    "savedClasses": "Saved {count, plural, one {# class} other {# classes}}.",
+    "savedCommitments": "Saved {count, plural, one {# commitment} other {# commitments}}.",
+    "startOver": "Start over",
+    "remaining": "{left, plural, =0 {No uploads left this month} one {# upload left this month} other {# uploads left this month}} · resets {date}",
+    "errors": {
+      "tooLarge": "This file is too big. Use a PDF or Word file under 5 MB, or a photo.",
+      "oldWord": "This Word file is in the old .doc format or has a password. Open it, save it as .docx or PDF without a password, then upload that.",
+      "notSignedIn": "Sign in to read a file.",
+      "offline": "You’re offline. Try again when you’re connected.",
+      "limit": "You’ve used this month’s uploads. You get more on {date}. You can type it in now.",
+      "unreadable": "We couldn’t read this one well. Type it in below, or start over with a sharper, straighter photo or another file.",
+      "busy": "The reader is busy right now. Type it in below, or start over in a few minutes.",
+      "timeout": "This took too long. Type it in below, or start over.",
+      "failed": "Something went wrong. Type it in below, or start over.",
+      "dailyLimit": "That’s a lot of tries for one day. Try again tomorrow, or type it in.",
+      "paused": "Reading files is resting for now because lots of students used it. Type it in below, or try again tomorrow.",
+      "partial": "We could only read part of it. Check these rows and add what’s missing, or start over with a sharper photo.",
+      "save": "We couldn’t save. Try again.",
+      "badInput": "We can’t open this file. Use a photo, PDF or Word (.docx) file, or take a screenshot of it."
+    },
+    "errorsInRows": "Fix the rows marked in red: each needs a name and an end time after its start.",
+    "segClasses": "Class timetable",
+    "segCommitments": "Other commitments",
+    "quota": "{left} of {limit} uploads left this month · resets {date}",
+    "betaNotice": "While we’re in beta, Google’s Gemini reads your file and Google may use it to improve its products. Word files usually go to Groq instead. Take out names and phone numbers first."
+  },
+  "quickAdd": {
+    "title": "Quick add",
+    "bar": "Quick add: “Maths Mon 8–10, A12”",
+    "close": "Close",
+    "hint": "Type it the way you’d say it, or paste a message from your class group. English and French both work.",
+    "placeholder": "Maths Mon and Wed 8–10 Room A12\nLinked lists report due next Monday",
+    "privacy": "An AI service reads this. Phone numbers, emails and WhatsApp sender names are removed first; leave out anything private.",
+    "quota": "{left} of {limit} left this month, resets {date}.",
+    "needAccount": "Quick add needs a free account, so we can keep it fair for everyone.",
+    "offline": "You’re offline. Quick add needs the internet; the + and Add buttons work without it.",
+    "empty": "Type or paste something first.",
+    "ask": "Continue",
+    "asking": "Reading…",
+    "check": "Is this right? Nothing is saved until you add it.",
+    "nothing": "We didn’t find a class or a deadline in that. Add it below, or change your text.",
+    "classes": "Every week",
+    "deadlines": "Deadlines",
+    "addClass": "+ Class",
+    "addDeadline": "+ Deadline",
+    "save": "Add {count, plural, =0 {items} one {# item} other {# items}}",
+    "saved": "Added {count, plural, one {# item} other {# items}}.",
+    "back": "Change my text",
+    "errorsInRows": "Each class needs a name and an end time after its start. Each deadline needs a title, date and time.",
+    "errors": {
+      "badInput": "We couldn’t use this text. Try something shorter.",
+      "tooLarge": "That’s too long. Paste only the part about the class or deadline.",
+      "notSignedIn": "Sign in to use quick add.",
+      "offline": "You’re offline. Try again when you’re connected.",
+      "limit": "You’ve used this month’s quick adds. You get more on {date}. The + and Add buttons always work.",
+      "dailyLimit": "That’s a lot of tries for one day. Try again tomorrow, or use the normal forms.",
+      "unreadable": "We couldn’t work that out. Add it below, or change your text.",
+      "busy": "Quick add is busy right now. Add it below, or try again in a minute.",
+      "paused": "Quick add is resting for now because lots of students used it. Add it below.",
+      "timeout": "This took too long. Add it below, or try again.",
+      "failed": "Something went wrong. Add it below, or try again.",
+      "partial": "We only understood part of it. Check these and add what’s missing."
+    }
+  }
 }

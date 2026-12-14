@@ -13,6 +13,7 @@ test("1. first visit shows setup; finishing builds a timetable; reload keeps it 
   await page.getByLabel("Your name").fill("Amina");
   await page.getByRole("button", { name: /University/ }).click();
   await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: /Answer a few questions/ }).click();
 
   await page.getByRole("textbox", { name: "Subject 1" }).fill("Maths");
   await page.getByRole("button", { name: "+ Add a subject" }).click();
@@ -21,13 +22,18 @@ test("1. first visit shows setup; finishing builds a timetable; reload keeps it 
   await expect(page.getByRole("heading", { name: /When are your classes/ })).toBeVisible();
   await expect(page.getByLabel("Day starts")).toHaveValue("08:00");
   await page.getByRole("button", { name: "Next" }).click();
+  // §9.4: the commitments step is optional.
+  await expect(page.getByRole("heading", { name: "Anything else in your week?" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip this step" }).click();
 
   await page.getByRole("radio", { name: "5 min", exact: true }).click();
-  await page.getByRole("button", { name: "Build my week" }).click();
+  await page.getByRole("button", { name: "Finish and plan my study time" }).click();
 
-  await expect(page).toHaveURL(/\/week$/);
-  await expect(page.getByRole("heading", { name: "My timetable" })).toBeVisible();
+  // With lessons in place, setup hands over to the plan questions.
+  await expect(page).toHaveURL(/\/plan\/edit$/);
   expect(await liveClasses(page)).toHaveLength(4);
+  await page.goto("/week");
+  await expect(page.getByRole("heading", { name: "My timetable" })).toBeVisible();
 
   await page.reload();
   await expect(page).toHaveURL(/\/week$/);

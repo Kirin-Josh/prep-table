@@ -50,10 +50,16 @@ export const profileSchema = z.object({
 });
 export type Profile = z.infer<typeof profileSchema>;
 
+/** "commitment" = anything that isn't a lesson (work, chores, church, sport): busy time, never a study subject (§9.4). */
+export const classKindSchema = z.enum(["class", "commitment"]);
+export type ClassKind = z.infer<typeof classKindSchema>;
+
 export const classSchema = z
   .object({
     id: z.string().check(z.minLength(1)),
     name: text(1, 60),
+    // Rows written before v2 (Dexie v1, Appwrite without the column) have no kind.
+    kind: z._default(classKindSchema, "class"),
     day,
     start: hhmm,
     end: hhmm,

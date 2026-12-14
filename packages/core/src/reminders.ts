@@ -40,7 +40,7 @@ export function dueReminders(input: {
   if (leadMinutes > 0) {
     const here = localNow(now, timeZone);
     for (const c of classes) {
-      if (c.deletedAt !== null) continue;
+      if (c.deletedAt !== null || c.kind === "commitment") continue;
       // Today's classes, and tomorrow's for a lead time that crosses midnight.
       for (const offset of [0, 1]) {
         if (c.day !== (here.day + offset) % 7) continue;

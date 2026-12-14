@@ -3,11 +3,25 @@ import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { freeTime, isStudy, localNow, nextClass, studyBlock, weekAsText, type Class, type Day } from "@timetable/core";
-import { useClasses, useProfile, useTasks } from "@/lib/db/hooks";
+import {
+  freeTime,
+  isCommitment,
+  isLesson,
+  isStudy,
+  localNow,
+  nextClass,
+  sessionAdvice,
+  studyBlock,
+  weekAsText,
+  type Class,
+  type Day,
+  type PlanInputs,
+} from "@timetable/core";
+import { useClasses, usePlanInputs, useProfile, useTasks } from "@/lib/db/hooks";
 import { addClass, removeClass, restoreClass } from "@/lib/db/repo";
 import { dayNames, shortDate, weekDates } from "@/lib/time";
 import { useDuration, useNow } from "@/lib/useNow";
+import { QuickAddBar } from "@/components/QuickAddBar";
 import { useToast } from "@/components/Toaster";
 import { IconCopy, IconGear, IconPlus, IconTrash } from "@/components/icons";
 import { btn, cx, subjectProps } from "@/components/ui";
@@ -31,6 +45,7 @@ function Week() {
   const profile = useProfile();
   const classes = useClasses();
   const tasks = useTasks();
+  const planInputs = usePlanInputs();
   const now = useNow();
 
   const tz = profile?.timeZone ?? "UTC";
@@ -46,7 +61,8 @@ function Week() {
   if (!profile || !classes || !tasks) return <div className="min-h-dvh" aria-busy="true" />;
 
   const list = classes.filter((c) => c.day === sel);
-  const realCount = list.filter((c) => !isStudy(c)).length;
+  const realCount = list.filter(isLesson).length;
+  const studyCount = list.filter(isStudy).length;
   const gaps = list.length ? freeTime(list) : [];
   const next = nextClass(classes, here);
 
@@ -124,9 +140,10 @@ function Week() {
       </div>
 
       <section id="day-panel" role="tabpanel" aria-labelledby={`day-tab-${sel}`} className="flex flex-1 flex-col gap-2.5 px-5 pb-40 pt-4">
+        <QuickAddBar />
         <div className="flex items-baseline justify-between">
           <h2 className="m-0 font-display text-lg font-bold">{t("dayHeading", { day: longNames[sel]!, isToday: sel === here.day ? "yes" : "no" })}</h2>
-          <p className="m-0 text-[13px] text-muted">{t("count", { classes: realCount, study: list.length - realCount })}</p>
+          <p className="m-0 text-[13px] text-muted">{t("count", { classes: realCount, study: studyCount })}</p>
         </div>
 
         {list.length === 0 && (
@@ -138,7 +155,7 @@ function Week() {
 
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
           {list.map((c) => (
-            <ClassCard key={c.id} c={c} onDelete={() => remove(c)} />
+            <ClassCard key={c.id} c={c} onDelete={() => remove(c)} advice={c.planId && planInputs ? { classes, inputs: planInputs, now, timeZone: tz } : null} />
           ))}
         </ul>
 
@@ -215,15 +232,38 @@ function NextBanner({ next, names, duration }: { next: ReturnType<typeof nextCla
   );
 }
 
-function ClassCard({ c, onDelete }: { c: Class; onDelete: () => void }) {
+interface AdviceInput {
+  classes: Class[];
+  inputs: PlanInputs;
+  now: number;
+  timeZone: string;
+}
+
+function ClassCard({ c, onDelete, advice }: { c: Class; onDelete: () => void; advice: AdviceInput | null }) {
   const t = useTranslations("week");
+  const tp = useTranslations("plan");
   const study = isStudy(c);
-  const sub = c.planId ? t("planSession") : study ? t("studySession") : c.room || t("noRoom");
+  const commitment = isCommitment(c);
+  // Plan sessions say how to study (§9.5); everything else shows its room.
+  const method = advice ? sessionAdvice(c, advice.classes, advice.inputs, advice).method : null;
+  const sub = method
+    ? tp(`methodShort.${method}`)
+    : c.planId
+      ? t("planSession")
+      : study
+        ? t("studySession")
+        : commitment
+          ? [t("commitment"), c.room].filter(Boolean).join(" · ")
+          : c.room || t("noRoom");
   return (
     <li
       className={cx(
         "flex items-center gap-3 rounded-2xl py-1 pl-1 pr-1",
-        study ? "border-[1.5px] border-dashed border-line-strong bg-transparent" : "border border-line bg-surface",
+        study
+          ? "border-[1.5px] border-dashed border-line-strong bg-transparent"
+          : commitment
+            ? "border border-line bg-surface-2"
+            : "border border-line bg-surface",
       )}
     >
       <Link

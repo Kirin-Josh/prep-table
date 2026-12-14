@@ -11,3 +11,6 @@ apps/web/public/sw.js.map
 apps/web/public/swe-worker-*
 test-results
 playwright-report
+
+# Live e2e test users (passwords) for pnpm e2e:live
+apps/web/e2e-live/.users.json

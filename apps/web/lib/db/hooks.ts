@@ -29,7 +29,7 @@ export function usePlanInputs(): PlanInputs | null | undefined {
   return useLiveQuery(async () => (await db.planInputs.orderBy("updatedAt").last()) ?? null, []);
 }
 
-/** Sync status for Settings: who is signed in, pending changes, last sync. `undefined` while loading. */
+/** Sync status for Profile: who is signed in, pending changes, last sync. `undefined` while loading. */
 export function useSyncStatus() {
   return useLiveQuery(async () => {
     const [account, sync, pending] = await Promise.all([db.meta.get("account"), db.meta.get("sync"), db.outbox.count()]);

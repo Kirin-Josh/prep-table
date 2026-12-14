@@ -16,6 +16,11 @@ export const STUDY_PREFIX = "Study: ";
 export const isStudy = (c: Pick<Class, "name" | "planId">): boolean =>
   c.planId !== null || c.name === "Study" || c.name.startsWith(STUDY_PREFIX);
 
+export const isCommitment = (c: Pick<Class, "kind">): boolean => c.kind === "commitment";
+
+/** A real lesson: not a study session and not a commitment. Only these are subjects. */
+export const isLesson = (c: Pick<Class, "name" | "planId" | "kind">): boolean => !isStudy(c) && !isCommitment(c);
+
 export interface PlanSubject {
   name: string;
   color: string;
@@ -47,10 +52,10 @@ export interface PlanContext extends RecordContext {
   planId: string;
 }
 
-/** Unique subject names of real (non-plan, non-deleted) classes, in week order. */
+/** Unique subject names of lessons (not plan sessions, commitments or deleted rows), in week order. */
 export function planSubjects(classes: Class[]): { name: string; color: string }[] {
   const seen = new Map<string, { name: string; color: string }>();
-  for (const c of sortClasses(classes.filter((c) => !isStudy(c) && c.deletedAt === null))) {
+  for (const c of sortClasses(classes.filter((c) => isLesson(c) && c.deletedAt === null))) {
     if (!seen.has(c.name)) seen.set(c.name, { name: c.name, color: c.color });
   }
   return [...seen.values()];
@@ -94,7 +99,7 @@ interface Slot {
   end: number;
 }
 
-/** Free slots of `len` minutes in the plan window, around real classes with a 10-minute buffer. */
+/** Free slots of `len` minutes in the plan window, around lessons and commitments with a 10-minute buffer. */
 export function candidateSlots(classes: Class[], days: Day[], len: number): Slot[] {
   const slots: Slot[] = [];
   for (const d of days) {
@@ -151,7 +156,7 @@ export function buildStudyPlan(classes: Class[], inputs: PlanInputs, ctx: PlanCo
   const [fs, fe] = FOCUS_WINDOWS[inputs.focus];
   const realDays = new Map<string, Set<number>>();
   for (const c of classes) {
-    if (c.planId !== null || c.deletedAt !== null) continue;
+    if (!isLesson(c) || c.deletedAt !== null) continue;
     if (!realDays.has(c.name)) realDays.set(c.name, new Set());
     realDays.get(c.name)!.add(c.day);
   }
@@ -195,6 +200,7 @@ export function buildStudyPlan(classes: Class[], inputs: PlanInputs, ctx: PlanCo
         id: ctx.newId(),
         userId: ctx.userId ?? "",
         name: STUDY_PREFIX + s.name,
+        kind: "class",
         day: best.day,
         start: toHHMM(best.start),
         end: toHHMM(best.end),

@@ -1,11 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { isStudy, localNow, type Task } from "@timetable/core";
+import { isLesson, localNow, type Task } from "@timetable/core";
 import { useClasses, useProfile, useTasks } from "@/lib/db/hooks";
 import { addTask, removeTask, restoreTask, setTaskDone } from "@/lib/db/repo";
 import { addDays, dayDate, timeOf, zonedToEpoch } from "@/lib/time";
 import { useNow } from "@/lib/useNow";
+import { QuickAddBar } from "@/components/QuickAddBar";
 import { useToast } from "@/components/Toaster";
 import { IconBell, IconCheck, IconPlus, IconTrash } from "@/components/icons";
 import { btn, cx, ErrorText, Field, inputCls, Segmented, Sheet, TwoTapButton } from "@/components/ui";
@@ -24,7 +25,7 @@ export default function DeadlinesPage() {
 
   const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done) || (a.done ? b.dueAt - a.dueAt : a.dueAt - b.dueAt));
   const pending = tasks.filter((x) => !x.done).length;
-  const subjects = [...new Set(classes.filter((c) => !isStudy(c)).map((c) => c.name))];
+  const subjects = [...new Set(classes.filter(isLesson).map((c) => c.name))];
 
   return (
     <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-28">
@@ -43,6 +44,8 @@ export default function DeadlinesPage() {
           {t("add")}
         </button>
       </div>
+
+      <QuickAddBar />
 
       <Sheet open={adding} onClose={() => setAdding(false)} title={t("newTitle")} closeLabel={t("close")}>
         <NewTask subjects={subjects} timeZone={profile.timeZone} onDone={() => setAdding(false)} />

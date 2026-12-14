@@ -85,9 +85,9 @@ export interface NextClass {
   minutesUntil: number;
 }
 
-/** Next class start within the coming 7 days. */
+/** Next class start within the coming 7 days. Commitments are not classes, so they never show here. */
 export function nextClass(classes: Class[], now: Pick<LocalNow, "day" | "minutes">): NextClass | null {
-  const list = sortClasses(live(classes));
+  const list = sortClasses(live(classes).filter((c) => c.kind !== "commitment"));
   for (let offset = 0; offset <= 7; offset++) {
     const d = (now.day + offset) % 7;
     const hit = list.find((c) => c.day === d && (offset === 0 ? toMinutes(c.start) > now.minutes : offset < 7 || toMinutes(c.start) <= now.minutes));

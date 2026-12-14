@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 
 /** Wed 9 Dec 2026, 09:00 in Africa/Douala (UTC+1). Day index 2. */
 export const WED_0900 = new Date("2026-12-09T08:00:00Z");
@@ -53,3 +53,52 @@ export async function generate(page: Page, subjects: string, opts: { dayEnd?: st
 }
 
 export const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/**
+ * Answers like Appwrite's background executions: no response body, "failed" for any 5xx, and the answer
+ * waiting in a row of ai_cache. Returns true when it handled the request; puts what was asked in `sent`.
+ */
+export async function fulfilGateway(route: Route, answer: { status: number; body: object }, sent: Record<string, any>[]): Promise<boolean> {
+  const req = route.request();
+  const { pathname } = new URL(req.url());
+  if (pathname.endsWith("/functions/ai-gateway/executions") && req.method() === "POST") {
+    const { replyId, ...asked } = JSON.parse(JSON.parse(req.postData() ?? "{}").body);
+    expect(replyId).toMatch(/^[a-z0-9]{16,34}$/i);
+    sent.push(asked);
+    await route.fulfill({ json: { $id: "ex1", status: answer.status >= 500 ? "failed" : "completed", responseStatusCode: answer.status, responseBody: "" } });
+    return true;
+  }
+  if (/\/tables\/ai_cache\/rows\/r_[a-z0-9]+$/i.test(pathname)) {
+    await (req.method() === "DELETE" ? route.fulfill({ status: 204 }) : route.fulfill({ json: { $id: "r", result: JSON.stringify(answer) } }));
+    return true;
+  }
+  return false;
+}
+
+/** Signed in as far as the app is concerned (the account record sync keeps in Dexie). */
+export async function signIn(page: Page) {
+  // Wait for the app to create its database first; opening it earlier would create an empty one.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("timetable");
+        open.onsuccess = () => {
+          let tx: IDBTransaction;
+          try {
+            tx = open.result.transaction("meta", "readwrite");
+          } catch (e) {
+            open.result.close();
+            return reject(e);
+          }
+          tx.objectStore("meta").put({ key: "account", value: { userId: "u1", email: "student@example.com", name: "Amina" } });
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+        open.onerror = () => reject(open.error);
+      }),
+  );
+}

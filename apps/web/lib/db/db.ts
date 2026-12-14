@@ -37,6 +37,17 @@ export class TimetableDB extends Dexie {
       outbox: "++seq, table, recordId",
       meta: "key",
     });
+    // v2 (§9.4): classes gain `kind`. Same indexes; existing rows are lessons.
+    this.version(2)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table("classes")
+          .toCollection()
+          .modify((c: Partial<Class>) => {
+            if (c.kind === undefined) c.kind = "class";
+          }),
+      );
   }
 }
 

@@ -1,13 +1,13 @@
 # Student Timetable App: Build Specification
 
-Version 2.0 (full-stack web, PWA). Supersedes the v1.0 single-file prototype spec.
+Version 2.1 (full-stack web, PWA, with AI features and a paid plan). Supersedes the v1.0 single-file prototype spec.
 Status: ready to build. Owner: Kirin.
 
 ---
 
 ## 1. Summary
 
-A mobile-first Progressive Web App that helps students build a weekly class timetable, get reminders (even with the browser closed), track homework and exam deadlines, and get a personal study plan.
+A mobile-first Progressive Web App that helps students build a weekly class timetable, get reminders (even with the browser closed), track homework and exam deadlines, and get a personal study plan. AI features turn the student's own material (timetable photos, notes, syllabus) into plans and practice: a few are free to win students over, the rest are in the paid **Plus** plan.
 
 Version 2 keeps every v1 behaviour, adds accounts, sync and background reminders, and is structured so a native mobile client can be added later against the same backend.
 
@@ -18,13 +18,15 @@ Version 2 keeps every v1 behaviour, adds accounts, sync and background reminders
 - Reminders before classes and deadlines that arrive when the app is closed (Web Push).
 - Fast on low-end Android phones and weak connections (Cameroon first).
 - One backend that a future Flutter or Capacitor app can reuse unchanged.
+- Free AI features that students love, leading naturally to the paid Plus plan (§11), without ever locking the core timetable.
 
 ### 1.2 Non-goals (v2)
 
-- Native app store builds (planned, see §16).
+- Native app store builds (planned, see §17).
 - Multi-week or date-specific class scheduling (timetable still repeats weekly).
 - School system or Google Calendar integration (ICS export comes later).
 - Teacher/admin roles.
+- An open-ended AI chat tutor (cost and safety); AI features are structured tasks only.
 
 ---
 
@@ -34,7 +36,7 @@ Version 2 keeps every v1 behaviour, adds accounts, sync and background reminders
 | --- | --- | --- |
 | Framework | Next.js (App Router), TypeScript strict | Latest stable at init |
 | UI | Tailwind CSS v4 + CSS variable tokens (§8.8), Lucide icons | Light and dark via `prefers-color-scheme` plus manual toggle |
-| Fonts | Plus Jakarta Sans (headings), Inter (body) | via `next/font`, system fallback |
+| Fonts | Bricolage Grotesque (headings), Inter (body) | via `next/font`, system fallback |
 | Local data | IndexedDB through **Dexie** (+ `dexie-react-hooks`) | Source of truth on the device |
 | Backend | **Appwrite Cloud** (Auth, Databases, Functions) | Self-hostable later |
 | Algorithms | `packages/core` (pure TypeScript, no DOM, no Appwrite) | Portable to Dart later |
@@ -60,6 +62,9 @@ timetable/
 │     │  ├─ (app)/plan/edit/   Study plan questions
 │     │  ├─ (app)/deadlines/   Deadlines list
 │     │  ├─ (app)/add/         Add a class / Generate my week
+│     │  ├─ (app)/notes/       Notes, quizzes, flashcards (AI)
+│     │  ├─ (app)/study/[id]/  Session coach (Plus)
+│     │  ├─ plus/              Plans, trial, checkout
 │     │  ├─ setup/             First-time setup (4 steps)
 │     │  ├─ settings/          Reminders, account, theme, language, export, reset
 │     │  ├─ auth/callback/     Magic link / OAuth return
@@ -70,6 +75,8 @@ timetable/
 │     │  ├─ sync/              Sync queue + pull/push
 │     │  ├─ appwrite/          Client, auth helpers
 │     │  ├─ reminders/         In-page scheduler, push subscription
+│     │  ├─ ai/                Client for ai-gateway, quota display, image downscale
+│     │  ├─ billing/           Entitlement checks, checkout
 │     │  └─ time.ts            Day/time helpers (see §6)
 │     ├─ messages/en.json
 │     ├─ public/manifest.webmanifest
@@ -80,7 +87,10 @@ timetable/
 │     └─ test/
 ├─ functions/
 │  ├─ send-reminders/          Scheduled every minute
-│  └─ cleanup/                 Daily: prune reminder log, dead push subscriptions
+│  ├─ cleanup/                 Daily: prune reminder log, dead push subscriptions, old uploads
+│  ├─ ai-gateway/              All AI calls: entitlement, quota, model call, validation
+│  ├─ weekly-recap/            Scheduled: Sunday recap per user
+│  └─ billing-webhook/         Mobile Money payment confirmations → entitlements
 ├─ appwrite.json               Appwrite CLI project config (databases, functions)
 └─ SPEC.md
 ```
@@ -115,6 +125,7 @@ Profile {
 
 Class {
   id: string; userId: string
+  kind: "class" | "commitment"   // commitment = work, chores, church, sport… (§9.4); default "class"
   name: string              // 1..60 chars
   day: 0..6
   start: "HH:MM"; end: "HH:MM"      // end > start
@@ -162,9 +173,58 @@ GeneratorInputs {
 }
 ```
 
+AI and plan entities (synced like the others unless marked server-only):
+
+```ts
+Note {
+  id; userId; subject: string; title: string
+  fileId: string | null       // Appwrite Storage, bucket "uploads"
+  text: string                // extracted text, ≤ 20,000 chars
+  createdAt; updatedAt; deletedAt
+}
+
+Topic {
+  id; userId; subject: string; name: string
+  examTaskId: string | null   // the exam Task it belongs to, if any
+  readiness: number           // 0..100, from quiz results
+  lastReviewedAt: number | null
+  updatedAt; deletedAt
+}
+
+Card {                        // flashcard, spaced repetition (SM-2 style)
+  id; userId; topicId; noteId
+  front: string; back: string
+  dueAt: number; intervalDays: number; ease: number
+  updatedAt; deletedAt
+}
+
+Quiz {
+  id; userId; noteId; topicId
+  questions: { q: string; choices: string[4]; answer: 0..3; why: string }[]   // 5–10
+  score: number | null        // 0..100 once taken
+  takenAt: number | null
+  createdAt; updatedAt; deletedAt
+}
+
+ExamPlan {                    // Plus: exam countdown planner
+  id; userId; examTaskId
+  topics: string[]            // Topic ids, in teaching order
+  sessionIds: string[]        // Class ids it created (planId = this id)
+  createdAt; updatedAt; deletedAt
+}
+```
+
 Server-only:
 
 ```ts
+Entitlement { id; userId; plan: "free" | "plus"; source: "trial" | "purchase" | "referral" | "school"; startsAt; expiresAt }
+            // current plan = any entitlement with startsAt ≤ now < expiresAt and plan "plus"; else free
+AiUsage     { id; userId; feature: AiFeature; period: "YYYY-MM" | "YYYY-Www"; count: number }   // unique (userId, feature, period)
+AiCache     { id; hash: string; feature: AiFeature; result: string; createdAt }   // sha256 of normalised input
+Payment     { id; userId; provider: string; providerRef: string; product: "week" | "month" | "exam_pass";
+              amount: number; currency: "XAF"; status: "pending" | "paid" | "failed"; createdAt; paidAt }
+Referral    { id; code: string; inviterId; inviteeId | null; status: "sent" | "joined" | "rewarded"; createdAt }
+Upsell      { id; userId; placement: string; shownAt; action: "dismissed" | "opened" | "started_trial" | null }
 PushSubscription { id; userId; endpoint; p256dh; auth; userAgent; createdAt; lastOkAt }
 ReminderLog      { id; userId; refId; kind: "class" | "task24h" | "task1h"; occurrence: string; sentAt }
                  // unique on (userId, refId, kind, occurrence); occurrence = local date "YYYY-MM-DD" for classes, dueAt for tasks
@@ -173,12 +233,18 @@ ReminderLog      { id; userId; refId; kind: "class" | "task24h" | "task1h"; occu
 ### 4.3 Dexie schema (v1)
 
 ```ts
-db.version(1).stores({
+db.version(1).stores({   // AI tables can arrive as version(2) in M6
   profile:  "id",
   classes:  "id, day, planId, updatedAt, deletedAt",
   tasks:    "id, dueAt, done, updatedAt, deletedAt",
   planInputs: "id, updatedAt",
   plans:    "id, updatedAt, deletedAt",
+  notes:    "id, subject, updatedAt, deletedAt",
+  topics:   "id, subject, examTaskId, updatedAt, deletedAt",
+  cards:    "id, topicId, dueAt, updatedAt, deletedAt",
+  quizzes:  "id, noteId, topicId, updatedAt, deletedAt",
+  examPlans: "id, examTaskId, updatedAt, deletedAt",
+  entitlement: "userId",               // read-only local copy of the current plan
   outbox:   "++seq, table, recordId",   // pending sync ops
   meta:     "key"                        // lastPulledAt, etc.
 });
@@ -186,9 +252,10 @@ db.version(1).stores({
 
 ### 4.4 Appwrite
 
-- Database `timetable`. One collection/table per entity in §4.2 (`profiles`, `classes`, `tasks`, `plan_inputs`, `plans`, `push_subscriptions`, `reminder_log`).
+- Database `timetable`. One collection/table per entity in §4.2 (`profiles`, `classes`, `tasks`, `plan_inputs`, `plans`, `notes`, `topics`, `cards`, `quizzes`, `exam_plans`, `push_subscriptions`, `reminder_log`, `entitlements`, `ai_usage`, `ai_cache`, `payments`, `referrals`, `upsells`).
+- Storage bucket `uploads`: images and PDFs ≤ 10 MB, owner-only, originals deleted after 30 days (extracted text is kept in `Note.text`).
 - Row/document-level security ON. Each record created with read/update/delete for `Role.user(userId)` only.
-- `push_subscriptions` and `reminder_log`: readable by the owner, written only by functions (API key).
+- `push_subscriptions`, `reminder_log`, `entitlements`, `ai_usage`, `payments`, `referrals`: readable by the owner, written only by functions (API key). `ai_cache` and `upsells`: functions only, except answers on their way to a student (§11.6).
 - Indexes: `classes(userId, updatedAt)`, `tasks(userId, updatedAt)`, `tasks(done, dueAt)`, `reminder_log` unique `(userId, refId, kind, occurrence)`.
 - Define everything in `appwrite.json` and deploy with the Appwrite CLI. No hand-made console changes.
 
@@ -217,17 +284,31 @@ db.version(1).stores({
 
 ## 7. Screens
 
-Designs: the "Student Timetable App" Design canvas (6 artboards); tokens and components in §8. Bottom tab bar on Week, Study plan and Deadlines. Mobile layout, max content width 720px, safe-area padding.
+Designs: the "Student Timetable App" Design canvas (10 artboards: 6 core screens, then Snap, Quick add, Quiz taster + Plus preview, Plus); tokens and components in §8. Bottom tab bar on Week, Study plan, Deadlines and Profile. Mobile layout, max content width 720px, safe-area padding.
 
 | Route | Screen | Key behaviour |
 | --- | --- | --- |
 | `/setup` | First-time setup, 4 steps | Shown when `onboarded` is false and there are no classes or tasks. Steps: name + level → subjects → days/hours/session/break → reminder lead time + notification permission. Finish runs the generator. "Skip setup" sets `onboarded`. |
 | `/week` | Week (home) | Next-class banner (looks 7 days ahead). Day tabs Mon–Sun, today marked. Classes sorted by start; study-plan sessions dashed. Free time ≥30 min between 08:00 and 20:00 with "+ Study block". Copy week as text. FAB → `/add`. |
 | `/add` | Add a class / Generate my week | Tab 1: subject, day, start, end, room; colour auto. Tab 2: generator inputs with warning that it replaces all classes. |
-| `/plan` | Study plan | Shown once a non-study class exists. Summary card, sessions per subject, unplaced warning, weekly workload bars, "Change my answers". |
+| `/plan` | Study plan | Shown once a non-study class exists. Summary card, sessions per subject, unplaced warning, sessions one day at a time (tap one for its method and reasons, §9.5), weekly workload bars, "Change my answers". |
 | `/plan/edit` | Plan questions | Comfort per subject + optional exam date, focus time, hours/week stepper, weekends switch, session length. "Build my plan". |
 | `/deadlines` | Deadlines | Add homework/exam, list (pending first, then by due), due labels, ≤24 h in warning colour, tick done, delete. |
-| `/settings` | Settings | Reminders lead time + "Test reminder", push on/off per device, account (sign in/out), theme, language, export (later), "Run setup again", "Clear all" (two-tap confirm). |
+| `/profile` | Profile | Initials, name, school level and account on a card with weekly classes, planned study and open deadlines; edit name, level and time zone; account (sign in/out, sync). |
+| `/settings` | Settings | Reminders lead time + "Test reminder", push on/off per device, theme, language, export (later), "Run setup again", "Clear all" (two-tap confirm). |
+
+AI and Plus screens (designs to add to the canvas):
+
+| Route | Screen | Key behaviour |
+| --- | --- | --- |
+| `/setup`, `/add` | "Snap your timetable" button | Camera or gallery → preview of detected classes → edit → save. |
+| `/week`, `/deadlines` | Quick-add bar | One text field: "Maths Mon and Wed 8–10 Room A12" or a pasted WhatsApp message → proposed classes or deadline → confirm. |
+| `/plan` | "Why this plan?" | Plain-language explanation and one tip under the summary card. |
+| `/week` (Sunday) | Weekly recap card | One paragraph: done vs planned, what improved, next week's focus. |
+| `/notes` | Notes | Add from photo, PDF or typed text; list by subject with readiness per topic. |
+| `/notes/[id]` | Quiz and flashcards | Take the quiz, see answers with explanations, review due cards. |
+| `/study/[id]` | Session coach (Plus) | 45-minute agenda for a study block, questions, rate the session at the end. |
+| `/plus` | Plus | What Plus adds (shown with the student's own data), prices, trial, Mobile Money checkout, referral code. |
 
 v2 additions over v1: **edit a class** (tap a class card → same form, prefilled) and **overlap warning** on save (non-blocking: "Overlaps Physics 13:00–14:30. Save anyway?").
 
@@ -284,15 +365,15 @@ All text pairs meet 4.5:1. Orange is never used for text on white (it fails cont
 
 ### 8.3 Typography
 
-Display: **Plus Jakarta Sans** 700. Body/UI: **Inter** 400/500/600.
+Display: **Bricolage Grotesque** 700. Body/UI: **Inter** 400/500/600.
 
 | Style | Font | Size / line | Weight | Notes |
 | --- | --- | --- | --- | --- |
-| `display` | Jakarta | 32 / 38 | 700 | Setup step title; letter-spacing −0.02em |
-| `title` | Jakarta | 30 / 36 | 700 | Screen titles (Week, Study plan, Deadlines); −0.02em |
-| `bar-title` | Jakarta | 20 / 26 | 700 | Centered title on sub-screens |
-| `section` | Jakarta | 18 / 24 | 700 | "Friday · today", "Weekly workload" |
-| `stat` | Jakarta | 30 / 36 | 700 | Numbers on the plan card |
+| `display` | Bricolage | 32 / 38 | 700 | Setup step title; letter-spacing −0.02em |
+| `title` | Bricolage | 30 / 36 | 700 | Screen titles (Week, Study plan, Deadlines); −0.02em |
+| `bar-title` | Bricolage | 20 / 26 | 700 | Centered title on sub-screens |
+| `section` | Bricolage | 18 / 24 | 700 | "Friday · today", "Weekly workload" |
+| `stat` | Bricolage | 30 / 36 | 700 | Numbers on the plan card |
 | `body-lg` | Inter | 16 / 22 | 500 | Inputs, primary buttons (600) |
 | `body` | Inter | 15 / 20 | 600 | Card titles |
 | `body-sm` | Inter | 14 / 20 | 400–600 | Labels, helper copy |
@@ -320,8 +401,8 @@ Lucide (`lucide-react`), 2 px stroke, 18–22 px, `currentColor`. Used: calendar
 | --- | --- |
 | `AppBar` | Main screens: meta line (13 px muted) above `title`, optional 44 px icon button right. Sub-screens: back icon button (44, radius 14, bordered) · centered `bar-title` · 44 px spacer. |
 | `BottomNav` | 3 tabs (Week, Study plan, Deadlines), fixed, `--surface`, top border, icon 22 + label 12. Active: `--accent`, weight 600, `aria-current="page"`. |
-| `NextClassBanner` | `--inverse` block, radius 18, padding 14/16. Left: 48×48 `--highlight` tile with "NEXT" (10 px caps) and time (15 px Jakarta). Right: "Today at 13:00 · in 1 h 20 min" (12 px), subject (17 px 600), room (13 px). |
-| `DayTabs` | 7-column grid, gap 4, each 64 tall: weekday caps 11 px + date 16 px Jakarta + 14×3 mark on today in `--highlight`. Selected: `--ink` fill, `--surface` text. `role="tablist"`. |
+| `NextClassBanner` | `--inverse` block, radius 18, padding 14/16. Left: 48×48 `--highlight` tile with "NEXT" (10 px caps) and time (15 px Bricolage). Right: "Today at 13:00 · in 1 h 20 min" (12 px), subject (17 px 600), room (13 px). |
+| `DayTabs` | 7-column grid, gap 4, each 64 tall: weekday caps 11 px + date 16 px Bricolage + 14×3 mark on today in `--highlight`. Selected: `--ink` fill, `--surface` text. `role="tablist"`. |
 | `ClassCard` | Row: time column 52 px (start 600 / end muted, 13 px) · 10×36 colour bar radius 5 · name (15/600, ellipsis) + room or "Study plan session" (13 muted) · 44 px delete icon. Normal: `--surface` + border, radius 16. Plan session: transparent + dashed border. Tap opens edit. |
 | `FreeTimeRow` | `--surface-2`, radius 14, padding 4/4/4/14: "11:15–13:00 · 1 h 45 min" + white 40 px button "+ Study block" in `--accent` text. |
 | `EmptyDay` | Dashed `--border-strong` box, radius 16, centered title + one line. |
@@ -379,13 +460,13 @@ Lucide (`lucide-react`), 2 px stroke, 18–22 px, `currentColor`. Used: calendar
   --color-inverse: var(--inverse); --color-on-inverse: var(--on-inverse); --color-on-inverse-muted: var(--on-inverse-muted);
   --color-highlight: var(--highlight);
   --color-warn-bg: var(--warn-bg); --color-warn-line: var(--warn-border); --color-warn-ink: var(--warn-ink);
-  --font-display: var(--font-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --radius-card: 16px; --radius-field: 14px; --radius-banner: 18px; --radius-hero: 20px;
 }
 ```
 
-Set `data-theme` on `<html>` from `profile.theme` ("system" follows `prefers-color-scheme`). Load fonts with `next/font/google` as CSS variables `--font-jakarta` and `--font-inter`.
+Set `data-theme` on `<html>` from `profile.theme` ("system" follows `prefers-color-scheme`). Load fonts with `next/font/google` as CSS variables `--font-bricolage` and `--font-inter`.
 
 ---
 
@@ -393,7 +474,7 @@ Set `data-theme` on `<html>` from `profile.theme` ("system" follows `prefers-col
 
 All pure functions. Inputs and outputs are plain objects. Deterministic (no `Math.random`, no `Date.now()` inside: pass `now`).
 
-### 8.1 `generateTimetable(input: GeneratorInputs): { classes: Class[]; dropped: number }`
+### 9.1 `generateTimetable(input: GeneratorInputs): { classes: Class[]; dropped: number }`
 
 1. `slotsPerDay = floor((end − start + break) / (session + break))`. If < 1 → throw `DayTooShortError`.
 2. Build sessions in rounds: round *r* contains one session of every subject whose `perWeek > r`. (Interleaves subjects.)
@@ -403,9 +484,9 @@ All pure functions. Inputs and outputs are plain objects. Deterministic (no `Mat
 6. Colours from the 8-colour palette, one per subject in input order.
 7. Caller replaces **all** existing classes, including plan sessions.
 
-### 8.2 `buildStudyPlan(classes, inputs, now): { sessions: Class[]; summary; unplaced[] }`
+### 9.2 `buildStudyPlan(classes, inputs, now): { sessions: Class[]; summary; unplaced[] }`
 
-- Subjects = unique names of classes with `planId = null`.
+- Subjects = unique names of lessons: classes with `planId = null` that are neither study blocks nor commitments (§9.4).
 - Weight = level (3/2/1) × 1.5 if exam within 14 days × 2 if within 7 days (use the higher multiplier only).
 - Total sessions = `max(subjects, round(hours × 60 / sessionMinutes))`. Split by weight with the largest-remainder method; every subject gets ≥ 1.
 - Candidate window 06:00–21:30 on Mon–Fri, plus Sat/Sun if `weekends`.
@@ -421,7 +502,7 @@ All pure functions. Inputs and outputs are plain objects. Deterministic (no `Mat
 - Output sessions named `"Study: <subject>"` in the subject's colour, with `planId`. Caller deletes the previous plan's sessions only.
 - Summary: sessions, hours, top subjects, whether exams raised weights, how many didn't fit.
 
-### 8.3 Others
+### 9.3 Others
 
 - `freeTime(classesOfDay, { from: "08:00", to: "20:00", min: 30 })` → gaps.
 - `studyBlock(gap, tasks, now)` → up to 60 min named `"Study: <nearest pending task title>"` or `"Study"`.
@@ -430,17 +511,38 @@ All pure functions. Inputs and outputs are plain objects. Deterministic (no `Mat
 - `weekAsText(classes)` → plain text for WhatsApp.
 - `findOverlaps(classes, candidate)` → conflicting classes.
 
+### 9.4 Other commitments
+
+- A class with `kind: "commitment"` is weekly busy time that isn't school: work, chores, church, sport. Added in setup (optional step), in Add and from Settings, by photo (F1) or typed in.
+- The study plan keeps clear of commitments with the same 10-minute buffer as classes. They are never study subjects, get no reminders, and don't count in "Next class" or the workload.
+- They share one neutral colour. The generator and a class-timetable import replace lessons and plan sessions but keep commitments.
+
+### 9.5 `sessionAdvice(session, classes, inputs, { now, timeZone }): { subject, method, split, reasons[] }`
+
+Rule-based, free and offline; shown on each plan session (short form on the week's cards). First match wins:
+
+| When | Method |
+| --- | --- |
+| Exam in ≤ 7 days | Past papers |
+| Exam in ≤ 14 days | Spaced recall |
+| The subject had a class the day before | Review yesterday's notes |
+| Level "struggling" | Worked examples |
+| Otherwise | Active recall |
+
+- `split` (25-minute blocks with 5-minute breaks) for sessions of 60 minutes or more.
+- Up to two reasons, in this order: exam date, day after class, best focus time, hardest subject, light day (≤ 2 h of lessons).
+
 ---
 
 ## 10. Reminders
 
-### 9.1 Rules (unchanged from v1)
+### 10.1 Rules (unchanged from v1)
 
 - **Class:** fires when `0 < minutesUntilStart ≤ leadMinutes`, once per class per local day. Off when `leadMinutes = 0`.
 - **Deadline 24 h:** a pending task due in (1 h, 24 h]. Once.
 - **Deadline 1 h:** a pending task due in (0, 1 h]. Once.
 
-### 9.2 Delivery
+### 10.2 Delivery
 
 1. **Web Push (primary).** After the user enables reminders and signs in: request `Notification` permission → `pushManager.subscribe` with the VAPID public key → store the subscription in `push_subscriptions`.
 2. **Function `send-reminders`** (Appwrite schedule `* * * * *`):
@@ -456,16 +558,136 @@ Note in Settings: on iPhone, reminders need the app added to the Home Screen.
 
 ---
 
-## 11. Auth
+## 11. AI features and plans
+
+### 11.1 Strategy
+
+1. **Core stays free forever:** timetable, generator, reminders, deadlines, the rule-based study plan (§9.2), sync. Nothing a student already relies on is ever locked.
+2. **Free AI that delights, cheaply:** five small AI features (§11.2) that save time and make the app feel smart. They need a free account, which also grows sign-ups.
+3. **Plus does the heavy thinking:** features that use the student's own material to plan and drill for exams (§11.3). Each free feature shows a real, personal glimpse of what Plus would do next.
+
+### 11.2 Free AI ("taster") features
+
+| # | Feature | What it does | Free allowance | Leads to |
+| --- | --- | --- | --- | --- |
+| F1 | **Snap your timetable** | Photo of a timetable (notice board, WhatsApp image) → classes with day, time, room. A file covering several classes asks which one is theirs. A PDF or Word file (.docx) works too: the app unpacks Word tables itself and sends them as text. On a computer the file can be dragged and dropped in. Shown for review before saving. | 3 snaps / month | Unlimited snaps (Plus) |
+| F2 | **Quick add in plain words** | "Physics Tue and Thu 8–10 Amphi 500" or a pasted message ("Linked lists report due next Monday") → classes or a deadline. English and French. | 30 / month | — (keeps the app sticky) |
+| F3 | **Why this plan?** | Explains the study plan in plain language, plus one practical tip. | Unlimited (cached per plan) | Adaptive re-planning (P2) |
+| F4 | **Weekly recap** | Sunday paragraph: sessions done vs planned, deadlines met, focus for next week. | Weekly | Readiness tracking (P3) |
+| F5 | **Quiz taster** | Photo or text of notes → 5-question quiz with explanations; sets readiness for that topic. | 1 / week | Unlimited notes → quizzes, flashcards, summaries (P3) and the exam planner (P1) |
+
+Why these: they are cheap (short text, or one image), they remove real friction (typing a timetable, copying deadlines from WhatsApp), and F3–F5 each end on a natural "next step" that only Plus can take.
+
+### 11.3 Plus features
+
+| # | Feature | What it does |
+| --- | --- | --- |
+| P1 | **Exam countdown planner** | Upload a syllabus or topic list (photo/PDF/text) + exam date → topics in order → revision sessions spread over the days left, with review rounds, fitted into free time using §9.2's slot scoring. Stored as an `ExamPlan`. |
+| P2 | **Adaptive re-planning** | Missed or low-rated sessions are moved and the plan rebalanced; a one-line note says what changed. Runs nightly and on demand. |
+| P3 | **Notes to practice, unlimited** | Notes → quiz, flashcards (spaced repetition) and a one-page summary. Readiness per topic feeds P1/P2: weak topics get more time. |
+| P4 | **Session coach** | When a study block starts: a 45-minute agenda from that topic's notes, 5 questions, 2 weak points to fix; rate the session at the end. |
+| P5 | **WhatsApp check-ins** (M8) | Reminder and "Did you finish? Reply DONE" via WhatsApp. Needs a WhatsApp Business provider; price it in before launch. |
+| P6 | **No limits** | Unlimited snaps and quick adds. |
+
+### 11.4 From free to Plus: how students are tempted (honestly)
+
+- **Personal previews, not generic ads.** After F5, show: "Plus would schedule 2 reviews of *Integration by parts* before your exam on Thu 17 Dec" with the first 3 days of the real plan visible and the rest behind "Unlock with Plus". After F3, show which sessions P2 would move this week.
+- **Trial at the moment of need.** Offer a **7-day Plus trial** once per account, when the student adds an exam within 30 days, or after their second quiz taster. No payment details needed.
+- **Exam-season pass.** A 6-week pass promoted in the 6 weeks before GCE, Probatoire and BAC sessions (dates configurable).
+- **Referral.** Each classmate who signs up and finishes setup gives the inviter 3 days of Plus (up to 30 days). Class rep mode (later) makes this spread through whole classes.
+- **Visible, calm quotas.** "2 of 3 snaps left this month · resets 1 Jan". At zero: the reset date first, Plus second.
+- **Rules:** no paywall on first launch; at most one upsell per day (logged in `upsells`); every upsell has a plain close button; after Plus ends, everything created stays readable and the timetable keeps working (P2 simply stops re-planning).
+
+### 11.5 Prices and payment
+
+| Product | Price (to validate with students) |
+| --- | --- |
+| Plus, 1 week | [300 XAF] |
+| Plus, 1 month | [1,000 XAF] |
+| Exam pass, 6 weeks | [1,500 XAF] |
+
+- Payment by **MTN MoMo and Orange Money** through a Cameroonian payment aggregator (choose one that supports both, webhooks, and sandbox testing); card payment optional.
+- Flow: `/plus` → choose product → enter phone number → provider sends a payment prompt to the phone → `billing-webhook` verifies the signature, marks `Payment` paid and creates the `Entitlement`. The client polls until the entitlement appears (timeout 3 min, then "We'll notify you when it's confirmed").
+- No automatic renewal in v2 (Mobile Money push payments). Remind 2 days before expiry.
+- Later: **school and parent licences** (`source: "school"`), bought in bulk.
+
+### 11.6 How AI runs (`functions/ai-gateway`)
+
+- **Only the server calls AI models.** The browser calls `ai-gateway` with `{ feature, input }`; no model keys in the web app.
+- Steps for every call: check sign-in → check entitlement and quota (`ai_usage`) → check `ai_cache` (sha256 of normalised input) → call the model → **validate the JSON output with Zod** → on invalid output retry once, then return a friendly error and open the manual form pre-filled with whatever was parsed → increment usage → return.
+- **How the answer gets back:** calls run as background executions (a foreground one stops at 30 s), and Appwrite doesn't keep their response. The app sends a `replyId`; the function leaves the answer in `ai_cache` row `r_<replyId>`, which only that student can read and delete. The app deletes it once read, and the function clears any older than an hour.
+- **Providers are swappable.** `ai-gateway` talks to one internal interface (`complete({ model, system, input, images?, schema })`) with an adapter per provider; most providers offer an OpenAI-compatible endpoint, so one adapter covers several. Pick the provider per feature through env vars.
+- **Models** are configuration, not code: each feature names a provider and a model through env vars (§15), so moving to Claude or another paid API later is a config change.
+
+#### 11.6.1 Phase 1 pairing: Gemini + Groq (development and closed beta)
+
+Until a paid API key is in place, the gateway runs on two free tiers, each doing what it is best at:
+
+| Feature | Provider | Model class | Why |
+| --- | --- | --- | --- |
+| F1 Snap your timetable | **Gemini**; **Groq** for Word files | Fast multimodal ("Flash" class); larger open model | Reads photos and tables well, handles French. A Word file is text, so Groq reads it, with Gemini as fallback |
+| F5 / P3 notes from a photo or PDF | **Gemini** | Fast multimodal | Images and PDFs in one call |
+| P1 syllabus → topics | **Gemini** | Fast multimodal (long context) | Long syllabus PDFs and photos |
+| F2 Quick add | **Groq** | Small open model (8B–30B class) | Short text, near-instant replies |
+| F3 Why this plan? | **Groq** | Small open model | Short text, cached per plan |
+| F4 Weekly recap | **Groq** | Small open model | Short text, batch on Sundays |
+| F5 / P3 quiz and flashcards from typed text | **Groq** | Larger open model (70B class) | Better questions; text only |
+| P2 Re-planning note, P4 Coach | **Groq** | Larger open model | Text only |
+
+Rules:
+- **Fallback:** if Groq returns a rate-limit or server error, retry the same request once on Gemini (text works there too). If Gemini fails on an image, show the manual form; never send images to a text-only model.
+- **Same contract for both:** every prompt asks for JSON and is validated by the same Zod schema, so either provider can serve any text feature.
+- **Pick exact model IDs from each console** when you start (free models and limits change often) and put them in env vars; don't hard-code them.
+- **Watch the free caps:** track requests per provider per day in `ai_usage`; when a provider reaches 80 % of its daily cap, route its text features to the other provider, and pause free AI for new requests at 95 %.
+- **Data:** Gemini's free tier may use inputs to improve Google's products, and free-tier terms change. So: beta testers only, consent noted at sign-up, no names or contact details in prompts, and move to paid keys before public launch.
+
+**Phase 2 (public launch):** switch the env vars to paid keys (for example Claude for the vision and reasoning features, keeping Groq or a paid tier for cheap fast text). No code change.
+
+- **Grounding:** quizzes, flashcards, summaries and plans use only the student's own notes or syllabus. Prompts tell the model to say when material is missing rather than invent it. Every AI item has a "Report a mistake" action.
+- **Language:** answer in the language of the input, or `profile.locale`.
+- **Images:** downscaled in the browser to ≤ 1600 px JPEG before upload; PDFs ≤ 20 pages.
+- **Prompt files** live in `functions/ai-gateway/prompts/*.md`, versioned, each with a Zod output schema and 3+ fixture tests (real anonymised timetable photos, WhatsApp messages, notes).
+
+### 11.7 Quotas and cost guardrails
+
+| Feature | Free | Plus |
+| --- | --- | --- |
+| F1 snap | 3 / month | 60 / month |
+| F2 quick add | 30 / month | 300 / month |
+| F3 why this plan | cached, unlimited | unlimited |
+| F4 recap | 1 / week | 1 / week |
+| F5 / P3 notes to practice | 1 / week | 10 / day |
+| P1 exam planner | — | 10 / month |
+| P4 coach | — | 6 / day |
+
+- Hard daily cap per user across all features (fair-use, covers abuse).
+- `AI_MONTHLY_BUDGET` kill switch: past 80 %, free AI pauses first with a kind message; Plus keeps working.
+- Log model, tokens and cost per call (no content) to track **cost per active user**; target: free user ≈ 0, Plus user well under 25 % of their payment.
+
+### 11.8 Safety and privacy
+
+- AI features require a free account; at sign-up ask whether the student is under 18 and show a short notice for parents when they are.
+- Store the least possible: delete uploaded images after 30 days, never send names or contact details to the model, no training on user data.
+- Framing is "revise and practise", not "do my homework": no answering of pasted assignment questions.
+- Clear labels on AI output ("Made from your notes · check before relying on it").
+
+### 11.9 Metrics
+
+Activation (timetable created), sign-up rate, taster usage per feature, upsell view → trial start, trial → paid, paid retention per product, weekly active studiers (≥ 1 session done), AI cost per active user.
+
+---
+
+## 12. Auth
 
 - Optional. The app is fully usable signed out.
 - Methods: Google OAuth and email magic link (Appwrite). Phone OTP later.
 - Signed-in state: Appwrite session; the client SDK only from the browser. No secrets in the web app.
-- Server-side work (reminders, cleanup) runs in Appwrite Functions with an API key scoped to the `timetable` database.
+- AI features and Plus need an account (anonymous use keeps all non-AI features).
+- Server-side work (reminders, cleanup, AI, billing) runs in Appwrite Functions with an API key scoped to the `timetable` database.
 
 ---
 
-## 12. Accessibility and UX
+## 13. Accessibility and UX
 
 - All controls labelled; errors inline with `role="alert"`.
 - Touch targets ≥ 44 px; visible focus ring.
@@ -477,7 +699,7 @@ Note in Settings: on iPhone, reminders need the app added to the Home Screen.
 
 ---
 
-## 13. Performance budgets
+## 14. Performance budgets
 
 - First load JS ≤ 170 KB gzipped on `/week`.
 - LCP ≤ 2.5 s on a mid-range Android over 3G (Lighthouse mobile).
@@ -485,7 +707,7 @@ Note in Settings: on iPhone, reminders need the app added to the Home Screen.
 
 ---
 
-## 14. Environment
+## 15. Environment
 
 `apps/web/.env.local`
 
@@ -508,16 +730,42 @@ VAPID_SUBJECT=mailto:<you>
 
 Generate VAPID keys once: `npx web-push generate-vapid-keys`.
 
+Function variables (`ai-gateway`, `weekly-recap`):
+
+```
+# Phase 1 (Gemini + Groq, §11.6.1)
+AI_PROVIDER_FAST=groq        # F2, F3, F4
+AI_PROVIDER_VISION=gemini    # F1, photo/PDF notes, P1
+AI_PROVIDER_REASONING=groq   # quizzes from text, P2, P4
+AI_PROVIDER_FALLBACK=gemini  # used when the primary text provider is rate-limited
+GROQ_API_KEY=
+GEMINI_API_KEY=
+AI_MODEL_FAST=               # small Groq model ID, from the Groq console
+AI_MODEL_VISION=             # Gemini Flash-class model ID, from Google AI Studio
+AI_MODEL_REASONING=          # larger Groq model ID
+AI_MODEL_FALLBACK=           # Gemini model ID for text fallback
+# Phase 2: set the providers to anthropic (or another paid API) and add its key
+AI_MONTHLY_BUDGET=           # in USD
+```
+
+Function variables (`billing-webhook`):
+
+```
+PAYMENT_PROVIDER=
+PAYMENT_API_KEY=
+PAYMENT_WEBHOOK_SECRET=
+```
+
 ---
 
-## 15. Getting started
+## 16. Getting started
 
 ```bash
 mkdir timetable && cd timetable
 pnpm init
 # pnpm-workspace.yaml → packages: ["apps/*", "packages/*", "functions/*"]
 pnpm create next-app apps/web --ts --tailwind --app --eslint --src-dir=false --import-alias "@/*"
-mkdir -p packages/core/src packages/core/test functions/send-reminders functions/cleanup
+mkdir -p packages/core/src packages/core/test functions/{send-reminders,cleanup,ai-gateway/prompts,weekly-recap,billing-webhook}
 pnpm add -w -D vitest typescript
 pnpm --filter web add dexie dexie-react-hooks appwrite zod next-intl @serwist/next lucide-react
 pnpm --filter web add -D serwist @playwright/test
@@ -526,7 +774,7 @@ npm i -g appwrite-cli && appwrite login && appwrite init project
 
 ---
 
-## 16. Milestones
+## 17. Milestones
 
 Each milestone ends deployed to Vercel with its acceptance checks passing.
 
@@ -550,12 +798,24 @@ Each milestone ends deployed to Vercel with its acceptance checks passing.
 ### M5: French
 - `fr.json`, language switch in Settings and setup, dates formatted per locale.
 
+### M6: Free AI
+- Tick a study session as done (per date, since sessions repeat weekly). F4 compares done with planned.
+- `ai-gateway` with Gemini and Groq adapters (§11.6.1), fallback routing, quotas, cache and Zod validation; uploads bucket; F1–F5; quota display; "Report a mistake".
+- **Done when:** a real timetable photo becomes correct classes in ≥ 8 of 10 fixture photos; quick add parses 20 fixture messages (EN and FR) correctly; quotas block at the limit and reset on time; free AI costs are logged per call.
+
+### M7: Plus and payments
+- Entitlements, `/plus`, 7-day trial, Mobile Money checkout and `billing-webhook`, referral codes, personal previews (§11.4), P1–P3, readiness per topic, spaced repetition.
+- **Done when:** a sandbox payment creates the right entitlement within 1 minute; trial is offered once and only at its triggers; at most one upsell a day; downgrading keeps all data readable.
+
+### M8: Coach and WhatsApp
+- P4 session coach, P5 WhatsApp check-ins, exam-season pass promotion, weekly recap tuned with real usage.
+
 ### Later
-- Share a timetable by read-only link; ICS and PDF export; exam countdown planner; mark study sessions done and adjust the plan; native client (Capacitor wrapper first, Flutter if demand justifies it, reusing the same Appwrite project).
+- Share a timetable by read-only link; class rep mode; ICS and PDF export; school and parent licences; native client (Capacitor wrapper first, Flutter if demand justifies it, reusing the same Appwrite project).
 
 ---
 
-## 17. Test checklist (carried from v1, extended)
+## 18. Test checklist (carried from v1, extended)
 
 1. First visit shows setup; finishing creates a timetable; reload keeps data and skips setup.
 2. Skip setup, add a class; it shows on the right day and in "Next class".
@@ -571,3 +831,10 @@ Each milestone ends deployed to Vercel with its acceptance checks passing.
 12. (v2) Two accounts cannot see each other's data.
 13. (v2) Push reminder arrives with the browser closed, exactly once.
 14. (v2) Editing a class into an overlap shows the warning and still allows saving.
+15. (AI) Snap: detected classes are shown for review and nothing is saved until confirmed.
+16. (AI) Quick add: "Maths lundi et mercredi 8h–10h salle A12" creates two classes; a pasted message with a date creates one deadline.
+17. (AI) Invalid model output retries once, then opens the manual form pre-filled.
+18. (AI) Free quotas stop at the limit, show the reset date, and reset at the new period.
+19. (Plus) Trial appears only after adding an exam within 30 days or a second quiz taster, and only once per account.
+20. (Plus) After Plus expires, notes, quizzes and exam plans stay readable; timetable, reminders and the rule-based plan still work.
+21. (Plus) Two upsells are never shown on the same day.

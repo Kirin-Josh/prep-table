@@ -12,7 +12,7 @@ declare global {
 declare const self: ServiceWorkerGlobalScope;
 
 /** Keep in step with ROUTES in next.config.ts (they are precached). */
-const APP_ROUTES = ["/week", "/plan", "/plan/edit", "/deadlines", "/add", "/setup", "/settings"];
+const APP_ROUTES = ["/week", "/plan", "/plan/edit", "/deadlines", "/add", "/setup", "/settings", "/profile"];
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
