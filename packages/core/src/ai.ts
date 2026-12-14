@@ -1,6 +1,6 @@
 /** AI allowances (§11.7), shared by the gateway (enforces them) and the app (shows them). */
 
-export type AiFeature = "snap" | "quickAdd" | "whyPlan" | "quiz";
+export type AiFeature = "snap" | "quickAdd" | "whyPlan" | "quiz" | "examTopics";
 export type AiPlan = "free" | "plus";
 
 export const AI_LIMITS: Record<AiFeature, Record<AiPlan, number>> = {
@@ -8,6 +8,8 @@ export const AI_LIMITS: Record<AiFeature, Record<AiPlan, number>> = {
   quickAdd: { free: 30, plus: 300 },
   /** A week for free, a day with Plus (periods for Plus come with M7). */
   quiz: { free: 1, plus: 10 },
+  /** P1: reading the topics out of a syllabus. Plus only. */
+  examTopics: { free: 0, plus: 10 },
   // No monthly limit: the app keeps each plan's answer, and the daily cap on attempts still applies.
   whyPlan: { free: Infinity, plus: Infinity },
 };

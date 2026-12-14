@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { AI_LIMITS, type AiFeature } from "@timetable/core";
 import { accountsEnabled } from "../appwrite/config";
+import { PLAN } from "../plan";
 import { useSyncStatus } from "../db/hooks";
 import { shortDate } from "../time";
 import { fetchQuota, type Quota } from "./gateway";
@@ -28,7 +29,7 @@ export function useAiAccess(feature: AiFeature) {
 
   useEffect(() => {
     // Nothing to count for a feature without a monthly limit.
-    if (!accountsEnabled || !userId || !online || AI_LIMITS[feature].free === Infinity) return;
+    if (!accountsEnabled || !userId || !online || AI_LIMITS[feature][PLAN] === Infinity) return;
     let live = true;
     fetchQuota(feature, userId).then((q) => live && q && setQuota(q));
     return () => {

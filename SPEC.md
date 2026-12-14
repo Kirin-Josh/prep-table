@@ -1,4 +1,4 @@
-# Student Timetable App: Build Specification
+# Preptable (Student Timetable App): Build Specification
 
 Version 2.1 (full-stack web, PWA, with AI features and a paid plan). Supersedes the v1.0 single-file prototype spec.
 Status: ready to build. Owner: Kirin.
@@ -206,11 +206,15 @@ Quiz {
   createdAt; updatedAt; deletedAt
 }
 
-ExamPlan {                    // Plus: exam countdown planner
-  id; userId; examTaskId
-  topics: string[]            // Topic ids, in teaching order
-  sessionIds: string[]        // Class ids it created (planId = this id)
-  createdAt; updatedAt; deletedAt
+ExamPlan {                    // Plus: exam countdown planner. Today on this device only (Dexie), like quizzes; synced with M7
+  id; examTaskId              // hidden while that Task is deleted
+  subject; date: "YYYY-MM-DD"
+  topics: { id; name; covers; size: 1..3; level: 1..3 }[]   // in teaching order
+  settings: { focus; weekends; sessionMinutes; perDay: 1..3 }
+  sessions: { id; kind: "learn" | "review" | "practice" | "final"; topicIds; date; start; end; done }[]
+                              // dated, so not Class records, which repeat every week
+  left: string[]              // topics that found no time
+  createdAt; updatedAt
 }
 ```
 
@@ -293,6 +297,8 @@ Designs: the "Student Timetable App" Design canvas (10 artboards: 6 core screens
 | `/add` | Add a class / Generate my week | Tab 1: subject, day, start, end, room; colour auto. Tab 2: generator inputs with warning that it replaces all classes. |
 | `/plan` | Study plan | Shown once a non-study class exists. Summary card, sessions per subject, unplaced warning, sessions one day at a time (tap one for its method and reasons, §9.5), weekly workload bars, "Change my answers". |
 | `/plan/edit` | Plan questions | Comfort per subject + optional exam date, focus time, hours/week stepper, weekends switch, session length. "Build my plan". |
+| `/exam/new` | New exam plan (Plus) | Three steps: the exam (from Deadlines or new), its topics (file, pasted text or typed), check them with how well each is known, session length, sessions a day, weekends. Shows how many sessions fit while answers change. |
+| `/exam?id=` | Exam plan (Plus) | Days left, progress, next session and how to use it; sessions by date to tick; "Move them to new times" when some were missed or now overlap something; topics that didn't fit. Reached from `/plan` and from the exam in `/deadlines`; this week's sessions also show on `/week`. |
 | `/deadlines` | Deadlines | Add homework/exam, list (pending first, then by due), due labels, ≤24 h in warning colour, tick done, delete. |
 | `/profile` | Profile | Initials, name, school level and account on a card with weekly classes, planned study and open deadlines; edit name, level and time zone; account (sign in/out, sync). |
 | `/settings` | Settings | Reminders lead time + "Test reminder", push on/off per device, theme, language, export (later), "Run setup again", "Clear all" (two-tap confirm). |
@@ -532,6 +538,16 @@ Rule-based, free and offline; shown on each plan session (short form on the week
 - `split` (25-minute blocks with 5-minute breaks) for sessions of 60 minutes or more.
 - Up to two reasons, in this order: exam date, day after class, best focus time, hardest subject, light day (≤ 2 h of lessons).
 
+### 9.6 `buildExamPlan(input, ctx): { sessions; left[] }` (P1)
+
+Rule-based; the AI only reads the topics. `packages/core/src/exam.ts`.
+
+- **Work, in order:** *learn* each topic (size + level − 2 sessions, 1 to 4); *review* topics in groups of up to 3, once the next topic has been started; then *practice* on past papers (2, or 1 for fewer than 4 topics) alternating with *final* looks, weakest topics first. The last one is the day before the exam; nothing on the day itself.
+- **Places:** the student's own weekly session for that subject first (the exam session takes its place on that date), then free slots as in §9.2, clear of classes, commitments, other study sessions and other exam plans. At most `perDay` a day.
+- **Spread:** learning evenly over the days before the last week (or last third, if shorter); practice and finals in those last days.
+- **Too little time:** give up, in this order, second sessions on a topic, reviews, extra finals, the second practice; then 2 and 3 topics share a session; then the last practice and final; then whole topics, best known first. Those are named to the student.
+- **Again:** ticked sessions stay and what they covered isn't planned again; the rest is fitted in from now on.
+
 ---
 
 ## 10. Reminders
@@ -627,7 +643,7 @@ Until a paid API key is in place, the gateway runs on two free tiers, each doing
 | --- | --- | --- | --- |
 | F1 Snap your timetable | **Gemini**; **Groq** for Word files | Fast multimodal ("Flash" class); larger open model | Reads photos and tables well, handles French. A Word file is text, so Groq reads it, with Gemini as fallback |
 | F5 / P3 notes from a photo or PDF | **Gemini** | Small, fast multimodal ("Flash-Lite") | Only copies the text out; the quiz is then written from text like any other. 1–3 s, where the Flash model took 80 s or more |
-| P1 syllabus → topics | **Gemini** | Fast multimodal (long context) | Long syllabus PDFs and photos |
+| P1 syllabus → topics | **Gemini** for photos and PDFs; **Groq** for text and Word files | Small, fast multimodal ("Flash-Lite"); larger open model | Listing what a file names is close to copying it out: 4–7 s. The code drops topics a text doesn't mention |
 | F2 Quick add | **Groq** | Small open model (8B–30B class) | Short text, near-instant replies |
 | F3 Why this plan? | **Groq** | Larger open model | Short text, kept on the device per plan. The small model mixed up the facts and wrote poor French |
 | F4 Weekly recap | **Groq** | Small open model | Short text, batch on Sundays |

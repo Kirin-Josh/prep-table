@@ -15,7 +15,7 @@ import {
   type Profile,
   type Task,
 } from "@timetable/core";
-import { db, type TableName } from "./db";
+import { db, type ExamPlan, type TableName } from "./db";
 
 /** Commitments share one neutral colour so they read as "busy", not as a subject (§9.4). */
 export const COMMITMENT_COLOR = "#475569";
@@ -240,13 +240,38 @@ export async function savePlan(inputs: PlanInputs, plan: Omit<Plan, "userId" | "
   });
 }
 
+// ---------- Exam plans (P1): this device only, so nothing goes to the outbox ----------
+
+/** One plan per exam: saving again replaces the old one. */
+export async function saveExamPlan(plan: Omit<ExamPlan, "createdAt" | "updatedAt">): Promise<void> {
+  await db.transaction("rw", db.examPlans, async () => {
+    const now = Date.now();
+    const old = await db.examPlans.where("examTaskId").equals(plan.examTaskId).toArray();
+    await db.examPlans.bulkDelete(old.map((p) => p.id));
+    await db.examPlans.add({ ...plan, createdAt: old[0]?.createdAt ?? now, updatedAt: now });
+  });
+}
+
+export async function setExamSessionDone(planId: string, sessionId: string, done: boolean): Promise<void> {
+  await db.examPlans
+    .where("id")
+    .equals(planId)
+    .modify((p) => {
+      p.sessions = p.sessions.map((s) => (s.id === sessionId ? { ...s, done } : s));
+      p.updatedAt = Date.now();
+    });
+}
+
+export const removeExamPlan = (id: string) => db.examPlans.delete(id);
+
 // ---------- Reset ----------
 
 /** "Clear all": soft-deletes every record (so sync removes them too) and resets onboarding. */
 export async function clearAll(): Promise<void> {
-  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.outbox, db.meta], async () => {
+  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.examPlans, db.outbox, db.meta], async () => {
     const now = Date.now();
     await db.quizzes.clear();
+    await db.examPlans.clear();
     const cls = (await liveClasses()).map((c) => c.id);
     if (cls.length) await setDeleted("classes", cls, now);
     const tasks = (await db.tasks.filter((t) => t.deletedAt === null).toArray()).map((t) => t.id);

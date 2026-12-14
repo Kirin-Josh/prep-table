@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { AI_LIMITS, aiMonth, aiPeriod, aiResetsOn, type AiFeature, type AiPlan } from "@timetable/core";
 import { ask, PausedError, REROUTE_AT, type AskDeps } from "./ask";
+import { examTopics } from "./features/examTopics";
 import { quickAdd } from "./features/quickAdd";
 import { quiz } from "./features/quiz";
 import { snap } from "./features/snap";
@@ -16,7 +17,7 @@ import { BUDGET } from "./store";
 /** Attempts a day per user across all features, failed ones included: stops someone looping on bad photos. */
 export const DAILY_ATTEMPTS = 40;
 
-const FEATURES: Record<AiFeature, Feature<any, any>> = { snap, quickAdd, whyPlan, quiz };
+const FEATURES: Record<AiFeature, Feature<any, any>> = { snap, quickAdd, whyPlan, quiz, examTopics };
 
 export interface Quota {
   /** Infinity (null once it is JSON) when the feature has no monthly limit. */

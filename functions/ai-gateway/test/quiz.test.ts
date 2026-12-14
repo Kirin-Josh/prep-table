@@ -42,7 +42,7 @@ function setup(write: () => unknown, opts: { odd?: Record<number, string[]>; che
   });
   const store = memoryStore();
   const d: Deps = {
-    config: { target: () => ({ provider: "p", model: "m", complete: model }), dailyCap: () => null, monthlyBudget: null, prices: {} },
+    config: { target: () => ({ provider: "p", model: "m", complete: model }), dailyCap: () => null, monthlyBudget: null, prices: {}, plusForAll: false },
     store,
     now: () => NOW,
     log: () => {},

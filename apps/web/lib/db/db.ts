@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { Class, Plan, PlanInputs, Profile, Task } from "@timetable/core";
+import type { Class, ExamSession, ExamSettings, ExamTopic, Plan, PlanInputs, Profile, Task } from "@timetable/core";
 
 export type TableName = "profile" | "classes" | "tasks" | "planInputs" | "plans";
 
@@ -36,6 +36,24 @@ export interface QuizQuestion {
   source: string;
 }
 
+/** P1. On this device only, like quizzes. Its sessions have dates, so they are kept here and not as weekly classes. */
+export interface ExamPlan {
+  id: string;
+  /** The exam in Deadlines. While that one is deleted, the plan is hidden. */
+  examTaskId: string;
+  subject: string;
+  /** "YYYY-MM-DD" of the exam in the student's zone. */
+  date: string;
+  /** In the order to learn them. */
+  topics: ExamTopic[];
+  settings: ExamSettings;
+  sessions: ExamSession[];
+  /** Ids of topics that found no time. */
+  left: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface Meta {
   key: string;
   value: unknown;
@@ -48,6 +66,7 @@ export class TimetableDB extends Dexie {
   planInputs!: EntityTable<PlanInputs, "id">;
   plans!: EntityTable<Plan, "id">;
   quizzes!: EntityTable<Quiz, "id">;
+  examPlans!: EntityTable<ExamPlan, "id">;
   outbox!: EntityTable<OutboxOp, "seq">;
   meta!: EntityTable<Meta, "key">;
 
@@ -76,6 +95,8 @@ export class TimetableDB extends Dexie {
       );
     // v3 (F5): quizzes made from the student's notes.
     this.version(3).stores({ quizzes: "id, createdAt" });
+    // v4 (P1): exam plans.
+    this.version(4).stores({ examPlans: "id, examTaskId" });
   }
 }
 

@@ -12,6 +12,7 @@ import { notificationState, requestNotifications, type NotifyState } from "@/lib
 import { dayNames } from "@/lib/time";
 import { useToast } from "@/components/Toaster";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { Logo } from "@/components/Logo";
 import { btn, cx, DayChips, ErrorText, Field, inputCls, Segmented, Stepper } from "@/components/ui";
 import { IconX } from "@/components/icons";
 
@@ -157,6 +158,8 @@ function Setup({ profile }: { profile: Profile }) {
           {t("skip")}
         </button>
       </div>
+
+      {step === "about" && <Logo className="h-10 w-auto self-start" />}
 
       <div className="flex flex-col gap-2">
         <p className="m-0 text-[13px] font-semibold text-accent">{stepLabel}</p>

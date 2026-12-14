@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cachedElsewhere, fulfilGateway, generate, readStore, signIn, skipSetup, WED_0900 } from "./helpers";
+import { cachedElsewhere, fulfilGateway, generate, readStore, signIn, skipSetup, WED_0900, limitOf } from "./helpers";
 
 const question = (n: number, kind: string) => ({ kind, q: `Question number ${n}?`, choices: [`wrong ${n}a`, `right ${n}`, `wrong ${n}b`, `wrong ${n}c`], answer: 1, why: `Reason ${n}.`, source: `line ${n} of the notes` });
 const QUIZ = { problem: "none", topic: "Photosynthesis", cut: false, questions: [question(1, "recall"), question(2, "understand"), question(3, "understand"), question(4, "apply"), question(5, "mistake")] };
@@ -33,7 +33,7 @@ test("27. (AI) quiz: notes become questions, answers are explained, the score is
   await toQuiz(page);
   await page.getByRole("button", { name: "New quiz" }).click();
   const sheet = page.getByRole("dialog", { name: "New quiz" });
-  await expect(sheet.getByText(/1 of 1 left this week, more on 14 Dec/)).toBeVisible();
+  await expect(sheet.getByText(`${limitOf("quiz")} of ${limitOf("quiz")} left this week, more on 14 Dec`)).toBeVisible();
   await sheet.getByLabel("Subject (optional)").selectOption("Biology");
   await sheet.getByLabel("Or type or paste your notes").fill("Too short");
   await sheet.getByRole("button", { name: "Make a quiz from this text" }).click();

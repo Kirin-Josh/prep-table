@@ -1,9 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { isLesson, localNow, type Task } from "@timetable/core";
-import { useClasses, useProfile, useTasks } from "@/lib/db/hooks";
+import { useClasses, useExamPlans, useProfile, useTasks } from "@/lib/db/hooks";
 import { addTask, removeTask, restoreTask, setTaskDone } from "@/lib/db/repo";
+import { PLAN } from "@/lib/plan";
 import { addDays, dayDate, timeOf, zonedToEpoch } from "@/lib/time";
 import { useNow } from "@/lib/useNow";
 import { QuickAddBar } from "@/components/QuickAddBar";
@@ -18,6 +20,7 @@ export default function DeadlinesPage() {
   const tasks = useTasks();
   const profile = useProfile();
   const classes = useClasses();
+  const examPlans = useExamPlans();
   const now = useNow();
   const [adding, setAdding] = useState(false);
 
@@ -60,7 +63,7 @@ export default function DeadlinesPage() {
 
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {sorted.map((task) => (
-          <TaskRow key={task.id} task={task} now={now} timeZone={profile.timeZone} />
+          <TaskRow key={task.id} task={task} now={now} timeZone={profile.timeZone} examPlanId={examPlans?.find((p) => p.examTaskId === task.id)?.id} />
         ))}
       </ul>
 
@@ -74,7 +77,8 @@ export default function DeadlinesPage() {
   );
 }
 
-function TaskRow({ task, now, timeZone }: { task: Task; now: number; timeZone: string }) {
+function TaskRow({ task, now, timeZone, examPlanId }: { task: Task; now: number; timeZone: string; examPlanId: string | undefined }) {
+  const te = useTranslations("exam");
   const t = useTranslations("deadlines");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -126,6 +130,15 @@ function TaskRow({ task, now, timeZone }: { task: Task; now: number; timeZone: s
           {task.subject && <span>{task.subject} ·</span>}
           <span>{when}</span>
         </p>
+        {task.kind === "exam" && !task.done && dueDate > today && (examPlanId || PLAN === "plus") && (
+          <Link
+            href={examPlanId ? `/exam?id=${examPlanId}` : `/exam/new?task=${task.id}`}
+            aria-label={`${te(examPlanId ? "deadlineOpen" : "deadlineNew")}: ${task.title}`}
+            className="-mb-2 inline-flex h-11 items-center self-start text-[13px] font-semibold text-accent no-underline"
+          >
+            {te(examPlanId ? "deadlineOpen" : "deadlineNew")}
+          </Link>
+        )}
       </div>
       <p className={cx("m-0 shrink-0 text-right text-[13px] font-semibold", warn ? "text-warn-ink" : task.done ? "text-muted" : "text-ink")}>{due}</p>
       <TwoTapButton

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fulfilGateway, liveClasses, readStore, signIn, skipSetup, toMin, WED_0900 } from "./helpers";
+import { fulfilGateway, liveClasses, readStore, signIn, skipSetup, toMin, WED_0900, limitOf } from "./helpers";
 import { timetableDocx } from "../test/docxFile";
 
 /** 1×1 PNG: the browser shrinks and re-encodes it; the mocked function ignores the pixels. */
@@ -48,7 +48,7 @@ test("12. (M6) onboarding: upload a class timetable, check it, add a commitment,
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: /Upload my class timetable/ }).click();
 
-  await expect(page.getByText("3 of 3 uploads left this month · resets 1 Jan")).toBeVisible();
+  await expect(page.getByText(`${limitOf("snap")} of ${limitOf("snap")} uploads left this month · resets 1 Jan`)).toBeVisible();
   await expect(page.getByText(/Google’s Gemini reads your file/)).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles({ name: "timetable.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByRole("heading", { name: "Check your timetable" })).toBeVisible();
@@ -170,7 +170,7 @@ test("16. (AI) when the reader is busy, the student can type it in right away", 
 });
 
 test("17. (AI) at the monthly limit the upload stops and shows the reset date", async ({ page }) => {
-  await mockAppwrite(page, undefined, 3);
+  await mockAppwrite(page, undefined, limitOf("snap"));
   await openUpload(page);
   await expect(page.getByText(/You’ve used this month’s uploads\. You get more on 1 Jan/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Take a photo or choose a file" })).toBeDisabled();

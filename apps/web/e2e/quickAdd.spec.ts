@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fulfilGateway, liveClasses, readStore, signIn, skipSetup, WED_0900 } from "./helpers";
+import { fulfilGateway, liveClasses, readStore, signIn, skipSetup, WED_0900, limitOf } from "./helpers";
 
 const QUOTA = { limit: 30, remaining: 29, resetsOn: "2027-01-01" };
 const slot = (day: number) => ({ name: "Maths", day, start: "08:00", end: "10:00", room: "A12", confidence: "high" });
@@ -25,7 +25,7 @@ test("18. (AI) quick add: one sentence becomes two classes, saved only after con
   await skipSetup(page);
   await signIn(page);
   await page.getByRole("button", { name: "Quick add" }).click();
-  await expect(page.getByText(/30 of 30 left this month/)).toBeVisible();
+  await expect(page.getByText(`${limitOf("quickAdd")} of ${limitOf("quickAdd")} left this month`)).toBeVisible();
   await page.getByLabel(/Type it the way you’d say it/).fill("Maths lundi et mercredi 8h–10h salle A12");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 

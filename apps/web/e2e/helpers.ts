@@ -1,4 +1,9 @@
+import { AI_LIMITS, type AiFeature } from "@timetable/core";
 import { expect, type Page, type Route } from "@playwright/test";
+
+/** Whether the app was built with the Plus features open. */
+export const PLUS = process.env.NEXT_PUBLIC_PLUS_FOR_ALL === "1";
+export const limitOf = (feature: AiFeature) => AI_LIMITS[feature][PLUS ? "plus" : "free"];
 
 /** Wed 9 Dec 2026, 09:00 in Africa/Douala (UTC+1). Day index 2. */
 export const WED_0900 = new Date("2026-12-09T08:00:00Z");

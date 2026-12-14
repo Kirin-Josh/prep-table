@@ -10,17 +10,21 @@ import {
   isStudy,
   localNow,
   nextClass,
+  replacedBy,
   sessionAdvice,
+  sortClasses,
+  STUDY_PREFIX,
   studyBlock,
   weekAsText,
   type Class,
   type Day,
   type PlanInputs,
 } from "@timetable/core";
-import { useClasses, usePlanInputs, useProfile, useTasks } from "@/lib/db/hooks";
+import { useClasses, useExamPlans, usePlanInputs, useProfile, useTasks } from "@/lib/db/hooks";
 import { addClass, removeClass, restoreClass } from "@/lib/db/repo";
 import { cap, dayNames, shortDate, weekDates } from "@/lib/time";
 import { useClassName } from "@/lib/useClassName";
+import { useExamText } from "@/lib/useExamText";
 import { useDuration, useNow } from "@/lib/useNow";
 import { QuickAddBar } from "@/components/QuickAddBar";
 import { useToast } from "@/components/Toaster";
@@ -48,6 +52,8 @@ function Week() {
   const classes = useClasses();
   const tasks = useTasks();
   const planInputs = usePlanInputs();
+  const examPlans = useExamPlans();
+  const examText = useExamText();
   const now = useNow();
 
   const tz = profile?.timeZone ?? "UTC";
@@ -62,7 +68,16 @@ function Week() {
 
   if (!profile || !classes || !tasks) return <div className="min-h-dvh" aria-busy="true" />;
 
-  const list = classes.filter((c) => c.day === sel);
+  // Exam plans have dated sessions: this week's show among the classes, in place of the weekly ones for that subject.
+  const exams = (examPlans ?? []).flatMap((p) =>
+    p.sessions
+      .filter((s) => s.date === dates[sel])
+      .map((s) => {
+        const c: Class = { id: s.id, userId: "", kind: "class", name: STUDY_PREFIX + p.subject, day: sel, start: s.start, end: s.end, room: "", color: "", planId: p.id, updatedAt: 0, deletedAt: null };
+        return { s, p, c };
+      }),
+  );
+  const list = sortClasses([...classes.filter((c) => c.day === sel && !exams.some((e) => replacedBy(c, e.p.subject, e.s))), ...exams.map((e) => e.c)]);
   const realCount = list.filter(isLesson).length;
   const studyCount = list.filter(isStudy).length;
   const gaps = list.length ? freeTime(list) : [];
@@ -156,9 +171,28 @@ function Week() {
         )}
 
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {list.map((c) => (
-            <ClassCard key={c.id} c={c} onDelete={() => remove(c)} advice={c.planId && planInputs ? { classes, inputs: planInputs, now, timeZone: tz } : null} />
-          ))}
+          {list.map((c) => {
+            const e = exams.find((x) => x.s.id === c.id);
+            if (!e) return <ClassCard key={c.id} c={c} onDelete={() => remove(c)} advice={c.planId && planInputs ? { classes, inputs: planInputs, now, timeZone: tz } : null} />;
+            const { label, title } = examText(e.s, e.p.topics);
+            return (
+              <li key={c.id}>
+                <Link href={`/exam?id=${e.p.id}`} className="flex min-h-16 items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line-strong px-3.5 py-2.5 text-ink no-underline">
+                  <div className="w-[52px] shrink-0 text-[13px] leading-[18px]">
+                    <p className="m-0 font-semibold">{c.start}</p>
+                    <p className="m-0 text-muted">{c.end}</p>
+                  </div>
+                  <span className="h-9 w-2.5 shrink-0 rounded-[5px] bg-highlight" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <p className={cx("m-0 truncate text-[15px] font-semibold", e.s.done && "text-muted line-through")}>{title}</p>
+                    <p className="m-0 mt-0.5 truncate text-[13px] text-muted">
+                      {e.p.subject} · {label}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
 
         {gaps.length > 0 && (

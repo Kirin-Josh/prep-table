@@ -1,4 +1,4 @@
-# Timetable
+# Preptable
 
 Mobile-first PWA for students: weekly timetable, reminders, deadlines and a study plan. See [SPEC.md](SPEC.md).
 
@@ -12,11 +12,12 @@ Once a study plan is built, the plan screen also shows the whole week as a pictu
 | M2 Accounts + sync | Code done and unit-tested against an in-memory server: Google and email-link sign-in, sync engine (pull, then push the outbox; last write wins), "Merge / Use account data" on first sign-in, sign-out with or without removing local data, `appwrite.json`. The §16 checks pass against the real project (`pnpm e2e:live`): phone → laptop and back in one sync each, offline edits upload by themselves when back online, and a second account sees none of the first's records. Still to try by hand: the real Google and email-link sign-in, and the "Merge / Use account data" choice that follows. |
 | M3 Background reminders | Not started. Needs VAPID keys and the `send-reminders` function. The shared rules are in `packages/core/src/reminders.ts`. |
 | M6 Free AI | In progress (SPEC §11). **Done:** `functions/ai-gateway` (Gemini, Groq and Claude adapters, routing and fallback, daily caps, monthly quotas, cache, answer checks, budget, cost logs), **F1 Snap your timetable** (photo, PDF or Word `.docx`; setup, Add, Settings) **F2 Quick add** (Week, Deadlines) **F3 Why this plan?** (Study plan) and **F5 Quiz taster** (Quiz tab; quizzes stay on the device), tested with the models mocked. Deployed to Appwrite; one real Word timetable has been uploaded live (read by Groq). A file covering several classes asks which one is yours. **Not yet:** Quick add tried live; the quiz deployed; the "done" tick and F4 recap; "Report a mistake"; beta consent and under-18 notice at sign-up. |
+| M7 Plus | Started. **Done:** P1 **Exam countdown planner** (`/exam`, rules in `packages/core/src/exam.ts`, topics read by the gateway's `examTopics`), kept on the device only. Hidden until `NEXT_PUBLIC_PLUS_FOR_ALL=1` (app) and `PLUS_FOR_ALL=1` (function) open Plus for testing; both must be empty once it is on sale. **Not yet:** payments, entitlements, trial, reminders for exam sessions, P2–P4. |
 | M5 French | Done: switch in Settings and on the first setup step; a French browser starts in French. Texts in `apps/web/messages/{en,fr}.json` (a test keeps them in step). Pages are built in English and `components/LanguageProvider.tsx` swaps in French, offline too. |
 
 ## Known gaps
 
-- **JS budget:** `/week` loads 205.6 KB gzipped (201.7 before M6: commitment styling, session methods, the quick-add button and its texts) against the 170 KB budget (§13). React + Next.js alone are about 130 KB and Dexie 30 KB. Already trimmed with `zod/mini` and precompiled next-intl messages; Lucide icons add about 3 KB, the sync engine 2 KB. The Appwrite SDK is loaded only when signed in or signing in.
+- **JS budget:** `/week` loads 209.2 KB gzipped (201.7 before M6: commitment styling, session methods, the quick-add button, exam sessions and their texts) against the 170 KB budget (§13). React + Next.js alone are about 130 KB and Dexie 30 KB. Already trimmed with `zod/mini` and precompiled next-intl messages; Lucide icons add about 3 KB, the sync engine 2 KB. The Appwrite SDK is loaded only when signed in or signing in.
 - **Under-18s and AI providers (checked 2026-12-12):** Gemini's API terms forbid apps "directed towards or … likely to be accessed by" under-18s, on free and paid keys alike, and Groq's agreement also requires users to be adults. The app has a secondary-school level, so use these two for adult testers only and settle the provider before launch. Anthropic allows apps that serve minors with extra safeguards (age checks, moderation, telling users it is AI).
 - Old Word files (`.doc`) and password-locked ones can't be read; the app says to save them as .docx or PDF.
 - Push reminders with the app closed need VAPID keys and the `send-reminders` function (M3).
@@ -34,9 +35,10 @@ cd apps/web
 pnpm build               # production build (webpack, needed by Serwist)
 npx playwright install chromium
 pnpm e2e                 # §16 checklist at 360 px against the production server
+                         # The exam planner tests need a build with NEXT_PUBLIC_PLUS_FOR_ALL=1; the others run on either plan.
                          # (set PW_CHANNEL=chrome to use installed Chrome instead of Playwright's Chromium)
 node scripts/js-budget.mjs http://localhost:3000/week   # gzipped first-load JS vs the 170 KB budget
-node scripts/make-icons.mjs                             # regenerate PWA icons
+node scripts/make-icons.mjs                             # remake every app icon from public/icons/preptable-horizontal.svg
 ```
 
 ## Connect Appwrite (M2)
@@ -68,6 +70,7 @@ cp .env.example .env            # git-ignored; add GEMINI_API_KEY
 pnpm try C:/path/to/photo.jpg   # add "commitments" and/or "fr" after the path if needed
 pnpm try C:/path/to/text.txt    # the text of a Word file
 pnpm try quiz C:/path/to/notes.jpg   # or .pdf, or .txt
+pnpm try topics C:/path/to/syllabus.pdf Physics   # exam planner; or .jpg, .txt
 pnpm try plan fr               # explains a made-up study plan
 pnpm try "Maths lundi et mercredi 8h-10h salle A12"   # quick add; needs GROQ_API_KEY too
 ```
@@ -85,7 +88,7 @@ In the console, **Functions → ai-gateway → Settings → Environment variable
 - **Limits:** 3 photos and 30 quick adds a month on the free plan (`packages/core/src/ai.ts`), counted only when something was read; 40 attempts a day per user, failed ones included. Months are counted in UTC.
 - **Daily caps:** set `AI_DAILY_CAP_GEMINI` / `AI_DAILY_CAP_GROQ` to the free tier's requests per day. Text moves to the other provider at 80 %, and free AI pauses at 95 %. Left empty, nothing is watched.
 - **Budget:** `AI_MONTHLY_BUDGET` only works for models that have a price in `AI_PRICES`. The log marks calls without one as `unpriced`.
-- **Privacy:** photos are never stored. Detected classes (not commitments) are cached, so classmates sending the same picture don't cost a call. Each answer waits in an `ai_cache` row only that student can read until the app has fetched it (an hour or so at most, cleared by the next request). Quick-add text is never kept, and phone numbers, emails and WhatsApp sender names are removed before it reaches a model. On Gemini's free tier Google may learn from inputs, so the upload screen says so; set `NEXT_PUBLIC_AI_BETA_NOTICE=0` once on paid keys.
+- **Privacy:** photos are never stored. Detected classes (not commitments) and the topics of a syllabus are cached, so classmates sending the same picture don't cost a call. Each answer waits in an `ai_cache` row only that student can read until the app has fetched it (an hour or so at most, cleared by the next request). Quick-add text is never kept, and phone numbers, emails and WhatsApp sender names are removed before it reaches a model. On Gemini's free tier Google may learn from inputs, so the upload screen says so; set `NEXT_PUBLIC_AI_BETA_NOTICE=0` once on paid keys.
 
 Live checks (§16, M2) against that project, after `pnpm build`:
 

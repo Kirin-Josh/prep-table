@@ -31,6 +31,7 @@ function setup(gem: Complete, opts: { groq?: Complete; caps?: Record<string, num
       dailyCap: (p) => opts.caps?.[p] ?? null,
       monthlyBudget: opts.budget ?? null,
       prices: opts.prices ?? {},
+      plusForAll: false,
     },
     store,
     now: () => NOW,

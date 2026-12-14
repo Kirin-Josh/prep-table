@@ -3,8 +3,9 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LanguageProvider } from "@/components/LanguageProvider";
-import { Providers, themeBootScript } from "@/components/Providers";
+import { Providers } from "@/components/Providers";
 import { languageBootScript } from "@/lib/language";
+import { themeBootScript } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/manifest.webmanifest",
     applicationName: t("name"),
     appleWebApp: { capable: true, title: t("name"), statusBarStyle: "default" },
-    icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
+    icons: { icon: "/icons/preptable-icon.svg", apple: "/icons/preptable-apple-180.png" },
     formatDetection: { telephone: false },
   };
 }

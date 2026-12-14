@@ -28,6 +28,8 @@ export interface Config {
   monthlyBudget: number | null;
   /** USD per million tokens by model; a model without a price costs 0 in the log. */
   prices: Record<string, { in: number; out: number }>;
+  /** Testing Plus before it can be bought (M7): everyone gets its features and limits. */
+  plusForAll: boolean;
 }
 
 const positive = (v: string | undefined): number | null => {
@@ -69,5 +71,6 @@ export function readConfig(env: Env): Config {
     dailyCap: (provider) => positive(env[`AI_DAILY_CAP_${provider.toUpperCase()}`]),
     monthlyBudget: positive(env.AI_MONTHLY_BUDGET),
     prices,
+    plusForAll: env.PLUS_FOR_ALL?.trim() === "1",
   };
 }

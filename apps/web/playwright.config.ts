@@ -1,4 +1,8 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// The tests expect the limits of the plan the app was built with (see PLUS in e2e/helpers.ts).
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 

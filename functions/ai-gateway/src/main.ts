@@ -38,15 +38,16 @@ export default async ({ req, res, log, error }: Ctx) => {
 
   let answer: { status: number; body: object };
   try {
+    const config = readConfig(process.env);
     answer = await handle(userId, body, {
-      config: readConfig(process.env),
+      config,
       store: appwriteStore(db, databaseId, log),
       now: () => Date.now(),
       log,
       deadline: Date.now() + TIME_MS,
       wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
-      // Entitlements arrive with Plus (M7); until then everyone is on the free plan.
-      plan: async () => "free",
+      // Entitlements arrive with M7; until then everyone is on the same plan.
+      plan: async () => (config.plusForAll ? "plus" : "free"),
     });
   } catch (e) {
     crashed(e);

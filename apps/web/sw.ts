@@ -12,7 +12,7 @@ declare global {
 declare const self: ServiceWorkerGlobalScope;
 
 /** Keep in step with ROUTES in next.config.ts (they are precached). */
-const APP_ROUTES = ["/week", "/plan", "/plan/edit", "/deadlines", "/add", "/setup", "/settings", "/profile", "/notes"];
+const APP_ROUTES = ["/week", "/plan", "/plan/edit", "/exam", "/exam/new", "/deadlines", "/add", "/setup", "/settings", "/profile", "/notes"];
 
 /**
  * The defaults also keep answers from other servers for an hour: here that is the student's account, their
@@ -60,7 +60,7 @@ interface PushPayload {
 }
 
 self.addEventListener("push", (event) => {
-  let data: PushPayload = { title: "Timetable" };
+  let data: PushPayload = { title: "Preptable" };
   try {
     data = { ...data, ...(event.data?.json() as PushPayload) };
   } catch {
@@ -71,8 +71,8 @@ self.addEventListener("push", (event) => {
       body: data.body,
       tag: data.tag,
       data: { url: data.url ?? "/week" },
-      icon: "/icons/icon-192.png",
-      badge: "/icons/badge-96.png",
+      icon: "/icons/preptable-192.png",
+      badge: "/icons/preptable-badge-96.png",
     }),
   );
 });

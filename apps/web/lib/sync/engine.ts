@@ -177,7 +177,7 @@ export async function hasLocalData(): Promise<boolean> {
  * Records left by a *different* account get fresh ids, so they never collide with that account's rows.
  */
 export async function adoptLocalData(userId: string): Promise<void> {
-  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.outbox, db.meta], async () => {
+  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.examPlans, db.outbox, db.meta], async () => {
     const now = Date.now();
     const remap = new Map<string, string>();
     const idFor = (owner: unknown, id: string) => {
@@ -205,6 +205,9 @@ export async function adoptLocalData(userId: string): Promise<void> {
       const queue = moved.filter((m) => all.find((r) => r.id === m.old)!.userId !== userId).map((m) => m.rec.id as string);
       if (queue.length) await db.outbox.bulkAdd(queue.map((recordId) => ({ table: name, recordId, at: now })));
     }
+    await db.examPlans.toCollection().modify((p) => {
+      p.examTaskId = remap.get(p.examTaskId) ?? p.examTaskId;
+    });
     if (await db.profile.get(LOCAL_PROFILE_ID)) await db.outbox.add({ table: "profile", recordId: LOCAL_PROFILE_ID, at: now });
     // Old queue entries pointing at renamed ids are dead; drop them.
     await db.outbox.where("recordId").anyOf([...remap.keys()]).delete();
@@ -214,8 +217,8 @@ export async function adoptLocalData(userId: string): Promise<void> {
 
 /** "Use account data": forget this device's records, keep its settings until the account's arrive. */
 export async function replaceWithAccountData(): Promise<void> {
-  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.outbox, db.meta], async () => {
-    await Promise.all([db.classes.clear(), db.tasks.clear(), db.plans.clear(), db.planInputs.clear(), db.quizzes.clear(), db.outbox.clear()]);
+  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.examPlans, db.outbox, db.meta], async () => {
+    await Promise.all([db.classes.clear(), db.tasks.clear(), db.plans.clear(), db.planInputs.clear(), db.quizzes.clear(), db.examPlans.clear(), db.outbox.clear()]);
     // The account's profile wins whenever it exists.
     await db.profile.where("id").equals(LOCAL_PROFILE_ID).modify({ updatedAt: 0 });
     await resetPullCursors();
@@ -228,9 +231,9 @@ async function resetPullCursors() {
 
 /** Sign-out on this device. Data stays unless asked; then everything local goes. */
 export async function signOutLocal(removeData: boolean): Promise<void> {
-  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.outbox, db.meta], async () => {
+  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.examPlans, db.outbox, db.meta], async () => {
     if (removeData) {
-      await Promise.all([db.classes.clear(), db.tasks.clear(), db.plans.clear(), db.planInputs.clear(), db.quizzes.clear(), db.outbox.clear(), db.profile.clear(), db.meta.clear()]);
+      await Promise.all([db.classes.clear(), db.tasks.clear(), db.plans.clear(), db.planInputs.clear(), db.quizzes.clear(), db.examPlans.clear(), db.outbox.clear(), db.profile.clear(), db.meta.clear()]);
       return;
     }
     await db.meta.bulkDelete(["account", "sync", ...SYNC_TABLES.map(cursorKey)]);

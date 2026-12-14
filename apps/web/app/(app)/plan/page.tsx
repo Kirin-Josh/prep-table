@@ -8,6 +8,7 @@ import { cap, dayNames } from "@/lib/time";
 import { usePlanSummary } from "@/lib/usePlanSummary";
 import { useNow } from "@/lib/useNow";
 import { btn, cx, Note } from "@/components/ui";
+import { ExamPlans } from "@/components/ExamPlans";
 import { PlanSessions } from "@/components/PlanSessions";
 import { WhyPlanButton } from "@/components/WhyPlanButton";
 import { TimetableImage } from "@/components/TimetableImage";
@@ -48,6 +49,7 @@ export default function PlanPage() {
             {hasReal ? t("start") : t("goWeek")}
           </Link>
         </div>
+        <ExamPlans now={now} timeZone={profile.timeZone} />
       </main>
     );
   }
@@ -124,6 +126,8 @@ export default function PlanPage() {
       {plan.unplaced.length > 0 && (
         <Note>{t("unplaced", { count: unplacedCount(plan, inputs), subjects: list.format(plan.unplaced) })}</Note>
       )}
+
+      <ExamPlans now={now} timeZone={profile.timeZone} />
 
       <TimetableImage classes={classes} studyHours={num.format(minutes / 60)} />
 

@@ -18,6 +18,7 @@ function deps(groq: Complete, gem: Complete = groq): Deps {
       dailyCap: () => null,
       monthlyBudget: null,
       prices: {},
+      plusForAll: false,
     },
     store: memoryStore(),
     now: () => NOW,

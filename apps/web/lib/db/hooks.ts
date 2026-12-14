@@ -1,7 +1,7 @@
 "use client";
 import { useLiveQuery } from "dexie-react-hooks";
 import { sortClasses, type Class, type Plan, type PlanInputs, type Profile, type Task } from "@timetable/core";
-import { db } from "./db";
+import { db, type ExamPlan } from "./db";
 import { defaultProfile, LOCAL_PROFILE_ID } from "./repo";
 
 /** `undefined` while loading. */
@@ -27,6 +27,15 @@ export function usePlan(): Plan | null | undefined {
 
 export function usePlanInputs(): PlanInputs | null | undefined {
   return useLiveQuery(async () => (await db.planInputs.orderBy("updatedAt").last()) ?? null, []);
+}
+
+/** Exam plans, nearest exam first, with the exam each is for. Plans of deleted exams are left out. */
+export function useExamPlans(): (ExamPlan & { exam: Task })[] | undefined {
+  return useLiveQuery(async () => {
+    const plans = await db.examPlans.toArray();
+    const exams = await db.tasks.bulkGet(plans.map((p) => p.examTaskId));
+    return plans.flatMap((p, i) => (exams[i] && exams[i].deletedAt === null ? [{ ...p, exam: exams[i] }] : [])).sort((a, b) => a.date.localeCompare(b.date));
+  }, []);
 }
 
 /** Sync status for Profile: who is signed in, pending changes, last sync. `undefined` while loading. */

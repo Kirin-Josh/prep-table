@@ -3,6 +3,7 @@
  *   pnpm try path/to/photo.jpg [classes|commitments] [en|fr]
  *   pnpm try path/to/word-file.txt   (the text the app takes out of a Word file)
  *   pnpm try quiz path/to/notes.txt      (or a photo or PDF of notes)
+ *   pnpm try topics path/to/syllabus.pdf [subject]   (or a photo or .txt)
  *   pnpm try plan [en|fr]                (explains a made-up study plan)
  *   pnpm try "Maths lundi et mercredi 8h-10h salle A12"
  * Uses the keys in functions/ai-gateway/.env and the same code as the deployed function. Nothing is stored here.
@@ -11,6 +12,7 @@ import type { PlanFacts } from "@timetable/core";
 import { existsSync, readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { readConfig } from "./config";
+import type { ExamTopicsResult } from "./features/examTopics";
 import type { QuickAddResult } from "./features/quickAdd";
 import type { QuizResult } from "./features/quiz";
 import type { SnapEntry, SnapResult } from "./features/snap";
@@ -40,8 +42,8 @@ const PLAN: PlanFacts = {
 };
 
 async function main() {
-  const wantsQuiz = process.argv[2] === "quiz";
-  const [what, target = "classes", locale = "en"] = process.argv.slice(wantsQuiz ? 3 : 2);
+  const asked = process.argv[2] === "quiz" ? "quiz" : process.argv[2] === "topics" ? "examTopics" : null;
+  const [what, target = "classes", locale = "en"] = process.argv.slice(asked ? 3 : 2);
   const mediaType = what && TYPES[extname(what).toLowerCase()];
   if (!what || (mediaType && !existsSync(what))) {
     console.error(what ? `No such file: ${what}` : 'Usage: pnpm try <photo.jpg|png|webp|pdf> [classes|commitments] [en|fr]\n       pnpm try "Physics Tue and Thu 8-10 Amphi 500"');
@@ -49,8 +51,8 @@ async function main() {
     return;
   }
 
-  const body = wantsQuiz && mediaType
-    ? { feature: "quiz", input: mediaType === "text/plain" ? { text: readFileSync(what, "utf8") } : { mediaType, data: readFileSync(what).toString("base64") } }
+  const body = asked && mediaType
+    ? { feature: asked, input: { subject: asked === "examTopics" ? (process.argv[4] ?? "") : "", ...(mediaType === "text/plain" ? { text: readFileSync(what, "utf8") } : { mediaType, data: readFileSync(what).toString("base64") }) } }
     : what === "plan"
     ? { feature: "whyPlan", input: { facts: PLAN, locale: process.argv[3] } }
     : mediaType
@@ -63,7 +65,7 @@ async function main() {
     log: (m) => console.error(m),
     deadline: Date.now() + 110_000,
     wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
-    plan: async () => "free",
+    plan: async () => "plus",
   });
 
   if (!("result" in a.body)) {
@@ -71,7 +73,9 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const r = a.body.result as Partial<SnapResult & QuickAddResult & WhyPlanResult & QuizResult>;
+  const r = a.body.result as Partial<SnapResult & QuickAddResult & WhyPlanResult & QuizResult & ExamTopicsResult>;
+  if (r.topics) console.log(`problem: ${r.problem}`);
+  r.topics?.forEach((t, i) => console.log(`${i + 1}. (${t.size}) ${t.name}${t.covers ? `: ${t.covers}` : ""}`));
   if (r.questions) console.log(`${r.topic} (problem: ${r.problem})`);
   r.questions?.forEach((q, i) => console.log(`\n${i + 1}. [${q.kind}] ${q.q}\n${q.choices.map((c, j) => `   ${j === q.answer ? "*" : " "} ${c}`).join("\n")}\n   why: ${q.why}\n   from: "${q.source}"`));
   if (r.explanation) console.log(`${r.explanation}\n\nTip: ${r.tip}`);
