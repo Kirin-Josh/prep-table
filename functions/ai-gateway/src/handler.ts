@@ -7,6 +7,7 @@ import { AI_LIMITS, aiMonth, aiResetsOn, type AiFeature, type AiPlan } from "@ti
 import { ask, PausedError, REROUTE_AT, type AskDeps } from "./ask";
 import { quickAdd } from "./features/quickAdd";
 import { snap } from "./features/snap";
+import { whyPlan } from "./features/whyPlan";
 import { InputError, type Feature } from "./features/types";
 import { ProviderError } from "./providers/types";
 import { BUDGET } from "./store";
@@ -14,9 +15,10 @@ import { BUDGET } from "./store";
 /** Attempts a day per user across all features, failed ones included: stops someone looping on bad photos. */
 export const DAILY_ATTEMPTS = 40;
 
-const FEATURES: Record<AiFeature, Feature<any, any>> = { snap, quickAdd };
+const FEATURES: Record<AiFeature, Feature<any, any>> = { snap, quickAdd, whyPlan };
 
 export interface Quota {
+  /** Infinity (null once it is JSON) when the feature has no monthly limit. */
   limit: number;
   remaining: number;
   resetsOn: string;

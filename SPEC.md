@@ -303,7 +303,7 @@ AI and Plus screens (designs to add to the canvas):
 | --- | --- | --- |
 | `/setup`, `/add` | "Snap your timetable" button | Camera or gallery → preview of detected classes → edit → save. |
 | `/week`, `/deadlines` | Quick-add bar | One text field: "Maths Mon and Wed 8–10 Room A12" or a pasted WhatsApp message → proposed classes or deadline → confirm. |
-| `/plan` | "Why this plan?" | Plain-language explanation and one tip under the summary card. |
+| `/plan` | "Why this plan?" | Button under the summary card; opens a sheet with a plain-language explanation and one tip. The app works out the facts (`planFacts`), the AI only words them. |
 | `/week` (Sunday) | Weekly recap card | One paragraph: done vs planned, what improved, next week's focus. |
 | `/notes` | Notes | Add from photo, PDF or typed text; list by subject with readiness per topic. |
 | `/notes/[id]` | Quiz and flashcards | Take the quiz, see answers with explanations, review due cards. |
@@ -629,7 +629,7 @@ Until a paid API key is in place, the gateway runs on two free tiers, each doing
 | F5 / P3 notes from a photo or PDF | **Gemini** | Fast multimodal | Images and PDFs in one call |
 | P1 syllabus → topics | **Gemini** | Fast multimodal (long context) | Long syllabus PDFs and photos |
 | F2 Quick add | **Groq** | Small open model (8B–30B class) | Short text, near-instant replies |
-| F3 Why this plan? | **Groq** | Small open model | Short text, cached per plan |
+| F3 Why this plan? | **Groq** | Larger open model | Short text, kept on the device per plan. The small model mixed up the facts and wrote poor French |
 | F4 Weekly recap | **Groq** | Small open model | Short text, batch on Sundays |
 | F5 / P3 quiz and flashcards from typed text | **Groq** | Larger open model (70B class) | Better questions; text only |
 | P2 Re-planning note, P4 Coach | **Groq** | Larger open model | Text only |
@@ -734,7 +734,7 @@ Function variables (`ai-gateway`, `weekly-recap`):
 
 ```
 # Phase 1 (Gemini + Groq, §11.6.1)
-AI_PROVIDER_FAST=groq        # F2, F3, F4
+AI_PROVIDER_FAST=groq        # F2, F4
 AI_PROVIDER_VISION=gemini    # F1, photo/PDF notes, P1
 AI_PROVIDER_REASONING=groq   # quizzes from text, P2, P4
 AI_PROVIDER_FALLBACK=gemini  # used when the primary text provider is rate-limited

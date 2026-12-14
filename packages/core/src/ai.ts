@@ -1,11 +1,13 @@
 /** AI allowances (§11.7), shared by the gateway (enforces them) and the app (shows them). */
 
-export type AiFeature = "snap" | "quickAdd";
+export type AiFeature = "snap" | "quickAdd" | "whyPlan";
 export type AiPlan = "free" | "plus";
 
 export const AI_LIMITS: Record<AiFeature, Record<AiPlan, number>> = {
   snap: { free: 3, plus: 60 },
   quickAdd: { free: 30, plus: 300 },
+  // No monthly limit: the app keeps each plan's answer, and the daily cap on attempts still applies.
+  whyPlan: { free: Infinity, plus: Infinity },
 };
 
 /** The calendar month (UTC) an allowance counts against: "YYYY-MM". */

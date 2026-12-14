@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { isCommitment, isLesson, STUDY_PREFIX, workload, type Plan, type PlanInputs } from "@timetable/core";
+import { isCommitment, isLesson, planFacts, STUDY_PREFIX, workload, type Plan, type PlanInputs } from "@timetable/core";
 import { useClasses, usePlan, usePlanInputs, useProfile } from "@/lib/db/hooks";
 import { dayNames } from "@/lib/time";
 import { useNow } from "@/lib/useNow";
 import { btn, cx, Note } from "@/components/ui";
 import { PlanSessions } from "@/components/PlanSessions";
+import { WhyPlanButton } from "@/components/WhyPlanButton";
 import { TimetableImage } from "@/components/TimetableImage";
 
 export default function PlanPage() {
@@ -99,6 +100,8 @@ export default function PlanPage() {
           ))}
         </ul>
       </section>
+
+      {inputs && <WhyPlanButton facts={planFacts(plan, inputs, classes, profile.timeZone)} />}
 
       {plan.unplaced.length > 0 && (
         <Note>{t("unplaced", { count: unplacedCount(plan, inputs), subjects: list.format(plan.unplaced) })}</Note>

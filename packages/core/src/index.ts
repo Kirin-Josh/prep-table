@@ -6,4 +6,5 @@ export * from "./planner";
 export * from "./week";
 export * from "./reminders";
 export * from "./advice";
+export * from "./why";
 export * from "./ai";

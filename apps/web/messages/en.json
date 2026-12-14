@@ -476,6 +476,32 @@
     "quota": "{left} of {limit} uploads left this month · resets {date}",
     "betaNotice": "While we’re in beta, Google’s Gemini reads your file and Google may use it to improve its products. Word files usually go to Groq instead. Take out names and phone numbers first."
   },
+  "whyPlan": {
+    "title": "Why this plan?",
+    "close": "Close",
+    "intro": "Get a short explanation of how your plan was made, and one tip for this week.",
+    "privacy": "An AI service reads your subjects, how you feel about them, exam dates and study times. Your name and email are not sent.",
+    "needAccount": "This needs a free account, so we can keep it fair for everyone.",
+    "ask": "Explain my plan",
+    "asking": "Writing…",
+    "again": "Try again",
+    "tip": "Tip for this week",
+    "label": "Written by AI from your plan. Check before relying on it.",
+    "errors": {
+      "badInput": "We couldn’t use this plan. Change your answers and build it again.",
+      "tooLarge": "This plan has too many subjects to explain.",
+      "oldWord": "Something went wrong. Try again.",
+      "notSignedIn": "Sign in to get an explanation.",
+      "offline": "You’re offline. Your plan still works; come back for the explanation when you’re connected.",
+      "limit": "You’ve used all your explanations for now.",
+      "dailyLimit": "That’s a lot of tries for one day. Try again tomorrow.",
+      "unreadable": "We didn’t get a clear explanation. Try again.",
+      "busy": "This is busy right now. Try again in a minute.",
+      "paused": "Explanations are resting for now because lots of students used them. Your plan still works.",
+      "timeout": "That took too long. Try again.",
+      "failed": "Something went wrong. Try again in a minute."
+    }
+  },
   "quickAdd": {
     "title": "Quick add",
     "bar": "Quick add: “Maths Mon 8–10, A12”",

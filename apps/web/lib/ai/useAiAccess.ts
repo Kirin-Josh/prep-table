@@ -2,7 +2,7 @@
 /** Can this student use an AI feature right now, and how much of it is left? For AI screens only (they load on demand). */
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
-import type { AiFeature } from "@timetable/core";
+import { AI_LIMITS, type AiFeature } from "@timetable/core";
 import { accountsEnabled } from "../appwrite/config";
 import { useSyncStatus } from "../db/hooks";
 import { shortDate } from "../time";
@@ -27,7 +27,8 @@ export function useAiAccess(feature: AiFeature) {
   }, []);
 
   useEffect(() => {
-    if (!accountsEnabled || !userId || !online) return;
+    // Nothing to count for a feature without a monthly limit.
+    if (!accountsEnabled || !userId || !online || AI_LIMITS[feature].free === Infinity) return;
     let live = true;
     fetchQuota(feature, userId).then((q) => live && q && setQuota(q));
     return () => {

@@ -11,7 +11,7 @@ Once a study plan is built, the plan screen also shows the whole week as a pictu
 | **M1** Core + local app | Done: `packages/core` (all §8 functions), Dexie data layer with outbox, all §7 screens, in-page reminders, PWA (offline precache, install, push handlers in the service worker). Edit class, overlap warning and delete-undo (M4) are in too. |
 | M2 Accounts + sync | Code done and unit-tested against an in-memory server: Google and email-link sign-in, sync engine (pull, then push the outbox; last write wins), "Merge / Use account data" on first sign-in, sign-out with or without removing local data, `appwrite.json`. The §16 checks pass against the real project (`pnpm e2e:live`): phone → laptop and back in one sync each, offline edits upload by themselves when back online, and a second account sees none of the first's records. Still to try by hand: the real Google and email-link sign-in, and the "Merge / Use account data" choice that follows. |
 | M3 Background reminders | Not started. Needs VAPID keys and the `send-reminders` function. The shared rules are in `packages/core/src/reminders.ts`. |
-| M6 Free AI | In progress (SPEC §11). **Done:** `functions/ai-gateway` (Gemini, Groq and Claude adapters, routing and fallback, daily caps, monthly quotas, cache, answer checks, budget, cost logs), **F1 Snap your timetable** (photo, PDF or Word `.docx`; setup, Add, Settings) and **F2 Quick add** (Week, Deadlines), tested with the models mocked. Deployed to Appwrite; one real Word timetable has been uploaded live (read by Groq). A file covering several classes asks which one is yours. **Not yet:** photos, PDFs and Quick add tried live; F3 why this plan, F5 quiz taster, the "done" tick and F4 recap; "Report a mistake"; beta consent and under-18 notice at sign-up. |
+| M6 Free AI | In progress (SPEC §11). **Done:** `functions/ai-gateway` (Gemini, Groq and Claude adapters, routing and fallback, daily caps, monthly quotas, cache, answer checks, budget, cost logs), **F1 Snap your timetable** (photo, PDF or Word `.docx`; setup, Add, Settings) **F2 Quick add** (Week, Deadlines) and **F3 Why this plan?** (Study plan), tested with the models mocked. Deployed to Appwrite; one real Word timetable has been uploaded live (read by Groq). A file covering several classes asks which one is yours. **Not yet:** photos, PDFs and Quick add tried live; F3 deployed; F5 quiz taster, the "done" tick and F4 recap; "Report a mistake"; beta consent and under-18 notice at sign-up. |
 | M5 French | Not started. All strings are already in `apps/web/messages/en.json`. |
 
 ## Known gaps
@@ -67,6 +67,7 @@ cd functions/ai-gateway
 cp .env.example .env            # git-ignored; add GEMINI_API_KEY
 pnpm try C:/path/to/photo.jpg   # add "commitments" and/or "fr" after the path if needed
 pnpm try C:/path/to/text.txt    # the text of a Word file
+pnpm try plan fr               # explains a made-up study plan
 pnpm try "Maths lundi et mercredi 8h-10h salle A12"   # quick add; needs GROQ_API_KEY too
 ```
 
