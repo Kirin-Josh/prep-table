@@ -563,7 +563,7 @@ Rule-based; the AI only reads the topics. `packages/core/src/exam.ts`.
 ### 10.2 Delivery
 
 1. **Web Push (primary).** After the user enables reminders and signs in: request `Notification` permission → `pushManager.subscribe` with the VAPID public key → store the subscription in `push_subscriptions`.
-2. **Reminder sender** (Appwrite schedule `* * * * *`). Built into the `billing` function (free plan: two functions); the app subscribes and unsubscribes through it (`action: "subscribe" | "unsubscribe"`), and it also sends "Your Plus ends tomorrow":
+2. **Reminder sender** (every minute: Appwrite schedule `* * * * *` on paid plans; on the free plan an outside timer such as cron-job.org calling the function with the header `x-cron-secret`). Built into the `billing` function (free plan: two functions); the app subscribes and unsubscribes through it (`action: "subscribe" | "unsubscribe"`), and it also sends "Your Plus ends tomorrow":
    - Query users with active subscriptions (paginate).
    - For each user, compute due reminders using `profile.timeZone` and the rules above (import the shared logic from `packages/core`).
    - Insert into `reminder_log` first (the unique index prevents duplicates), then send with `web-push`.

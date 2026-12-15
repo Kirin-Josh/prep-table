@@ -112,3 +112,15 @@ describe("turning reminders on", () => {
     expect((await ask("u1", { action: "subscribe", subscription: { endpoint: device.endpoint } })).status).toBe(400);
   });
 });
+
+describe("the outside timer", () => {
+  it("is let in only with the right secret, and never without one set", async () => {
+    const { cronOk } = await import("../src/handler");
+    const secret = "a-long-timer-secret-123";
+    expect(cronOk(secret, secret)).toBe(true);
+    expect(cronOk("a-long-timer-secret-124", secret)).toBe(false);
+    expect(cronOk(undefined, secret)).toBe(false);
+    expect(cronOk("", "")).toBe(false);
+    expect(cronOk("short", "short")).toBe(false);
+  });
+});

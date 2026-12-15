@@ -70,7 +70,7 @@ Notch Pay names each payment itself (`trx.…`) and finds it only by that name: 
 pnpm --filter @timetable/fn-billing build   # bundles to functions/billing/dist/main.js
 ```
 
-The same function sends reminders with the app closed. It needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (Secret) and `VAPID_SUBJECT` (`mailto:` the contact address) in Project settings → Variables, the public key in the app too (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, a variable of the `preptable` site), and the schedule `* * * * *` in **Functions → billing → Settings**. Without the keys the scheduled run does nothing.
+The same function sends reminders with the app closed. It needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (Secret) and `VAPID_SUBJECT` (`mailto:` the contact address) in Project settings → Variables, the public key in the app too (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, a variable of the `preptable` site), and something to start it every minute. Appwrite's free plan only allows a timer every 60 minutes, so a free outside timer does it: a [cron-job.org](https://cron-job.org) job that sends `POST https://preptable-billing.fra.appwrite.run/` every minute with the header `x-cron-secret: <CRON_SECRET>` (a long random password, also a Secret variable `CRON_SECRET`). On a paid plan, the schedule `* * * * *` in **Functions → billing → Settings** does the same. Without the keys a run does nothing; a wrong or missing password gets 401.
 
 Before charging real money:
 

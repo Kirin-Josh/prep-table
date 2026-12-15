@@ -7,7 +7,7 @@ import { Client, TablesDB } from "node-appwrite";
 import webpush from "web-push";
 import { appwriteReminderStore, appwriteSubscriptions } from "./appwriteReminders";
 import { appwriteStore } from "./appwriteStore";
-import { handle } from "./handler";
+import { cronOk, handle } from "./handler";
 import { notchPay } from "./notchpay";
 import { sendReminders } from "./reminders";
 
@@ -27,7 +27,10 @@ export default async ({ req, res, log, error }: Ctx) => {
   );
   const databaseId = process.env.APPWRITE_DATABASE_ID || "timetable";
 
-  if (req.headers["x-appwrite-trigger"] === "schedule") {
+  // Appwrite's own schedule (paid plans), or the outside timer with its secret.
+  const cron = req.headers["x-cron-secret"];
+  if (cron !== undefined && !cronOk(cron, process.env.CRON_SECRET?.trim() ?? "")) return res.json({ error: "unauthorized" }, 401);
+  if (req.headers["x-appwrite-trigger"] === "schedule" || cron !== undefined) {
     const vapid = vapidDetails();
     if (!vapid) return res.json({ skipped: "no VAPID keys" });
     try {

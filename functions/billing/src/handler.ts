@@ -42,6 +42,17 @@ const DESCRIPTION = { week: "Preptable Plus, 1 week", month: "Preptable Plus, 1 
 
 export const newReference = () => `pt_${randomBytes(16).toString("hex")}`;
 
+/**
+ * The outside timer (cron-job.org on the free plan, whose own schedules can't run every minute) sends
+ * the header x-cron-secret: CRON_SECRET. Compared in constant time; no secret set means no timer.
+ */
+export function cronOk(header: string | undefined, secret: string): boolean {
+  if (!header || secret.length < 16) return false;
+  const a = createHash("sha256").update(header).digest();
+  const b = createHash("sha256").update(secret).digest();
+  return timingSafeEqual(a, b);
+}
+
 export function signatureOk(bodyText: string, signature: string | undefined, secret: string): boolean {
   if (!signature || !secret) return false;
   const want = createHmac("sha256", secret).update(bodyText).digest();
