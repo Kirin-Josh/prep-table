@@ -57,7 +57,8 @@ export type ClassKind = z.infer<typeof classKindSchema>;
 export const classSchema = z
   .object({
     id: z.string().check(z.minLength(1)),
-    name: text(1, 60),
+    // 60 for what students type, plus 7 for "Study: " (STUDY_PREFIX) on study sessions of a 60-character subject.
+    name: text(1, 67),
     // Rows written before v2 (Dexie v1, Appwrite without the column) have no kind.
     kind: z._default(classKindSchema, "class"),
     day,

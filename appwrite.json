@@ -140,7 +140,7 @@
                     "type": "string",
                     "required": true,
                     "array": false,
-                    "size": 60,
+                    "size": 67,
                     "default": null
                 },
                 {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStudyPlan, partsToWindows, splitByWeight, toMinutes, windowsToParts, type Class } from "../src";
+import { buildStudyPlan, classSchema, partsToWindows, splitByWeight, toMinutes, windowsToParts, type Class } from "../src";
 import { at, cls, ids, inputs } from "./helpers";
 
 const week: Class[] = [
@@ -149,5 +149,15 @@ describe("parts of the day", () => {
     expect(windowsToParts(partsToWindows(["morning", "evening"]))).toEqual(["morning", "evening"]);
     expect(windowsToParts({ from: "16:00", to: "19:00" })).toEqual(["afternoon", "evening"]);
     expect(windowsToParts(null)).toEqual([]);
+  });
+});
+
+describe("long subject names", () => {
+  it("study sessions of a 60-character subject still pass the class rules", () => {
+    const name = "Initiation à la traduction du français vers l'anglais (TRA1)".slice(0, 60).padEnd(60, "x");
+    const lesson = classSchema.parse(cls({ name, day: 1, start: "08:00", end: "10:00" }));
+    const r = buildStudyPlan([lesson], inputs({ levels: { [name]: 1 } }), { newId: ids(), now: at(0, "07:00"), timeZone: "UTC", planId: "p" });
+    expect(r.sessions.length).toBeGreaterThan(0);
+    for (const s of r.sessions) expect(() => classSchema.parse(s)).not.toThrow();
   });
 });
