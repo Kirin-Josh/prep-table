@@ -131,6 +131,28 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
 
+  functions/billing:
+    dependencies:
+      '@timetable/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      node-appwrite:
+        specifier: ^33.0.0
+        version: 33.0.0
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
+
   packages/core:
     dependencies:
       zod:

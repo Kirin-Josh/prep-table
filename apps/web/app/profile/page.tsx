@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { isLesson, workload, type Profile } from "@timetable/core";
 import { useClasses, useProfile, useSyncStatus, useTasks } from "@/lib/db/hooks";
 import { updateProfile } from "@/lib/db/repo";
+import { PLUS_FOR_ALL, usePlusUntil } from "@/lib/plan";
+import { dateLocale } from "@/lib/time";
 import { AccountSection } from "@/components/AccountSection";
 import { IconGear } from "@/components/icons";
 import { TabBar } from "@/components/TabBar";
@@ -29,6 +31,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
   const tn = useTranslations("nav");
   const tl = useTranslations("setup.levels");
   const locale = useLocale();
+  const plusUntil = usePlusUntil();
   const toast = useToast();
   const account = useSyncStatus()?.account;
   const classes = useClasses();
@@ -114,6 +117,11 @@ function ProfileScreen({ profile }: { profile: Profile }) {
           </select>
         </Field>
       </Section>
+
+      <Link href="/plus" className="flex min-h-14 items-center justify-between gap-3 rounded-[20px] border border-line bg-surface px-[18px] py-3 text-ink no-underline">
+        <span className="font-display text-lg font-bold">{t("plus")}</span>
+        <span className="text-sm text-muted">{plusUntil > Date.now() ? t("plusUntil", { date: new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: "long" }).format(plusUntil) }) : PLUS_FOR_ALL ? "" : t("plusFree")} ›</span>
+      </Link>
 
       <Section title={t("account")}>
         <AccountSection />

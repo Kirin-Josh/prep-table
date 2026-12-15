@@ -25,7 +25,8 @@ describe("French texts", () => {
         const args = Object.fromEntries([...names].map((name) => [name, n]));
         const t = createTranslator({ locale: "fr", messages: fr as never, timeZone: "UTC", onError: (e) => errors.push(`${key}: ${e.message}`) }) as unknown as (k: string, a: object) => string;
         const out = t(key, args);
-        if (/[{}#]/.test(out)) errors.push(`${key}: ${out}`);
+        // A # left over is an unfilled plural; the Mobile Money codes (*126#, #150*50#) are meant.
+        if (/[{}]/.test(out) || /#/.test(out.replace(/[*#\d]+#/g, ""))) errors.push(`${key}: ${out}`);
       }
     }
     expect(errors).toEqual([]);

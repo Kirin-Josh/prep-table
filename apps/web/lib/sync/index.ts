@@ -39,6 +39,8 @@ async function once(force: boolean): Promise<void> {
     if (force) await db.meta.put({ key: "sync", value: { ...(await getSyncState()), retryAt: 0 } });
     const { appwriteRemote } = await import("../appwrite/remote");
     await syncOnce(appwriteRemote, me);
+    const { refreshPlus } = await import("../plan");
+    await refreshPlus(me.userId).catch(() => {}); // the copy on this device stays until the next try
   } catch {
     // Never let a sync problem reach the UI as an error; state is in meta "sync".
   }

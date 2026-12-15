@@ -2,6 +2,7 @@
 /** Exam planner (P1): which exam → its topics → check them and see the plan change → save. */
 import { Suspense, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { isLesson, localNow, MAX_TOPICS, type Class, type Comfort, type ExamSettings, type ExamTopic, type PlanInputs, type Profile, type Task } from "@timetable/core";
@@ -10,7 +11,7 @@ import { useClasses, useExamPlans, usePlanInputs, useProfile, useTasks } from "@
 import { addTask, saveExamPlan } from "@/lib/db/repo";
 import { fitExamPlan } from "@/lib/examPlan";
 import { newId } from "@/lib/ids";
-import { PLAN } from "@/lib/plan";
+import { usePlan } from "@/lib/plan";
 import { addDays, dayDate, timeOf, zonedToEpoch } from "@/lib/time";
 import { IconPlus, IconX } from "@/components/icons";
 import { useToast } from "@/components/Toaster";
@@ -44,6 +45,7 @@ export default function NewExamPage() {
 }
 
 function Load() {
+  const tier = usePlan();
   const t = useTranslations("exam");
   const tn = useTranslations("nav");
   const params = useSearchParams();
@@ -52,12 +54,15 @@ function Load() {
   const classes = useClasses();
   const profile = useProfile();
   const inputs = usePlanInputs();
-  if (!plans || !tasks || !classes || !profile || inputs === undefined) return <div className="min-h-dvh" aria-busy="true" />;
-  if (PLAN === "free") {
+  if (!plans || !tasks || !classes || !profile || inputs === undefined || !tier) return <div className="min-h-dvh" aria-busy="true" />;
+  if (tier === "free") {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pt-[calc(env(safe-area-inset-top)+16px)]">
         <TopBar title={t("title")} back="/plan" backLabel={tn("back")} />
         <Note tone="info">{t("plusSoon")}</Note>
+        <Link href="/plus" className={cx(btn.primary, "no-underline")}>
+          {t("seePlus")}
+        </Link>
       </main>
     );
   }

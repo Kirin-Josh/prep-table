@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { isLesson, localNow, type Task } from "@timetable/core";
 import { useClasses, useExamPlans, useProfile, useTasks } from "@/lib/db/hooks";
 import { addTask, removeTask, restoreTask, setTaskDone } from "@/lib/db/repo";
-import { PLAN } from "@/lib/plan";
+import { usePlan } from "@/lib/plan";
 import { addDays, dayDate, timeOf, zonedToEpoch } from "@/lib/time";
 import { useNow } from "@/lib/useNow";
 import { QuickAddBar } from "@/components/QuickAddBar";
@@ -78,6 +78,7 @@ export default function DeadlinesPage() {
 }
 
 function TaskRow({ task, now, timeZone, examPlanId }: { task: Task; now: number; timeZone: string; examPlanId: string | undefined }) {
+  const tier = usePlan();
   const te = useTranslations("exam");
   const t = useTranslations("deadlines");
   const tc = useTranslations("common");
@@ -130,7 +131,7 @@ function TaskRow({ task, now, timeZone, examPlanId }: { task: Task; now: number;
           {task.subject && <span>{task.subject} ·</span>}
           <span>{when}</span>
         </p>
-        {task.kind === "exam" && !task.done && dueDate > today && (examPlanId || PLAN === "plus") && (
+        {task.kind === "exam" && !task.done && dueDate > today && (examPlanId || tier === "plus") && (
           <Link
             href={examPlanId ? `/exam?id=${examPlanId}` : `/exam/new?task=${task.id}`}
             aria-label={`${te(examPlanId ? "deadlineOpen" : "deadlineNew")}: ${task.title}`}

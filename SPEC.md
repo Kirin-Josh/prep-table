@@ -90,7 +90,7 @@ timetable/
 │  ├─ cleanup/                 Daily: prune reminder log, dead push subscriptions, old uploads
 │  ├─ ai-gateway/              All AI calls: entitlement, quota, model call, validation
 │  ├─ weekly-recap/            Scheduled: Sunday recap per user
-│  └─ billing-webhook/         Mobile Money payment confirmations → entitlements
+│  └─ billing/                 Mobile Money payments (Notch Pay): start, check, webhook → entitlements
 ├─ appwrite.json               Appwrite CLI project config (databases, functions)
 └─ SPEC.md
 ```
@@ -153,6 +153,7 @@ PlanInputs {
   hoursPerWeek: number      // 1..30
   weekends: boolean
   sessionMinutes: 30 | 45 | 60 | 90
+  freeTime?: ({ from: "HH:MM"; to: "HH:MM" } | null)[] | null   // Mon..Sun; the student's own study times ("I'll choose"); null = find free time
   updatedAt: number
 }
 
@@ -497,7 +498,7 @@ All pure functions. Inputs and outputs are plain objects. Deterministic (no `Mat
 - Weight = level (3/2/1) × 1.5 if exam within 14 days × 2 if within 7 days (use the higher multiplier only).
 - Total sessions = `max(subjects, round(hours × 60 / sessionMinutes))`. Split by weight with the largest-remainder method; every subject gets ≥ 1.
 - Candidate window 06:00–21:30 on Mon–Fri, plus Sat/Sun if `weekends`.
-- Free gaps between classes, keeping a 10-minute buffer before and after each class, cut into slots of `sessionMinutes` separated by 10 minutes.
+- Free gaps between classes, keeping a 10-minute buffer before and after each class, cut into slots of `sessionMinutes` separated by 10 minutes. Gaps are looked for in 06:00–21:30, or, when the student chose their own times (`freeTime`, "When can you study? → I'll choose"), only inside each ticked day's from–to; then every ticked day counts (weekends included) and the focus score is not used.
 - Limits: ≤ 3 sessions on a weekday, ≤ 4 on a weekend day.
 - Place sessions (highest-weight subject first, round robin) in the lowest-scoring slot:
   - +100 if outside the focus window (morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–21:30)
@@ -623,8 +624,8 @@ Why these: they are cheap (short text, or one image), they remove real friction 
 | Plus, 1 month | 2,000 XAF |
 | Exam pass, 6 weeks | 2,500 XAF |
 
-- Payment by **MTN MoMo and Orange Money** through a Cameroonian payment aggregator (choose one that supports both, webhooks, and sandbox testing); card payment optional.
-- Flow: `/plus` → choose product → enter phone number → provider sends a payment prompt to the phone → `billing-webhook` verifies the signature, marks `Payment` paid and creates the `Entitlement`. The client polls until the entitlement appears (timeout 3 min, then "We'll notify you when it's confirmed").
+- Payment by **MTN MoMo and Orange Money** through **Notch Pay** (Cameroonian aggregator: both networks, signed webhooks, sandbox with test numbers; 2.5 % per successful payment).
+- Flow: `/plus` → choose product → enter phone number and network → `billing` (`start`) records the `Payment` and asks Notch Pay to send the approval prompt to the phone → the app calls `billing` (`check`) every 4 s; Notch Pay's webhook (HMAC-SHA256, `X-Notch-Signature`) also reaches `billing`. Either way the function reads the payment back from Notch Pay before it marks it paid and creates the `Entitlement` (id = payment id, so it happens once). A new purchase starts when the current Plus ends. After 3 min the app says it will be added when confirmed, and checks again on the next visit.
 - No automatic renewal in v2 (Mobile Money push payments). Remind 2 days before expiry.
 - Later: **school and parent licences** (`source: "school"`), bought in bulk.
 

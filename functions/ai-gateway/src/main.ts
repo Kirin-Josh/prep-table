@@ -2,7 +2,8 @@
  * Appwrite Function entry point: `ai-gateway` (SPEC §11.6). Variables: see .env.example.
  * The Appwrite key is the per-execution key (x-appwrite-key), scoped in appwrite.json to rows.read / rows.write.
  */
-import { Client, TablesDB } from "node-appwrite";
+import { Client, Query, TablesDB } from "node-appwrite";
+import { plusUntil } from "@timetable/core";
 import { appwriteStore, isReplyId, sendReply } from "./appwriteStore";
 import { readConfig } from "./config";
 import { handle } from "./handler";
@@ -46,8 +47,8 @@ export default async ({ req, res, log, error }: Ctx) => {
       log,
       deadline: Date.now() + TIME_MS,
       wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
-      // Entitlements arrive with M7; until then everyone is on the same plan.
-      plan: async () => (config.plusForAll ? "plus" : "free"),
+      // PLUS_FOR_ALL opens Plus to everyone (launch); otherwise an entitlement bought through `billing`.
+      plan: async (who) => (config.plusForAll || (await hasPlus(db, databaseId, who, Date.now())) ? "plus" : "free"),
     });
   } catch (e) {
     crashed(e);
@@ -64,3 +65,17 @@ export default async ({ req, res, log, error }: Ctx) => {
   }
   return res.json(answer.body, answer.status);
 };
+
+/** Plus right now, from the student's rows in `entitlements` (written by the billing function). */
+async function hasPlus(db: TablesDB, databaseId: string, userId: string, now: number): Promise<boolean> {
+  // Unreadable (table missing, Appwrite busy): the free limits, rather than no answer at all.
+  const res = await db
+    .listRows({
+      databaseId,
+      tableId: "entitlements",
+      queries: [Query.equal("userId", userId), Query.greaterThan("expiresAt", now), Query.limit(100)],
+      total: false,
+    })
+    .catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  return plusUntil(res.rows.map((r) => ({ startsAt: Number(r.startsAt), expiresAt: Number(r.expiresAt) })), now) > now;
+}

@@ -416,6 +416,14 @@
                     "min": 0,
                     "max": 9007199254740991,
                     "default": null
+                },
+                {
+                    "key": "freeTime",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 600,
+                    "default": null
                 }
             ],
             "indexes": [
@@ -829,6 +837,173 @@
                     ]
                 }
             ]
+        },
+        {
+            "$id": "payments",
+            "$permissions": [],
+            "databaseId": "timetable",
+            "name": "payments",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                {
+                    "key": "userId",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 36,
+                    "default": null
+                },
+                {
+                    "key": "provider",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 16,
+                    "default": null
+                },
+                {
+                    "key": "product",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 12,
+                    "default": null
+                },
+                {
+                    "key": "operator",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 8,
+                    "default": null
+                },
+                {
+                    "key": "amount",
+                    "type": "integer",
+                    "required": true,
+                    "array": false,
+                    "min": 0,
+                    "max": 9007199254740991,
+                    "default": null
+                },
+                {
+                    "key": "currency",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 3,
+                    "default": null
+                },
+                {
+                    "key": "status",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 8,
+                    "default": null
+                },
+                {
+                    "key": "createdAt",
+                    "type": "integer",
+                    "required": true,
+                    "array": false,
+                    "min": 0,
+                    "max": 9007199254740991,
+                    "default": null
+                },
+                {
+                    "key": "paidAt",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "min": 0,
+                    "max": 9007199254740991,
+                    "default": null
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "by_user",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "userId",
+                        "createdAt"
+                    ],
+                    "orders": [
+                        "ASC",
+                        "DESC"
+                    ]
+                }
+            ]
+        },
+        {
+            "$id": "entitlements",
+            "$permissions": [],
+            "databaseId": "timetable",
+            "name": "entitlements",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                {
+                    "key": "userId",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 36,
+                    "default": null
+                },
+                {
+                    "key": "plan",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 8,
+                    "default": null
+                },
+                {
+                    "key": "source",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 12,
+                    "default": null
+                },
+                {
+                    "key": "startsAt",
+                    "type": "integer",
+                    "required": true,
+                    "array": false,
+                    "min": 0,
+                    "max": 9007199254740991,
+                    "default": null
+                },
+                {
+                    "key": "expiresAt",
+                    "type": "integer",
+                    "required": true,
+                    "array": false,
+                    "min": 0,
+                    "max": 9007199254740991,
+                    "default": null
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "by_user_expires",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "userId",
+                        "expiresAt"
+                    ],
+                    "orders": [
+                        "ASC",
+                        "ASC"
+                    ]
+                }
+            ]
         }
     ],
     "functions": [
@@ -852,6 +1027,27 @@
             "entrypoint": "main.js",
             "commands": "",
             "path": "functions/ai-gateway/dist"
+        },
+        {
+            "$id": "billing",
+            "name": "billing",
+            "runtime": "node-22",
+            "specification": "s-0.5vcpu-512mb",
+            "execute": [
+                "any"
+            ],
+            "events": [],
+            "scopes": [
+                "rows.read",
+                "rows.write"
+            ],
+            "schedule": "",
+            "timeout": 30,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "main.js",
+            "commands": "",
+            "path": "functions/billing/dist"
         }
     ]
 }

@@ -236,7 +236,9 @@
     "sessionsTitle": "Tes séances",
     "sessionsHint": "touche une séance pour l’ouvrir",
     "sessionsDay": "Jour du plan",
-    "sessionsOnDay": "{day}, {count, plural, =0 {aucune séance} one {# séance} other {# séances}}"
+    "sessionsOnDay": "{day}, {count, plural, =0 {aucune séance} one {# séance} other {# séances}}",
+    "studyTimes": "horaires de révision",
+    "chosen": "Les miens"
   },
   "planEdit": {
     "title": "Mes révisions",
@@ -251,7 +253,7 @@
     "exam": "Examen {date}",
     "examDate": "Date de l’examen : {name}",
     "clearExam": "Retirer la date de l’examen",
-    "q2": "2. Quand te concentres-tu le mieux ?",
+    "q2": "2. Quand peux-tu réviser ?",
     "focusGroup": "Meilleur moment pour se concentrer",
     "focus": {
       "morning": "Matin",
@@ -271,7 +273,18 @@
     "q4": "4. Combien de temps peux-tu te concentrer d’un coup ?",
     "lengthGroup": "Durée d’une séance",
     "build": "Créer mon plan",
-    "built": "Ton plan de révision est prêt."
+    "built": "Ton plan de révision est prêt.",
+    "whenGroup": "Comment trouver le temps de révision",
+    "whenAuto": "Trouve mon temps libre",
+    "whenAutoHint": "Entre mes cours",
+    "whenChoose": "Je choisis",
+    "whenChooseHint": "Mes propres horaires",
+    "focusQ": "Quand te concentres-tu le mieux ?",
+    "from": "{day} : de",
+    "to": "{day} : à",
+    "freeHint": "Les séances de révision vont seulement dans ces horaires, jamais sur un cours ou une activité.",
+    "freeNone": "Coche au moins un jour où tu es libre.",
+    "freeShort": "{day} : laisse au moins {minutes} min entre le début et la fin."
   },
   "deadlines": {
     "title": "Échéances",
@@ -355,7 +368,10 @@
     "level": "Où tu étudies",
     "timeZone": "Fuseau horaire",
     "account": "Compte",
-    "saved": "Enregistré."
+    "saved": "Enregistré.",
+    "plus": "Preptable Plus",
+    "plusUntil": "Jusqu’au {date}",
+    "plusFree": "Formule gratuite"
   },
   "account": {
     "body": "Tu peux utiliser l’application sans compte. Te connecter sauvegarde ton emploi du temps et garde tes appareils à jour.",
@@ -634,7 +650,7 @@
     "examOn": "Examen {date}",
     "progress": "{done} sur {total, plural, one {# séance faite} other {# séances faites}}",
     "gone": "Ce plan d’examen n’existe plus. Retourne à ton plan d’étude pour en faire un nouveau.",
-    "plusSoon": "Le plan d’examen fait partie de Plus, qui n’est pas encore ouvert.",
+    "plusSoon": "Le plan d’examen fait partie de Plus.",
     "overview": "Compte à rebours de l’examen",
     "over": "Examen passé",
     "daysLeft": "{count, plural, =0 {Examen aujourd’hui} one {Plus que # jour} other {Encore # jours}}",
@@ -732,7 +748,8 @@
       "paused": "La lecture est en pause car beaucoup d’élèves l’ont utilisée. Réessaie demain, ou écris toi-même les chapitres.",
       "timeout": "C’était trop long. Réessaie, ou écris toi-même les chapitres.",
       "failed": "Un problème est survenu. Réessaie dans une minute, ou écris toi-même les chapitres."
-    }
+    },
+    "seePlus": "Voir Plus"
   },
   "intro": {
     "stepOf": "{step} sur {total}",
@@ -772,6 +789,61 @@
     "settings": {
       "title": "Réglages",
       "body": "Passe du français à l’anglais ici, et change le thème et les rappels. Tu peux aussi envoyer ton emploi du temps ou revoir cette intro."
+    }
+  },
+  "plus": {
+    "title": "Preptable Plus",
+    "active": "Tu as Plus jusqu’au {date}.",
+    "what": "Ce que Plus ajoute",
+    "features": {
+      "exam": "Le plan d’examen : tes révisions organisées jusqu’au jour J",
+      "quizzes": "10 quiz de l’IA par semaine au lieu de 1",
+      "uploads": "60 emplois du temps lus par mois au lieu de 3",
+      "quickAdds": "300 ajouts rapides par mois au lieu de 30"
+    },
+    "launch": "Pendant le lancement, chaque élève a Plus gratuitement. Il n’y a rien à payer.",
+    "signInTitle": "Connecte-toi pour acheter Plus",
+    "signIn": "Plus reste lié à ton compte, sur tous tes appareils : connecte-toi d’abord.",
+    "choose": "Choisis",
+    "products": {
+      "week": "1 semaine",
+      "month": "1 mois",
+      "exam_pass": "Pass examen"
+    },
+    "price": "{amount} F",
+    "examPassHint": "6 semaines de Plus, pour réviser un examen.",
+    "noRenewal": "Payé une fois : rien n’est prélevé de nouveau automatiquement.",
+    "addsOn": "Il commence quand ton Plus actuel se termine, le {date}.",
+    "phone": "Numéro Mobile Money",
+    "phoneHint": "Un message te demande d’approuver le paiement sur ce téléphone.",
+    "network": "Réseau",
+    "operators": {
+      "mtn": "MTN MoMo",
+      "orange": "Orange Money"
+    },
+    "pay": "Payer {amount}",
+    "sending": "Envoi…",
+    "privacy": "Les paiements passent par Notch Pay. Preptable ne garde pas ton numéro.",
+    "waitingTitle": "Approuve sur ton téléphone",
+    "waitingBody": "Ton téléphone va te demander d’approuver {amount}. Entre ton code Mobile Money pour accepter.",
+    "noPrompt": {
+      "mtn": "Pas de message ? Compose *126# et ouvre tes approbations en attente.",
+      "orange": "Pas de message ? Compose #150*50# pour approuver le paiement."
+    },
+    "slow": "Pas encore de confirmation. Si tu as approuvé, Plus est ajouté dès qu’elle arrive. Reviens sur cette page plus tard.",
+    "checkAgain": "Vérifier à nouveau",
+    "startOver": "Recommencer",
+    "paidTitle": "Plus est activé",
+    "paidBody": "Merci ! Tu as Plus jusqu’au {date}.",
+    "failed": "Le paiement n’a pas abouti et aucun argent n’a été pris. Tu peux réessayer.",
+    "errors": {
+      "phone": "Entre un numéro mobile camerounais, comme 6 70 00 00 00.",
+      "refused": "Le paiement a été refusé. Vérifie le numéro et le réseau, puis réessaie.",
+      "provider": "Impossible de joindre le service de paiement. Réessaie dans un instant.",
+      "offline": "Tu es hors ligne. Connecte-toi à Internet pour payer.",
+      "notSignedIn": "Ta session a expiré. Reconnecte-toi pour payer.",
+      "notSetUp": "Les paiements ne sont pas configurés pour cette copie de l’application.",
+      "failed": "Un problème est survenu. Réessaie."
     }
   }
 }

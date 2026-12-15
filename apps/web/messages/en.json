@@ -236,7 +236,9 @@
     "sessionsTitle": "Your sessions",
     "sessionsHint": "tap one to see how to use it",
     "sessionsDay": "Day of the plan",
-    "sessionsOnDay": "{day}, {count, plural, =0 {no sessions} one {# session} other {# sessions}}"
+    "sessionsOnDay": "{day}, {count, plural, =0 {no sessions} one {# session} other {# sessions}}",
+    "studyTimes": "study times",
+    "chosen": "Mine"
   },
   "planEdit": {
     "title": "Plan my study time",
@@ -251,7 +253,7 @@
     "exam": "Exam {date}",
     "examDate": "Exam date for {name}",
     "clearExam": "Remove exam date",
-    "q2": "2. When do you concentrate best?",
+    "q2": "2. When can you study?",
     "focusGroup": "Best focus time",
     "focus": {
       "morning": "Morning",
@@ -271,7 +273,18 @@
     "q4": "4. How long can you focus in one go?",
     "lengthGroup": "Session length",
     "build": "Build my plan",
-    "built": "Your study plan is ready."
+    "built": "Your study plan is ready.",
+    "whenGroup": "How to find study time",
+    "whenAuto": "Find my free time",
+    "whenAutoHint": "Between my classes",
+    "whenChoose": "I’ll choose",
+    "whenChooseHint": "My own times",
+    "focusQ": "When do you concentrate best?",
+    "from": "{day}: from",
+    "to": "{day}: to",
+    "freeHint": "Study sessions go only in these times, never on a class or a commitment.",
+    "freeNone": "Tick at least one day you’re free.",
+    "freeShort": "{day}: leave at least {minutes} min between the start and the end."
   },
   "deadlines": {
     "title": "Deadlines",
@@ -355,7 +368,10 @@
     "level": "Where you study",
     "timeZone": "Time zone",
     "account": "Account",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "plus": "Preptable Plus",
+    "plusUntil": "Until {date}",
+    "plusFree": "Free plan"
   },
   "account": {
     "body": "Use the app without an account. Signing in backs up your timetable and keeps your devices in sync.",
@@ -634,7 +650,7 @@
     "examOn": "Exam {date}",
     "progress": "{done} of {total, plural, one {# session} other {# sessions}} done",
     "gone": "This exam plan isn’t here any more. Go back to your study plan to make a new one.",
-    "plusSoon": "The exam planner is part of Plus, which isn’t open yet.",
+    "plusSoon": "The exam planner is part of Plus.",
     "overview": "Exam countdown",
     "over": "Exam over",
     "daysLeft": "{count, plural, =0 {Exam today} one {# day left} other {# days left}}",
@@ -732,7 +748,8 @@
       "paused": "Reading is resting for now because lots of students used it. Try again tomorrow, or type the topics yourself.",
       "timeout": "That took too long. Try again, or type the topics yourself.",
       "failed": "Something went wrong. Try again in a minute, or type the topics yourself."
-    }
+    },
+    "seePlus": "See Plus"
   },
   "intro": {
     "stepOf": "{step} of {total}",
@@ -772,6 +789,61 @@
     "settings": {
       "title": "Settings",
       "body": "Switch between English and French here, and change the theme and reminders. You can also upload your timetable or show this intro again."
+    }
+  },
+  "plus": {
+    "title": "Preptable Plus",
+    "active": "You have Plus until {date}.",
+    "what": "What Plus adds",
+    "features": {
+      "exam": "The exam planner: your revision mapped out until exam day",
+      "quizzes": "10 AI quizzes a week instead of 1",
+      "uploads": "60 timetable uploads a month instead of 3",
+      "quickAdds": "300 quick adds a month instead of 30"
+    },
+    "launch": "During launch, every student has Plus for free. There’s nothing to pay.",
+    "signInTitle": "Sign in to buy Plus",
+    "signIn": "Plus stays with your account, on all your devices, so sign in first.",
+    "choose": "Choose",
+    "products": {
+      "week": "1 week",
+      "month": "1 month",
+      "exam_pass": "Exam pass"
+    },
+    "price": "{amount} F",
+    "examPassHint": "6 weeks of Plus, to revise for an exam.",
+    "noRenewal": "Paid once: nothing is taken again automatically.",
+    "addsOn": "It starts when your current Plus ends, on {date}.",
+    "phone": "Mobile Money number",
+    "phoneHint": "A message asks you to approve the payment on this phone.",
+    "network": "Network",
+    "operators": {
+      "mtn": "MTN MoMo",
+      "orange": "Orange Money"
+    },
+    "pay": "Pay {amount}",
+    "sending": "Sending…",
+    "privacy": "Payments go through Notch Pay. Preptable doesn’t keep your number.",
+    "waitingTitle": "Approve on your phone",
+    "waitingBody": "Your phone will ask you to approve {amount}. Enter your Mobile Money PIN to accept.",
+    "noPrompt": {
+      "mtn": "No message? Dial *126# and open your pending approvals.",
+      "orange": "No message? Dial #150*50# to approve the payment."
+    },
+    "slow": "No confirmation yet. If you approved, Plus is added as soon as it arrives. Come back to this page later.",
+    "checkAgain": "Check again",
+    "startOver": "Start again",
+    "paidTitle": "Plus is on",
+    "paidBody": "Thank you! You have Plus until {date}.",
+    "failed": "The payment didn’t go through, and no money was taken. You can try again.",
+    "errors": {
+      "phone": "Enter a Cameroonian mobile number, like 6 70 00 00 00.",
+      "refused": "The payment was turned down. Check the number and the network, then try again.",
+      "provider": "Couldn’t reach the payment service. Try again in a moment.",
+      "offline": "You’re offline. Connect to the internet to pay.",
+      "notSignedIn": "Your session has ended. Sign in again to pay.",
+      "notSetUp": "Payments aren’t set up for this copy of the app.",
+      "failed": "Something went wrong. Try again."
     }
   }
 }

@@ -30,7 +30,7 @@ export const subjectOfSession = (name: string): string => (name.startsWith(STUDY
 export function sessionAdvice(
   session: Pick<Class, "name" | "day" | "start" | "end">,
   classes: Class[],
-  inputs: Pick<PlanInputs, "levels" | "exams" | "focus">,
+  inputs: Pick<PlanInputs, "levels" | "exams" | "focus" | "freeTime">,
   ctx: { now: number; timeZone: string },
 ): SessionAdvice {
   const subject = subjectOfSession(session.name);
@@ -63,7 +63,7 @@ export function sessionAdvice(
   const reasons: Reason[] = [];
   if (examSoon) reasons.push({ kind: "exam", ...examSoon });
   if (classDayBefore) reasons.push({ kind: "dayAfterClass" });
-  if (start >= fs && end <= fe) reasons.push({ kind: "focus" });
+  if (!inputs.freeTime && start >= fs && end <= fe) reasons.push({ kind: "focus" });
   if (struggling) reasons.push({ kind: "hardest" });
   if (lessonMinutes <= LIGHT_DAY_MINUTES) reasons.push({ kind: "lightDay" });
 

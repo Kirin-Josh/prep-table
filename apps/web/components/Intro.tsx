@@ -2,7 +2,7 @@
 /** A short tour on the first visit: lights up each button in turn and says what it does. Can be skipped at any point. */
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { PLAN } from "@/lib/plan";
+import { usePlan } from "@/lib/plan";
 import { btn, cx } from "./ui";
 
 /** Each step points at the element with the same data-tour. Steps whose button isn't on this screen are left out. */
@@ -14,6 +14,7 @@ const GAP = 12;
 const PAD = 4;
 
 export function Intro({ onDone }: { onDone: () => void }) {
+  const tier = usePlan();
   const t = useTranslations("intro");
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -80,7 +81,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
             </h2>
             <p id="intro-body" className="m-0 text-[15px] leading-[22px] text-muted">
               {t(`${step}.body`)}
-              {step === "plan" && PLAN === "plus" && ` ${t("plan.exam")}`}
+              {step === "plan" && tier === "plus" && ` ${t("plan.exam")}`}
             </p>
             <div className="mt-2 flex items-center justify-between gap-3">
               <button type="button" onClick={onDone} className={cx(btn.ghost, last && "invisible")}>

@@ -4,18 +4,19 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { localNow } from "@timetable/core";
 import { useExamPlans } from "@/lib/db/hooks";
-import { PLAN } from "@/lib/plan";
+import { usePlan } from "@/lib/plan";
 import { dayDate } from "@/lib/time";
 import { btn, cx } from "./ui";
 
 export function ExamPlans({ now, timeZone }: { now: number; timeZone: string }) {
+  const tier = usePlan();
   const t = useTranslations("exam");
   const locale = useLocale();
   const plans = useExamPlans();
   const today = localNow(now, timeZone).date;
   const coming = plans?.filter((p) => p.date >= today) ?? [];
   // After Plus ends, plans already made stay readable (§11.4).
-  if (!plans || (PLAN === "free" && coming.length === 0)) return null;
+  if (!plans || (tier === "free" && coming.length === 0)) return null;
 
   return (
     <section className="flex flex-col gap-2.5">
@@ -42,7 +43,7 @@ export function ExamPlans({ now, timeZone }: { now: number; timeZone: string }) 
           })}
         </ul>
       )}
-      {PLAN === "plus" && (
+      {tier === "plus" && (
         <Link href="/exam/new" className={cx(btn.secondary, "h-12 text-[15px] no-underline")}>
           {t("planExam")}
         </Link>

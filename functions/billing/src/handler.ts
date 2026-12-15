@@ -1,0 +1,144 @@
+/**
+ * Payments for Plus (SPEC §11.5). Three requests reach this function:
+ * - `start` (signed in): records the payment, then Notch Pay sends an approval prompt to the student's phone.
+ * - `check` (signed in): the app asks every few seconds whether the student has approved.
+ * - Notch Pay's webhook (no account, signed with the webhook secret): tells us a payment changed.
+ * Whatever the request, the payment's status is read back from Notch Pay before Plus is given.
+ */
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { isOperator, isProduct, normalisePhone, plusUntil, plusWindow, PRODUCTS } from "@timetable/core";
+import { NotchPayError, type NotchPay, type Tx } from "./notchpay";
+import type { Payment, Store } from "./store";
+
+export interface Deps {
+  notch: NotchPay | null;
+  webhookSecret: string;
+  store: Store;
+  now: () => number;
+  log: (msg: string) => void;
+}
+
+export interface Request {
+  userId: string | undefined;
+  headers: Record<string, string | undefined>;
+  bodyText: string;
+}
+export interface Answer {
+  status: number;
+  body: object;
+}
+
+const json = (status: number, body: object): Answer => ({ status, body });
+const DESCRIPTION = { week: "Preptable Plus, 1 week", month: "Preptable Plus, 1 month", exam_pass: "Preptable exam pass, 6 weeks" } as const;
+
+export const newReference = () => `pt_${randomBytes(16).toString("hex")}`;
+
+export function signatureOk(bodyText: string, signature: string | undefined, secret: string): boolean {
+  if (!signature || !secret) return false;
+  const want = createHmac("sha256", secret).update(bodyText).digest();
+  const got = Buffer.from(signature.trim(), "hex");
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+export async function handle(req: Request, d: Deps): Promise<Answer> {
+  const signature = req.headers["x-notch-signature"];
+  if (signature !== undefined) return webhook(req.bodyText, signature, d);
+  if (!req.userId) return json(401, { error: "unauthorized" });
+  if (!d.notch) return json(503, { error: "not_set_up" });
+
+  let body: Record<string, unknown>;
+  try {
+    body = JSON.parse(req.bodyText) as Record<string, unknown>;
+  } catch {
+    return json(400, { error: "bad_request" });
+  }
+  if (body.action === "start") return start(req.userId, body, d, d.notch);
+  if (body.action === "check" && typeof body.reference === "string") return check(req.userId, body.reference, d, d.notch);
+  return json(400, { error: "bad_request" });
+}
+
+async function start(userId: string, body: Record<string, unknown>, d: Deps, notch: NotchPay): Promise<Answer> {
+  const phone = typeof body.phone === "string" ? normalisePhone(body.phone) : null;
+  if (!isProduct(body.product) || !isOperator(body.operator)) return json(400, { error: "bad_request" });
+  if (!phone) return json(400, { error: "phone" });
+  const product = body.product;
+  const payment: Payment = {
+    id: newReference(),
+    userId,
+    product,
+    operator: body.operator,
+    amount: PRODUCTS[product].amount,
+    status: "pending",
+    createdAt: d.now(),
+    paidAt: null,
+  };
+  await d.store.createPayment(payment);
+  try {
+    await notch.charge({ reference: payment.id, amount: payment.amount, phone, operator: payment.operator, description: DESCRIPTION[product] });
+  } catch (e) {
+    await d.store.setPayment(payment.id, { status: "failed" });
+    d.log(`charge failed for ${payment.id}: ${e instanceof Error ? e.message : String(e)}`);
+    // 4xx: Notch Pay turned the number or the request down. Otherwise it couldn't be reached.
+    const refused = e instanceof NotchPayError && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 403 && e.status !== 429;
+    return json(refused ? 400 : 502, { error: refused ? "refused" : "provider" });
+  }
+  return json(200, { reference: payment.id, status: "pending" });
+}
+
+async function check(userId: string, reference: string, d: Deps, notch: NotchPay): Promise<Answer> {
+  const payment = await d.store.getPayment(reference);
+  if (!payment || payment.userId !== userId) return json(404, { error: "not_found" });
+  if (payment.status !== "pending") return json(200, await result(payment, d));
+  let tx: Tx;
+  try {
+    tx = await notch.get(reference);
+  } catch (e) {
+    d.log(`status check failed for ${reference}: ${e instanceof Error ? e.message : String(e)}`);
+    return json(200, { status: "pending" });
+  }
+  return json(200, await result(await settle(payment, tx, d), d));
+}
+
+async function webhook(bodyText: string, signature: string, d: Deps): Promise<Answer> {
+  if (!signatureOk(bodyText, signature, d.webhookSecret)) return json(401, { error: "signature" });
+  let reference: unknown;
+  try {
+    reference = (JSON.parse(bodyText) as { data?: { reference?: unknown } }).data?.reference;
+  } catch {
+    return json(400, { error: "bad_request" });
+  }
+  // Events about other things (transfers…) or other shops' references: nothing to do, but say so politely.
+  const payment = typeof reference === "string" ? await d.store.getPayment(reference) : null;
+  if (!payment || payment.status !== "pending" || !d.notch) return json(200, { ok: true });
+  // Trust the API, not the message: ask Notch Pay what happened. A failure here is retried by Notch Pay.
+  await settle(payment, await d.notch.get(payment.id), d);
+  return json(200, { ok: true });
+}
+
+/** Applies Notch Pay's answer to a pending payment. Safe to run twice: the entitlement has the payment's id. */
+export async function settle(payment: Payment, tx: Tx, d: Deps): Promise<Payment> {
+  if (tx.status === "complete") {
+    if (tx.reference !== payment.id || tx.currency !== "XAF" || Number(tx.amount) < payment.amount) {
+      d.log(`payment ${payment.id} doesn't match Notch Pay's: ${tx.amount} ${tx.currency}`);
+      return payment;
+    }
+    const now = d.now();
+    const window = plusWindow(payment.product, now, plusUntil(await d.store.entitlements(payment.userId, now), now));
+    if (await d.store.createEntitlement(payment.id, payment.userId, { ...window, source: "purchase" })) {
+      d.log(`payment ${payment.id} paid: ${payment.product}`);
+    }
+    await d.store.setPayment(payment.id, { status: "paid", paidAt: now });
+    return { ...payment, status: "paid", paidAt: now };
+  }
+  if (tx.status === "failed" || tx.status === "canceled" || tx.status === "expired") {
+    await d.store.setPayment(payment.id, { status: "failed" });
+    return { ...payment, status: "failed" };
+  }
+  return payment;
+}
+
+async function result(payment: Payment, d: Deps) {
+  if (payment.status !== "paid") return { status: payment.status };
+  const now = d.now();
+  return { status: "paid", plusUntil: plusUntil(await d.store.entitlements(payment.userId, now), now) };
+}

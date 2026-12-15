@@ -1,0 +1,22 @@
+{
+  "name": "@timetable/fn-billing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Appwrite Function: Mobile Money payments through Notch Pay, and the Plus they buy (SPEC §11.5).",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@timetable/core": "workspace:*",
+    "node-appwrite": "^33.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

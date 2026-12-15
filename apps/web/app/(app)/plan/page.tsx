@@ -102,8 +102,8 @@ export default function PlanPage() {
           </div>
           {inputs && (
             <div className="flex flex-col-reverse">
-              <dt className="text-[13px] text-on-inverse-muted">{t("bestFocus")}</dt>
-              <dd className="m-0 font-display text-[30px] font-bold">{tf(inputs.focus)}</dd>
+              <dt className="text-[13px] text-on-inverse-muted">{inputs.freeTime ? t("studyTimes") : t("bestFocus")}</dt>
+              <dd className="m-0 font-display text-[30px] font-bold">{inputs.freeTime ? t("chosen") : tf(inputs.focus)}</dd>
             </div>
           )}
         </dl>

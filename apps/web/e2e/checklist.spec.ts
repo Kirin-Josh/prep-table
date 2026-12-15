@@ -187,3 +187,50 @@ test("7–9. study plan: weights, exams, no overlaps, weekends off, change my an
   expect(sessions2.some((s) => sessions1.some((o) => o.id === s.id))).toBe(false);
   expect(n(sessions2, "Physics")).toBeGreaterThan(n(sessions1, "Physics")); // 7: exam raises share
 });
+
+test("43. study plan in the times the student chose: only those days and hours, and they come back when changing answers", async ({ page }) => {
+  await skipSetup(page);
+  await generate(page, "Maths, 3\nPhysics, 3\nEnglish, 2");
+  await expect(page).toHaveURL(/\/week$/);
+  const real = await liveClasses(page);
+
+  await page.goto("/plan/edit");
+  await page.getByRole("radio", { name: /I’ll choose/ }).click();
+  // After school on weekdays to start with; untick Wednesday, change Monday, add Saturday.
+  await expect(page.getByRole("checkbox", { name: "Monday" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Saturday" })).not.toBeChecked();
+  await page.getByRole("checkbox", { name: "Wednesday" }).uncheck();
+  await page.getByLabel("Monday: from").fill("17:00");
+  await page.getByLabel("Monday: to").fill("17:30");
+  await page.getByRole("button", { name: "Build my plan" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveText("Monday: leave at least 60 min between the start and the end.");
+  await page.getByLabel("Monday: to").fill("20:00");
+  await page.getByRole("checkbox", { name: "Saturday" }).check();
+  await page.screenshot({ path: "test-results/screens/plan_free_time.png", fullPage: true });
+  await page.getByRole("button", { name: "Build my plan" }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.getByText("Mine")).toBeVisible();
+
+  const windows: Record<number, [string, string]> = { 0: ["17:00", "20:00"], 1: ["16:00", "19:00"], 3: ["16:00", "19:00"], 4: ["16:00", "19:00"], 5: ["09:00", "12:00"] };
+  const sessions = (await liveClasses(page)).filter((c) => c.planId);
+  expect(sessions.length).toBeGreaterThan(0);
+  for (const s of sessions) {
+    const w = windows[s.day];
+    expect(w, `session on day ${s.day}`).toBeTruthy();
+    expect(toMin(s.start)).toBeGreaterThanOrEqual(toMin(w![0]));
+    expect(toMin(s.end)).toBeLessThanOrEqual(toMin(w![1]));
+    for (const c of real.filter((c) => c.day === s.day)) expect(toMin(s.start) < toMin(c.end) && toMin(s.end) > toMin(c.start)).toBe(false);
+  }
+  expect(sessions.some((s) => s.day === 5)).toBe(true);
+
+  await page.getByRole("link", { name: "Change my answers" }).click();
+  await expect(page.getByRole("radio", { name: /I’ll choose/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByLabel("Monday: from")).toHaveValue("17:00");
+  await expect(page.getByRole("checkbox", { name: "Wednesday" })).not.toBeChecked();
+  // Back to "Find my free time": the old way, with focus and weekends.
+  await page.getByRole("radio", { name: /Find my free time/ }).click();
+  await expect(page.getByRole("heading", { name: /When do you concentrate/ })).toBeVisible();
+  await page.getByRole("button", { name: "Build my plan" }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.getByText("Mine")).toHaveCount(0);
+});

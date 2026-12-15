@@ -32,7 +32,7 @@ export function toRow(table: TableName, rec: Rec, userId: string): { id: string;
     case "profile":
       return { id: userId, data: { ...rest, userId, generator: json(rec.generator) } };
     case "planInputs":
-      return { id: String(id), data: { ...rest, userId, levels: json(rec.levels), exams: json(rec.exams) } };
+      return { id: String(id), data: { ...rest, userId, levels: json(rec.levels), exams: json(rec.exams), freeTime: json(rec.freeTime) } };
     default:
       return { id: String(id), data: { ...rest, userId } };
   }
@@ -53,7 +53,7 @@ export function fromRow(table: TableName, id: string, row: Rec): Rec | null {
       case "tasks":
         return parse(taskSchema, { ...data, id });
       case "planInputs":
-        return parse(planInputsSchema, { ...data, id, levels: unjson(data.levels) ?? {}, exams: unjson(data.exams) ?? {} });
+        return parse(planInputsSchema, { ...data, id, levels: unjson(data.levels) ?? {}, exams: unjson(data.exams) ?? {}, freeTime: unjson(data.freeTime) });
       case "plans":
         return parse(planSchema, { ...data, id, unplaced: data.unplaced ?? [] });
     }

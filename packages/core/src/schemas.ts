@@ -84,6 +84,9 @@ export type Task = z.infer<typeof taskSchema>;
 
 export const comfortSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export type Comfort = z.infer<typeof comfortSchema>;
+export const freeWindowSchema = z.object({ from: hhmm, to: hhmm });
+export type FreeWindow = z.infer<typeof freeWindowSchema>;
+
 export const focusSchema = z.enum(["morning", "afternoon", "evening"]);
 export type Focus = z.infer<typeof focusSchema>;
 
@@ -96,6 +99,11 @@ export const planInputsSchema = z.object({
   hoursPerWeek: intIn(1, 30),
   weekends: z.boolean(),
   sessionMinutes: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]),
+  /**
+   * The times the student chose to study, Monday to Sunday (null: not that day). Absent or null: the plan
+   * finds free time itself, between classes, guided by `focus` and `weekends`.
+   */
+  freeTime: z.optional(z.nullable(z.array(z.nullable(freeWindowSchema)).check(z.length(7)))),
   updatedAt: timestamp,
 });
 export type PlanInputs = z.infer<typeof planInputsSchema>;

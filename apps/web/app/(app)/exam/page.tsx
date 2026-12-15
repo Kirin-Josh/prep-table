@@ -8,7 +8,7 @@ import type { ExamPlan } from "@/lib/db/db";
 import { useClasses, useExamPlans, useProfile } from "@/lib/db/hooks";
 import { removeExamPlan, saveExamPlan, setExamSessionDone } from "@/lib/db/repo";
 import { fitExamPlan, takenBy } from "@/lib/examPlan";
-import { PLAN } from "@/lib/plan";
+import { usePlan } from "@/lib/plan";
 import { dayDate, timeOf, zonedToEpoch } from "@/lib/time";
 import { useExamText } from "@/lib/useExamText";
 import { useNow } from "@/lib/useNow";
@@ -42,6 +42,7 @@ function Exam() {
 }
 
 function PlanView({ plan, plans, classes, profile }: { plan: ExamPlan & { exam: { dueAt: number } }; plans: ExamPlan[]; classes: Class[]; profile: Profile }) {
+  const tier = usePlan();
   const t = useTranslations("exam");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -119,7 +120,7 @@ function PlanView({ plan, plans, classes, profile }: { plan: ExamPlan & { exam: 
           <p className="m-0 text-sm leading-5">
             {trouble.missed > 0 && t("missed", { count: trouble.missed })} {trouble.clashes > 0 && t("clashes", { count: trouble.clashes })}
           </p>
-          {PLAN === "plus" && (
+          {tier === "plus" && (
             <button type="button" onClick={refit} disabled={busy} className={cx(btn.secondary, "h-12 text-[15px]")}>
               {t("refit")}
             </button>
@@ -137,7 +138,7 @@ function PlanView({ plan, plans, classes, profile }: { plan: ExamPlan & { exam: 
       )}
 
       <p className="m-0 text-[13px] leading-[18px] text-muted">{t("onDevice")}</p>
-      {PLAN === "plus" && daysLeft > 0 && (
+      {tier === "plus" && daysLeft > 0 && (
         <Link href={`/exam/new?plan=${plan.id}`} className={cx(btn.outline, "no-underline")}>
           {t("change")}
         </Link>

@@ -2,14 +2,17 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { buildStudyPlan, planSubjects, type Class, type Comfort, type Focus, type PlanInputs, type Profile } from "@timetable/core";
+import { buildStudyPlan, planSubjects, toMinutes, type Class, type Comfort, type Focus, type FreeWindow, type PlanInputs, type Profile } from "@timetable/core";
 import { useClasses, usePlanInputs, useProfile } from "@/lib/db/hooks";
 import { savePlan } from "@/lib/db/repo";
 import { newId } from "@/lib/ids";
 import { usePlanSummary } from "@/lib/usePlanSummary";
-import { shortDate } from "@/lib/time";
+import { dayNames, shortDate } from "@/lib/time";
 import { useToast } from "@/components/Toaster";
 import { btn, cx, ErrorText, Segmented, Stepper, subjectProps, Switch, TopBar } from "@/components/ui";
+
+/** What a day starts with when the student first chooses their own times: after school, and weekend mornings. */
+const DEFAULT_TIMES: FreeWindow[] = [0, 1, 2, 3, 4, 5, 6].map((d) => (d < 5 ? { from: "16:00", to: "19:00" } : { from: "09:00", to: "12:00" }));
 import { IconX } from "@/components/icons";
 
 const FOCUS: Focus[] = ["morning", "afternoon", "evening"];
@@ -45,12 +48,27 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
   const [hours, setHours] = useState(saved?.hoursPerWeek ?? 6);
   const [weekends, setWeekends] = useState(saved?.weekends ?? false);
   const [len, setLen] = useState<PlanInputs["sessionMinutes"]>(saved?.sessionMinutes ?? 60);
+  // Chosen times: the day's window, or null when that day is off. Kept while switching back and forth.
+  const [choose, setChoose] = useState(Boolean(saved?.freeTime));
+  const [times, setTimes] = useState<(FreeWindow | null)[]>(() => saved?.freeTime ?? DEFAULT_TIMES.map((w, d) => (d < 5 || saved?.weekends ? w : null)));
+  const [lastTimes, setLastTimes] = useState<FreeWindow[]>(() => DEFAULT_TIMES.map((w, d) => saved?.freeTime?.[d] ?? w));
+  const days = dayNames(locale);
+  const setDay = (d: number, w: FreeWindow | null) => {
+    setError(null);
+    setTimes(times.map((x, i) => (i === d ? w : x)));
+    if (w) setLastTimes(lastTimes.map((x, i) => (i === d ? w : x)));
+  };
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const build = async () => {
-    setBusy(true);
     setError(null);
+    if (choose) {
+      if (!times.some(Boolean)) return setError(t("freeNone"));
+      const short = times.findIndex((w) => w && toMinutes(w.to) - toMinutes(w.from) < len);
+      if (short >= 0) return setError(t("freeShort", { day: days[short]!, minutes: len }));
+    }
+    setBusy(true);
     try {
       const now = Date.now();
       const inputs: PlanInputs = {
@@ -62,6 +80,7 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
         hoursPerWeek: hours,
         weekends,
         sessionMinutes: len,
+        freeTime: choose ? times : null,
         updatedAt: now,
       };
       const planId = newId();
@@ -147,12 +166,61 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
         <section className="flex flex-col gap-2.5">
           <h2 className="m-0 text-[15px] font-semibold">{t("q2")}</h2>
           <Segmented
-            label={t("focusGroup")}
-            value={focus}
-            onChange={setFocus}
+            label={t("whenGroup")}
+            value={choose ? "choose" : "auto"}
+            onChange={(v) => setChoose(v === "choose")}
             size="lg"
-            options={FOCUS.map((f) => ({ value: f, label: t(`focus.${f}`), hint: t(`focusHint.${f}`) }))}
+            options={[
+              { value: "auto", label: t("whenAuto"), hint: t("whenAutoHint") },
+              { value: "choose", label: t("whenChoose"), hint: t("whenChooseHint") },
+            ]}
           />
+          {choose ? (
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {days.map((name, d) => {
+                const w = times[d] ?? null;
+                return (
+                  <li key={d} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface py-1.5 pl-3 pr-2">
+                    <label className="flex min-h-11 flex-1 items-center gap-2.5 text-[15px] font-semibold">
+                      <input type="checkbox" className="h-5 w-5 accent-accent" checked={w !== null} onChange={(e) => setDay(d, e.target.checked ? lastTimes[d]! : null)} />
+                      {name}
+                    </label>
+                    {w && (
+                      <span className="flex items-center gap-1.5 text-sm text-muted">
+                        <input
+                          type="time"
+                          aria-label={t("from", { day: name })}
+                          value={w.from}
+                          onChange={(e) => e.target.value && setDay(d, { ...w, from: e.target.value })}
+                          className="h-11 rounded-xl border border-line bg-bg px-2 text-[15px] text-ink"
+                        />
+                        –
+                        <input
+                          type="time"
+                          aria-label={t("to", { day: name })}
+                          value={w.to}
+                          onChange={(e) => e.target.value && setDay(d, { ...w, to: e.target.value })}
+                          className="h-11 rounded-xl border border-line bg-bg px-2 text-[15px] text-ink"
+                        />
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+              <li className="text-[13px] leading-[18px] text-muted">{t("freeHint")}</li>
+            </ul>
+          ) : (
+            <>
+              <h3 className="m-0 mt-1 text-sm font-semibold">{t("focusQ")}</h3>
+              <Segmented
+                label={t("focusGroup")}
+                value={focus}
+                onChange={setFocus}
+                size="lg"
+                options={FOCUS.map((f) => ({ value: f, label: t(`focus.${f}`), hint: t(`focusHint.${f}`) }))}
+              />
+            </>
+          )}
         </section>
 
         <section className="flex flex-col gap-2.5">
@@ -161,9 +229,11 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
             <p className="m-0 text-[15px]">{t("hours")}</p>
             <Stepper value={hours} min={1} max={30} onChange={setHours} label={t("hours")} lessLabel={t("fewerHours")} moreLabel={t("moreHours")} />
           </div>
-          <Switch checked={weekends} onChange={setWeekends}>
-            {t("weekends")}
-          </Switch>
+          {!choose && (
+            <Switch checked={weekends} onChange={setWeekends}>
+              {t("weekends")}
+            </Switch>
+          )}
         </section>
 
         <section className="flex flex-col gap-2.5">

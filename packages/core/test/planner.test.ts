@@ -98,4 +98,30 @@ describe("isStudy", () => {
     const list = [...week, cls({ name: "Study: Essay", day: 0, start: "18:00", end: "19:00" }), cls({ name: "Study", day: 1, start: "18:00", end: "19:00" })];
     expect(planSubjects(list).map((s) => s.name)).toEqual(["Maths", "Physics", "English"]);
   });
+
+  it("uses only the times the student chose, clear of classes, on the days they ticked", () => {
+    const freeTime = [
+      { from: "16:00", to: "19:00" }, // Mon
+      null,
+      { from: "12:00", to: "16:00" }, // Wed: Maths 13:00–15:00 sits in the middle
+      { from: "16:00", to: "20:00" }, // Thu: Physics 17:00–19:00 leaves 16:00–16:50
+      null,
+      { from: "09:00", to: "12:00" }, // Sat
+      null,
+    ];
+    const r = buildStudyPlan(week, inputs({ levels: { Maths: 2, Physics: 2, English: 2 }, hoursPerWeek: 12, sessionMinutes: 45, focus: "morning", weekends: false, freeTime }), ctx());
+    expect(r.sessions.length).toBeGreaterThan(0);
+    for (const s of r.sessions) {
+      const w = freeTime[s.day];
+      expect(w, `day ${s.day}`).toBeTruthy();
+      expect(toMinutes(s.start)).toBeGreaterThanOrEqual(toMinutes(w!.from));
+      expect(toMinutes(s.end)).toBeLessThanOrEqual(toMinutes(w!.to));
+      for (const c of week.filter((c) => c.day === s.day)) expect(toMinutes(s.end) <= toMinutes(c.start) - 10 || toMinutes(s.start) >= toMinutes(c.end) + 10).toBe(true);
+    }
+    // Saturday counts although "weekends" is off: the student ticked it.
+    expect(r.sessions.some((s) => s.day === 5)).toBe(true);
+    // Too little time chosen: what doesn't fit is reported, not squeezed in elsewhere.
+    expect(r.summary.unplacedSessions).toBeGreaterThan(0);
+  });
 });
+

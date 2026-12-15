@@ -12,7 +12,7 @@ Once a study plan is built, the plan screen also shows the whole week as a pictu
 | M2 Accounts + sync | Code done and unit-tested against an in-memory server: Google and email-link sign-in, sync engine (pull, then push the outbox; last write wins), "Merge / Use account data" on first sign-in, sign-out with or without removing local data, `appwrite.json`. The §16 checks pass against the real project (`pnpm e2e:live`): phone → laptop and back in one sync each, offline edits upload by themselves when back online, and a second account sees none of the first's records. Still to try by hand: the real Google and email-link sign-in, and the "Merge / Use account data" choice that follows. |
 | M3 Background reminders | Not started. Needs VAPID keys and the `send-reminders` function. The shared rules are in `packages/core/src/reminders.ts`. |
 | M6 Free AI | In progress (SPEC §11). **Done:** `functions/ai-gateway` (Gemini, Groq and Claude adapters, routing and fallback, daily caps, monthly quotas, cache, answer checks, budget, cost logs), **F1 Snap your timetable** (photo, PDF or Word `.docx`; setup, Add, Settings) **F2 Quick add** (Week, Deadlines) **F3 Why this plan?** (Study plan) and **F5 Quiz taster** (Quiz tab; quizzes stay on the device), tested with the models mocked. Deployed to Appwrite; one real Word timetable has been uploaded live (read by Groq). A file covering several classes asks which one is yours. **Not yet:** Quick add tried live; the quiz deployed; the "done" tick and F4 recap; "Report a mistake"; beta consent and under-18 notice at sign-up. |
-| M7 Plus | Started. **Done:** P1 **Exam countdown planner** (`/exam`, rules in `packages/core/src/exam.ts`, topics read by the gateway's `examTopics`), kept on the device only. Hidden until `NEXT_PUBLIC_PLUS_FOR_ALL=1` (app) and `PLUS_FOR_ALL=1` (function) open Plus for testing; both must be empty once it is on sale. **Not yet:** payments, entitlements, trial, reminders for exam sessions, P2–P4. |
+| M7 Plus | Started. **Done:** P1 **Exam countdown planner** (`/exam`, rules in `packages/core/src/exam.ts`, topics read by the gateway's `examTopics`), kept on the device only. Hidden until `NEXT_PUBLIC_PLUS_FOR_ALL=1` (app) and `PLUS_FOR_ALL=1` (function) open Plus for testing; both must be empty once it is on sale. **Payments (built, not live):** `/plus` sells a week (500 F), a month (2,000 F) and a 6-week exam pass (2,500 F) by MTN MoMo or Orange Money through Notch Pay; `functions/billing` starts the payment, confirms it with Notch Pay (from the app's checks and from Notch Pay's signed webhook) and writes an `entitlements` row; the gateway and the app read Plus from there. During launch `/plus` shows checkout only at `/plus?test=1`. **Not yet:** trial, referral, reminders before Plus ends, reminders for exam sessions, P2–P4. |
 | M5 French | Done: switch in Settings and on the first setup step; a French browser starts in French. Texts in `apps/web/messages/{en,fr}.json` (a test keeps them in step). Pages are built in English and `components/LanguageProvider.tsx` swaps in French, offline too. |
 
 ## Known gaps
@@ -55,6 +55,18 @@ pnpm e2e          # checks the built site: 360 and 1280 px, both languages and t
 ```
 
 The footer's contact address is `CONTACT_EMAIL` in `lib/site.ts`. The price section says Plus is free during launch: change it when `PLUS_FOR_ALL` is turned off.
+
+## Payments (`functions/billing`)
+
+Plus is paid by Mobile Money through [Notch Pay](https://notchpay.co). The function needs two variables (see `functions/billing/.env.example`), set in **Functions → billing → Settings**: `NOTCHPAY_PUBLIC_KEY` and `NOTCHPAY_WEBHOOK_SECRET`. Use the sandbox keys until Plus is on sale; Notch Pay's test numbers are 670000000 (MTN, approves), 670000002 (MTN, fails) and 690000000 (Orange, approves).
+
+In the Notch Pay Business Suite, add a webhook to the function's address for the `payment.complete`, `payment.failed`, `payment.canceled` and `payment.expired` events. The app also asks the function every 4 seconds while it waits, so a payment is confirmed even if a webhook is late.
+
+```bash
+pnpm --filter @timetable/fn-billing build   # bundles to functions/billing/dist/main.js
+```
+
+Before charging real money: switch both variables to the live keys, and empty `PLUS_FOR_ALL` (gateway) and `NEXT_PUBLIC_PLUS_FOR_ALL` (app), so `/plus` shows checkout to everyone.
 
 ## Hosting
 

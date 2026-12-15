@@ -5,7 +5,7 @@
 import { AI_LIMITS, aiPeriod, aiResetsOn, type AiFeature } from "@timetable/core";
 import { appwrite, errorInfo, tables } from "../appwrite/client";
 import { appwriteConfig } from "../appwrite/config";
-import { PLAN } from "../plan";
+import { currentPlan } from "../plan";
 
 export const FUNCTION_ID = "ai-gateway";
 /** Text answers take a second or two, photos much longer: ask often at first, then slow down. */
@@ -135,7 +135,7 @@ export async function fetchQuota(feature: AiFeature, userId: string, now = Date.
       total: false,
     });
     const used = Number((res.rows[0] as { count?: unknown } | undefined)?.count) || 0;
-    const limit = AI_LIMITS[feature][PLAN];
+    const limit = AI_LIMITS[feature][await currentPlan()];
     return { limit, remaining: Math.max(0, limit - used), resetsOn: aiResetsOn(feature, now) };
   } catch {
     return null;
