@@ -22,6 +22,11 @@ export interface Target {
 export interface Config {
   /** Throws a "config" ProviderError when the tier isn't set up. */
   target(tier: Tier | "fallback"): Target;
+  /**
+   * Other models for photos and PDFs, tried in order when the first is overloaded (AI_PROVIDER_FILES_FALLBACK,
+   * AI_MODEL_FILES_FALLBACK = "model-a,model-b"). Each model has its own capacity at the provider. Empty if not set up.
+   */
+  filesFallback(): Target[];
   /** Requests a day the provider allows; null = not watched. */
   dailyCap(provider: string): number | null;
   /** USD a month; null = no budget. */
@@ -67,6 +72,18 @@ export function readConfig(env: Env): Config {
       const make = adapters[provider];
       if (!make) throw new ProviderError("config", `unknown provider "${provider}" in AI_PROVIDER_${name}`);
       return { provider, model: key(`AI_MODEL_${name}`), complete: make() };
+    },
+    filesFallback() {
+      const provider = env.AI_PROVIDER_FILES_FALLBACK?.trim();
+      const models = (env.AI_MODEL_FILES_FALLBACK ?? "").split(",").map((m) => m.trim()).filter(Boolean);
+      const make = provider ? adapters[provider] : undefined;
+      if (!make || !models.length) return [];
+      try {
+        const complete = make();
+        return models.map((model) => ({ provider: provider!, model, complete }));
+      } catch {
+        return []; // its key isn't set
+      }
     },
     dailyCap: (provider) => positive(env[`AI_DAILY_CAP_${provider.toUpperCase()}`]),
     monthlyBudget: positive(env.AI_MONTHLY_BUDGET),

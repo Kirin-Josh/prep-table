@@ -17,7 +17,8 @@ function setup(answer: () => unknown, plan: AiPlan = "plus") {
   const model = vi.fn<Complete>(async () => done(answer()));
   const store = memoryStore();
   const d: Deps = {
-    config: { target: (t) => (t !== "fallback" && tiers.push(t), { provider: "p", model: "m", complete: model }), dailyCap: () => null, monthlyBudget: null, prices: {}, plusForAll: false },
+    config: { target: (t) => (t !== "fallback" && tiers.push(t), { provider: "p", model: "m", complete: model }), filesFallback: () => [],
+ dailyCap: () => null, monthlyBudget: null, prices: {}, plusForAll: false },
     store,
     now: () => NOW,
     log: () => {},

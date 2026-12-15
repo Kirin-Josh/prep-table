@@ -20,7 +20,7 @@ const done = (text: string, over: Partial<Completion> = {}): Completion => ({ te
 const body = (over: object = {}) => ({ feature: "snap", input: { target: "classes", mediaType: "image/png", data: "iVBORw0KGgo=", locale: "fr", ...over } });
 
 /** `gem` answers for gemini (photos, and the text fallback), `groq` for groq. */
-function setup(gem: Complete, opts: { groq?: Complete; caps?: Record<string, number>; budget?: number; prices?: Config["prices"] } = {}) {
+function setup(gem: Complete, opts: { groq?: Complete; lite?: Complete; caps?: Record<string, number>; budget?: number; prices?: Config["prices"] } = {}) {
   const store = memoryStore();
   const log = vi.fn();
   const g: Target = { provider: "gemini", model: "gem", complete: gem };
@@ -28,6 +28,7 @@ function setup(gem: Complete, opts: { groq?: Complete; caps?: Record<string, num
   const d: Deps = {
     config: {
       target: (t) => (t === "vision" || t === "fallback" ? g : q),
+      filesFallback: () => (opts.lite ? [g, { provider: "gemini", model: "lite", complete: opts.lite }] : []),
       dailyCap: (p) => opts.caps?.[p] ?? null,
       monthlyBudget: opts.budget ?? null,
       prices: opts.prices ?? {},
@@ -246,6 +247,20 @@ describe("ask: routing between providers", () => {
     await expect(ask(q, d)).rejects.toThrow(PausedError);
   });
 
+  it("a photo goes to another model when the first is overloaded, never to a provider that can't read it", async () => {
+    const groq = vi.fn<Complete>(async () => done("groq"));
+    const lite = vi.fn<Complete>(async () => done(good));
+    const overloaded = vi.fn<Complete>(async () => Promise.reject(new ProviderError("server", "high demand")));
+    const { d, log } = setup(overloaded, { groq, lite });
+    const r = await handle("u1", body(), d);
+    expect(r.status).toBe(200);
+    expect(overloaded).toHaveBeenCalledTimes(1);
+    expect(lite).toHaveBeenCalledTimes(1);
+    expect(lite.mock.calls[0]![0]).toMatchObject({ model: "lite", files: [expect.anything()] });
+    expect(groq).not.toHaveBeenCalled();
+    expect(log.mock.calls.map((c) => JSON.parse(c[0]).model)).toEqual(["gem", "lite"]);
+  });
+
   it("photos pause at 95 % of the vision provider's cap", async () => {
     const { d, store } = setup(async () => done(good), { caps: { gemini: 100 } });
     store.counts.set(`_provider|gemini|${providerDay("gemini", NOW)}`, 95);
@@ -354,6 +369,13 @@ describe("readConfig", () => {
     expect(c.dailyCap("groq")).toBeNull();
     expect(c.monthlyBudget).toBeNull();
     expect(readConfig({ AI_PROVIDER_VISION: "anthropic", AI_MODEL_VISION: "claude-opus-5-5", ANTHROPIC_API_KEY: "k" }).target("vision").provider).toBe("anthropic");
+  });
+
+  it("reads the models for photos when the first is overloaded, and none when not set up", () => {
+    const c = readConfig({ GEMINI_API_KEY: "k", AI_PROVIDER_FILES_FALLBACK: "gemini", AI_MODEL_FILES_FALLBACK: " lite , flash " });
+    expect(c.filesFallback().map((t) => [t.provider, t.model])).toEqual([["gemini", "lite"], ["gemini", "flash"]]);
+    expect(readConfig({ GEMINI_API_KEY: "k" }).filesFallback()).toEqual([]);
+    expect(readConfig({ AI_PROVIDER_FILES_FALLBACK: "gemini", AI_MODEL_FILES_FALLBACK: "lite" }).filesFallback()).toEqual([]);
   });
 
   it("names what is missing", () => {

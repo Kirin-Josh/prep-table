@@ -766,6 +766,8 @@ AI_MODEL_FAST=               # small Groq model ID, from the Groq console
 AI_MODEL_VISION=             # Gemini Flash-class model ID, from Google AI Studio
 AI_MODEL_REASONING=          # larger Groq model ID
 AI_MODEL_FALLBACK=           # Gemini model ID for text fallback
+AI_PROVIDER_FILES_FALLBACK=  # photos/PDFs when the first model is overloaded: a provider that reads files
+AI_MODEL_FILES_FALLBACK=     # its models, comma-separated; the first one that isn't the busy model is used
 # Phase 2: set the providers to anthropic (or another paid API) and add its key
 AI_MONTHLY_BUDGET=           # in USD
 ```

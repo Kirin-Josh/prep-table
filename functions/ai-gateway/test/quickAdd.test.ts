@@ -15,6 +15,7 @@ function deps(groq: Complete, gem: Complete = groq): Deps {
   return {
     config: {
       target: (t) => (t === "fast" ? { provider: "groq", model: "q", complete: groq } : { provider: "gemini", model: "g", complete: gem }),
+      filesFallback: () => [],
       dailyCap: () => null,
       monthlyBudget: null,
       prices: {},

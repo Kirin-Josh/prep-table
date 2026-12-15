@@ -58,7 +58,8 @@ describe("why this plan", () => {
     const model = vi.fn<Complete>(async () => done(EN));
     const store = memoryStore();
     const d: Deps = {
-      config: { target: () => ({ provider: "groq", model: "m", complete: model }), dailyCap: () => null, monthlyBudget: null, prices: {}, plusForAll: false },
+      config: { target: () => ({ provider: "groq", model: "m", complete: model }), filesFallback: () => [],
+ dailyCap: () => null, monthlyBudget: null, prices: {}, plusForAll: false },
       store,
       now: () => NOW,
       log: () => {},

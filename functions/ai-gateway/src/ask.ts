@@ -48,9 +48,12 @@ async function load(provider: string, d: AskDeps): Promise<number> {
   return cap ? (await d.store.get(PROVIDER, provider, providerDay(provider, d.now()))) / cap : 0;
 }
 
-/** The other provider for a text question, or null. Files never go to a fallback. */
+/**
+ * Who answers when the first is overloaded, or null. Text goes to the other provider. Photos and PDFs stay
+ * with providers that read them: another model, which has its own capacity.
+ */
 function fallbackFor(q: Question, primary: Target, d: AskDeps): Target | null {
-  if (q.files?.length) return null;
+  if (q.files?.length) return d.config.filesFallback().find((t) => t.provider !== primary.provider || t.model !== primary.model) ?? null;
   try {
     const f = d.config.target("fallback");
     return f.provider === primary.provider ? null : f;
