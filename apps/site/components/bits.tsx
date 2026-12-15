@@ -10,7 +10,7 @@ export function Icon({ name, size, className }: { name: "arr" | "tick"; size?: n
   );
 }
 
-/** The orange label for the moment the AI has finished. `at`: when it appears in the demo (ms). */
+/** The orange label for the moment Preptable has finished. `at`: when it appears in the demo (ms). */
 export function Done({ children, at, style }: { children: ReactNode; at?: number; style?: CSSProperties }) {
   return (
     <span className="done" data-at={at} style={style}>
