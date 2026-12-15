@@ -34,6 +34,9 @@ function memoryStore() {
   return { store, payments, ents };
 }
 
+/** Like Notch Pay: it names each payment itself and finds it only by that name. */
+const theirs = (ours: string) => `trx.test_${ours.slice(3)}`;
+
 function fakeNotch() {
   const txs = new Map<string, Tx>();
   const charges: Parameters<NotchPay["charge"]>[0][] = [];
@@ -42,7 +45,8 @@ function fakeNotch() {
     async charge(p) {
       if (refuse) throw refuse;
       charges.push(p);
-      txs.set(p.reference, { reference: p.reference, amount: p.amount, currency: "XAF", status: "processing" });
+      txs.set(theirs(p.reference), { reference: theirs(p.reference), merchant_reference: p.reference, trxref: p.reference, amount: p.amount, currency: "XAF", status: "processing" });
+      return theirs(p.reference);
     },
     async get(ref) {
       const t = txs.get(ref);
@@ -74,13 +78,13 @@ const startWeek = async (user = "u1") => {
   expect(a.status).toBe(200);
   return (a.body as { reference: string }).reference;
 };
-const complete = (ref: string) => np.txs.set(ref, { ...np.txs.get(ref)!, status: "complete" });
+const complete = (ref: string) => np.txs.set(theirs(ref), { ...np.txs.get(theirs(ref))!, status: "complete" });
 
 describe("billing", () => {
   it("starts a payment: the right amount and channel, the number as Notch Pay wants it", async () => {
     const ref = await startWeek();
     expect(np.charges).toEqual([{ reference: ref, amount: 500, phone: "+237670000000", operator: "mtn", description: "Preptable Plus, 1 week" }]);
-    expect(mem.payments.get(ref)).toMatchObject({ userId: "u1", product: "week", amount: 500, status: "pending" });
+    expect(mem.payments.get(ref)).toMatchObject({ userId: "u1", product: "week", amount: 500, status: "pending", providerRef: `trx.test_${ref.slice(3)}` });
   });
 
   it("refuses strangers, bad numbers and unknown products", async () => {
@@ -127,21 +131,21 @@ describe("billing", () => {
 
   it("a refused or abandoned payment gives nothing", async () => {
     const ref = await startWeek();
-    np.txs.set(ref, { ...np.txs.get(ref)!, status: "canceled" });
+    np.txs.set(theirs(ref), { ...np.txs.get(theirs(ref))!, status: "canceled" });
     expect((await ask("u1", { action: "check", reference: ref })).body).toEqual({ status: "failed" });
     expect(mem.ents.size).toBe(0);
   });
 
   it("never gives Plus for less than the price", async () => {
     const ref = await startWeek();
-    np.txs.set(ref, { reference: ref, amount: 100, currency: "XAF", status: "complete" });
+    np.txs.set(theirs(ref), { reference: theirs(ref), merchant_reference: ref, amount: 100, currency: "XAF", status: "complete" });
     expect((await ask("u1", { action: "check", reference: ref })).body).toEqual({ status: "pending" });
     expect(mem.ents.size).toBe(0);
   });
 
   it("the webhook gives Plus, but only with Notch Pay's signature and its confirmation", async () => {
     const ref = await startWeek();
-    const event = { id: "evt_1", type: "payment.complete", data: { reference: ref, amount: 500, currency: "XAF", status: "complete" } };
+    const event = { id: "evt_1", type: "payment.complete", data: { reference: theirs(ref), merchant_reference: ref, trxref: ref, amount: 500, currency: "XAF", status: "complete" } };
     // A forged message: wrong signature.
     expect((await hook(event, "guess")).status).toBe(401);
     // Signed, but Notch Pay says it isn't complete: nothing.
@@ -154,7 +158,7 @@ describe("billing", () => {
     await hook(event);
     expect(mem.ents.size).toBe(1);
     // Someone else's reference: fine, nothing done.
-    expect((await hook({ ...event, data: { reference: "other" } })).status).toBe(200);
+    expect((await hook({ ...event, data: { reference: "trx.other", merchant_reference: "other" } })).status).toBe(200);
   });
 
   it("checks signatures as hex HMAC-SHA256 of the raw body", () => {

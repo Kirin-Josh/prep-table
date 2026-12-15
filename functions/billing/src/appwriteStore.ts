@@ -20,7 +20,7 @@ export function appwriteStore(db: TablesDB, databaseId: string): Store {
     async getPayment(id) {
       try {
         const r = (await db.getRow({ databaseId, tableId: PAYMENTS, rowId: id })) as unknown as Payment & { $id: string };
-        return { id: r.$id, userId: r.userId, product: r.product, operator: r.operator, amount: r.amount, status: r.status, createdAt: r.createdAt, paidAt: r.paidAt ?? null };
+        return { id: r.$id, userId: r.userId, product: r.product, operator: r.operator, amount: r.amount, status: r.status, createdAt: r.createdAt, paidAt: r.paidAt ?? null, providerRef: r.providerRef ?? null };
       } catch (e) {
         if (code(e) === 404) return null;
         throw e;

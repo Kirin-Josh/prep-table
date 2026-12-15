@@ -5,16 +5,21 @@ const API = "https://api.notchpay.co";
 
 export type TxStatus = "pending" | "processing" | "complete" | "failed" | "canceled" | "expired";
 export interface Tx {
+  /** Notch Pay's own reference ("trx.…"): the only one its API finds a payment by. */
   reference: string;
+  /** Ours (pt_…), given when the payment was created. */
+  merchant_reference?: string;
+  trxref?: string;
   amount: number;
   currency: string;
   status: TxStatus;
 }
 
 export interface NotchPay {
-  /** Creates the payment, then asks the network to send the approval prompt to the phone. */
-  charge(p: { reference: string; amount: number; phone: string; operator: Operator; description: string }): Promise<void>;
-  get(reference: string): Promise<Tx>;
+  /** Creates the payment, then asks the network to send the approval prompt to the phone. Returns Notch Pay's reference. */
+  charge(p: { reference: string; amount: number; phone: string; operator: Operator; description: string }): Promise<string>;
+  /** By Notch Pay's reference. */
+  get(notchReference: string): Promise<Tx>;
 }
 
 export class NotchPayError extends Error {
@@ -41,8 +46,11 @@ export function notchPay(publicKey: string, fetcher: typeof fetch = fetch, base 
   };
   return {
     async charge({ reference, amount, phone, operator, description }) {
-      await call("POST", "/payments", { amount, currency: "XAF", customer: { phone }, reference, description });
-      await call("POST", `/payments/${encodeURIComponent(reference)}`, { channel: `cm.${operator}`, data: { phone } });
+      const created = await call("POST", "/payments", { amount, currency: "XAF", customer: { phone }, reference, description });
+      const theirs = created.transaction?.reference;
+      if (!theirs) throw new NotchPayError(502, "no reference");
+      await call("POST", `/payments/${encodeURIComponent(theirs)}`, { channel: `cm.${operator}`, data: { phone } });
+      return theirs;
     },
     async get(reference) {
       const { transaction } = await call("GET", `/payments/${encodeURIComponent(reference)}`);

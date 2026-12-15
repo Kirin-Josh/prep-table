@@ -10,6 +10,8 @@ export interface Payment {
   status: PaymentStatus;
   createdAt: number;
   paidAt: number | null;
+  /** Notch Pay's reference for it, once created there. */
+  providerRef: string | null;
 }
 export interface Entitlement {
   startsAt: number;
@@ -20,7 +22,7 @@ export interface Entitlement {
 export interface Store {
   createPayment(p: Payment): Promise<void>;
   getPayment(id: string): Promise<Payment | null>;
-  setPayment(id: string, patch: Partial<Pick<Payment, "status" | "paidAt">>): Promise<void>;
+  setPayment(id: string, patch: Partial<Pick<Payment, "status" | "paidAt" | "providerRef">>): Promise<void>;
   /** The student's entitlements that haven't ended. */
   entitlements(userId: string, now: number): Promise<Entitlement[]>;
   /** One per payment, with the payment's id: false if it exists already (the payment was settled twice). */

@@ -920,6 +920,14 @@
                     "min": 0,
                     "max": 9007199254740991,
                     "default": null
+                },
+                {
+                    "key": "providerRef",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": null
                 }
             ],
             "indexes": [

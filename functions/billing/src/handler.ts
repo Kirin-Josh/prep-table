@@ -71,10 +71,12 @@ async function start(userId: string, body: Record<string, unknown>, d: Deps, not
     status: "pending",
     createdAt: d.now(),
     paidAt: null,
+    providerRef: null,
   };
   await d.store.createPayment(payment);
   try {
-    await notch.charge({ reference: payment.id, amount: payment.amount, phone, operator: payment.operator, description: DESCRIPTION[product] });
+    const providerRef = await notch.charge({ reference: payment.id, amount: payment.amount, phone, operator: payment.operator, description: DESCRIPTION[product] });
+    await d.store.setPayment(payment.id, { providerRef });
   } catch (e) {
     await d.store.setPayment(payment.id, { status: "failed" });
     d.log(`charge failed for ${payment.id}: ${e instanceof Error ? e.message : String(e)}`);
@@ -89,9 +91,10 @@ async function check(userId: string, reference: string, d: Deps, notch: NotchPay
   const payment = await d.store.getPayment(reference);
   if (!payment || payment.userId !== userId) return json(404, { error: "not_found" });
   if (payment.status !== "pending") return json(200, await result(payment, d));
+  if (!payment.providerRef) return json(200, { status: "pending" });
   let tx: Tx;
   try {
-    tx = await notch.get(reference);
+    tx = await notch.get(payment.providerRef);
   } catch (e) {
     d.log(`status check failed for ${reference}: ${e instanceof Error ? e.message : String(e)}`);
     return json(200, { status: "pending" });
@@ -101,24 +104,28 @@ async function check(userId: string, reference: string, d: Deps, notch: NotchPay
 
 async function webhook(bodyText: string, signature: string, d: Deps): Promise<Answer> {
   if (!signatureOk(bodyText, signature, d.webhookSecret)) return json(401, { error: "signature" });
-  let reference: unknown;
+  let data: { reference?: unknown; merchant_reference?: unknown; trxref?: unknown } | undefined;
   try {
-    reference = (JSON.parse(bodyText) as { data?: { reference?: unknown } }).data?.reference;
+    data = (JSON.parse(bodyText) as { data?: typeof data }).data;
   } catch {
     return json(400, { error: "bad_request" });
   }
-  // Events about other things (transfers…) or other shops' references: nothing to do, but say so politely.
-  const payment = typeof reference === "string" ? await d.store.getPayment(reference) : null;
+  // Ours is the merchant reference; Notch Pay's own ("trx.…") is in `reference`.
+  const ours = [data?.merchant_reference, data?.trxref].find((r): r is string => typeof r === "string" && r.startsWith("pt_"));
+  // Events about other things (transfers…) or other shops' payments: nothing to do, but say so politely.
+  const payment = ours ? await d.store.getPayment(ours) : null;
   if (!payment || payment.status !== "pending" || !d.notch) return json(200, { ok: true });
   // Trust the API, not the message: ask Notch Pay what happened. A failure here is retried by Notch Pay.
-  await settle(payment, await d.notch.get(payment.id), d);
+  const theirs = payment.providerRef ?? (typeof data?.reference === "string" ? data.reference : null);
+  if (!theirs) return json(200, { ok: true });
+  await settle(payment, await d.notch.get(theirs), d);
   return json(200, { ok: true });
 }
 
 /** Applies Notch Pay's answer to a pending payment. Safe to run twice: the entitlement has the payment's id. */
 export async function settle(payment: Payment, tx: Tx, d: Deps): Promise<Payment> {
   if (tx.status === "complete") {
-    if (tx.reference !== payment.id || tx.currency !== "XAF" || Number(tx.amount) < payment.amount) {
+    if ((tx.merchant_reference ?? tx.trxref) !== payment.id || tx.currency !== "XAF" || Number(tx.amount) < payment.amount) {
       d.log(`payment ${payment.id} doesn't match Notch Pay's: ${tx.amount} ${tx.currency}`);
       return payment;
     }
