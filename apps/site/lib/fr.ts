@@ -128,6 +128,7 @@ export const fr: Text = {
       amount: "2 000 FCFA",
       per: "par mois",
       alt: "ou 500 FCFA par semaine",
+      pass: ["Pass examen :", "2 500 FCFA pour 6 semaines de Plus, pour réviser un examen."],
       items: ["Tout ce qu’il y a dans Gratuit", "Plan d’examen avec l’IA", "10 quiz de l’IA par semaine", "60 emplois du temps lus par l’IA par mois", "300 ajouts rapides avec l’IA par mois"],
     },
   },

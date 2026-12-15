@@ -126,6 +126,7 @@ export const en = {
       amount: "2,000 FCFA",
       per: "a month",
       alt: "or 500 FCFA a week",
+      pass: ["Exam pass:", "2,500 FCFA for 6 weeks of Plus, to revise for an exam."],
       items: ["Everything in Free", "AI exam planner", "10 AI quizzes a week", "60 AI timetable uploads a month", "300 AI quick adds a month"],
     },
   },

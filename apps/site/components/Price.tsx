@@ -42,6 +42,9 @@ export function Price({ lang }: { lang: Lang }) {
             </p>
             <p className="alt">{p.plus.alt}</p>
             {list(p.plus.items)}
+            <p className="pass">
+              <strong>{p.plus.pass[0]}</strong> {p.plus.pass[1]}
+            </p>
             <a className="btn" href={APP_URL}>
               {t.tryShort}
             </a>

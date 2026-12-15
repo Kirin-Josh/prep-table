@@ -621,7 +621,7 @@ Why these: they are cheap (short text, or one image), they remove real friction 
 | --- | --- |
 | Plus, 1 week | 500 XAF |
 | Plus, 1 month | 2,000 XAF |
-| Exam pass, 6 weeks | To decide: the first idea, 1,500 XAF, is now less than one month |
+| Exam pass, 6 weeks | 2,500 XAF |
 
 - Payment by **MTN MoMo and Orange Money** through a Cameroonian payment aggregator (choose one that supports both, webhooks, and sandbox testing); card payment optional.
 - Flow: `/plus` → choose product → enter phone number → provider sends a payment prompt to the phone → `billing-webhook` verifies the signature, marks `Payment` paid and creates the `Entitlement`. The client polls until the entitlement appears (timeout 3 min, then "We'll notify you when it's confirmed").
