@@ -2,7 +2,7 @@ export const APP_URL = "https://preptable.appwrite.network";
 /** Where this site itself is hosted; used in sharing images and language links. Set it when building for the web. */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001";
 /** Shown in the footer once it is filled in. */
-export const CONTACT_EMAIL = "";
+export const CONTACT_EMAIL = "getpreptable@gmail.com";
 
 export type Lang = "en" | "fr";
 export const LANG_KEY = "pt-lang";

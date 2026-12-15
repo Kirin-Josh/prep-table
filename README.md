@@ -54,7 +54,7 @@ pnpm og           # remakes the sharing images from the built page
 pnpm e2e          # checks the built site: 360 and 1280 px, both languages and themes
 ```
 
-The footer shows a contact address once `CONTACT_EMAIL` is set in `lib/site.ts`. The price section says Plus is free during launch: change it when `PLUS_FOR_ALL` is turned off.
+The footer's contact address is `CONTACT_EMAIL` in `lib/site.ts`. The price section says Plus is free during launch: change it when `PLUS_FOR_ALL` is turned off.
 
 ## Hosting
 
