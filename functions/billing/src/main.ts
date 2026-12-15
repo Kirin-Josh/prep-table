@@ -29,7 +29,11 @@ export default async ({ req, res, log, error }: Ctx) => {
 
   // Appwrite's own schedule (paid plans), or the outside timer with its secret.
   const cron = req.headers["x-cron-secret"];
-  if (cron !== undefined && !cronOk(cron, process.env.CRON_SECRET?.trim() ?? "")) return res.json({ error: "unauthorized" }, 401);
+  if (cron !== undefined && !cronOk(cron.trim(), process.env.CRON_SECRET?.trim() ?? "")) {
+    // Lengths only, never the values: enough to tell a missing variable, a short one or a typo apart.
+    log(`timer refused: header ${cron.trim().length} characters, CRON_SECRET ${process.env.CRON_SECRET?.trim().length ?? 0} (16 or more needed)`);
+    return res.json({ error: "cron_secret" }, 401);
+  }
   if (req.headers["x-appwrite-trigger"] === "schedule" || cron !== undefined) {
     const vapid = vapidDetails();
     if (!vapid) return res.json({ skipped: "no VAPID keys" });
