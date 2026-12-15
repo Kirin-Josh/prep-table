@@ -749,8 +749,8 @@
       "body": "Type a class the way you’d say it, like “Maths Mon 8–10, A12”. AI fills in the details."
     },
     "add": {
-      "title": "Add your classes",
-      "body": "Type a class in, or upload a photo, PDF or Word file of your whole timetable."
+      "title": "Upload your timetable",
+      "body": "Tap + to upload a photo, PDF or Word file of your whole timetable: AI reads it for you. You can also type a class in."
     },
     "plan": {
       "title": "Study plan",
@@ -768,6 +768,10 @@
     "profile": {
       "title": "Profile",
       "body": "Sign in here to use AI and keep your timetable on all your devices."
+    },
+    "settings": {
+      "title": "Settings",
+      "body": "Switch between English and French here, and change the theme and reminders. You can also upload your timetable or show this intro again."
     }
   }
 }

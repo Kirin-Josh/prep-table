@@ -6,7 +6,7 @@ import { PLAN } from "@/lib/plan";
 import { btn, cx } from "./ui";
 
 /** Each step points at the element with the same data-tour. Steps whose button isn't on this screen are left out. */
-const STEPS = ["week", "quickAdd", "add", "plan", "notes", "deadlines", "profile"] as const;
+const STEPS = ["week", "add", "quickAdd", "plan", "notes", "deadlines", "profile", "settings"] as const;
 type Step = (typeof STEPS)[number];
 
 const target = (step: Step) => document.querySelector<HTMLElement>(`[data-tour="${step}"]`);

@@ -8,10 +8,13 @@ test("37. first visit: a short tour points at every button, stays on screen, and
   await page.clock.install({ time: WED_0900 });
   await page.goto("/");
   await expect(page).toHaveURL(/\/setup$/);
+  // Setup comes first: the tour waits until it is finished or skipped.
+  await page.waitForTimeout(800);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Skip setup" }).click();
   const intro = page.getByRole("dialog");
 
-  const titles = ["Your week", "Quick add", "Add your classes", "Study plan", "Quiz", "Deadlines", "Profile"];
+  const titles = ["Your week", "Upload your timetable", "Quick add", "Study plan", "Quiz", "Deadlines", "Profile", "Settings"];
   for (const [i, name] of titles.entries()) {
     await expect(intro.getByRole("heading", { name })).toBeVisible();
     await expect(intro.getByText(`${i + 1} of ${titles.length}`)).toBeVisible();

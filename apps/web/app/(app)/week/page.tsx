@@ -117,7 +117,7 @@ function Week() {
             <button type="button" onClick={copy} aria-label={t("copy")} className={btn.icon}>
               <IconCopy />
             </button>
-            <Link href="/settings" aria-label={tr("nav.settings")} className={btn.icon}>
+            <Link href="/settings" data-tour="settings" aria-label={tr("nav.settings")} className={btn.icon}>
               <IconGear />
             </Link>
           </div>

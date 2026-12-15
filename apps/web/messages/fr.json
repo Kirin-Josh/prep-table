@@ -749,8 +749,8 @@
       "body": "Écris un cours comme tu le dirais, par exemple « Maths lundi 8h-10h, A12 ». L’IA complète les détails."
     },
     "add": {
-      "title": "Ajoute tes cours",
-      "body": "Écris un cours, ou envoie une photo, un PDF ou un fichier Word de tout ton emploi du temps."
+      "title": "Envoie ton emploi du temps",
+      "body": "Touche + pour envoyer une photo, un PDF ou un fichier Word de tout ton emploi du temps : l’IA le lit pour toi. Tu peux aussi écrire un cours."
     },
     "plan": {
       "title": "Révisions",
@@ -768,6 +768,10 @@
     "profile": {
       "title": "Profil",
       "body": "Connecte-toi ici pour utiliser l’IA et retrouver ton emploi du temps sur tous tes appareils."
+    },
+    "settings": {
+      "title": "Réglages",
+      "body": "Passe du français à l’anglais ici, et change le thème et les rappels. Tu peux aussi envoyer ton emploi du temps ou revoir cette intro."
     }
   }
 }
