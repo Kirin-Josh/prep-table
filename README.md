@@ -60,7 +60,7 @@ The footer's contact address is `CONTACT_EMAIL` in `lib/site.ts`. The price sect
 
 Plus is paid by Mobile Money through [Notch Pay](https://notchpay.co). The function needs two variables (see `functions/billing/.env.example`), set in **Functions → billing → Settings**: `NOTCHPAY_PUBLIC_KEY` and `NOTCHPAY_WEBHOOK_SECRET`. Use the sandbox keys until Plus is on sale; Notch Pay's test numbers are 670000000 (MTN, approves), 670000002 (MTN, fails) and 690000000 (Orange, approves).
 
-In the Notch Pay Business Suite, add a webhook to the function's address for the `payment.complete`, `payment.failed`, `payment.canceled` and `payment.expired` events. The app also asks the function every 4 seconds while it waits, so a payment is confirmed even if a webhook is late.
+In the Notch Pay Business Suite, add a webhook to the function's address, https://preptable-billing.fra.appwrite.run/, for the `payment.complete`, `payment.failed`, `payment.canceled` and `payment.expired` events. The app also asks the function every 4 seconds while it waits, so a payment is confirmed even if a webhook is late.
 
 ```bash
 pnpm --filter @timetable/fn-billing build   # bundles to functions/billing/dist/main.js
@@ -69,6 +69,8 @@ pnpm --filter @timetable/fn-billing build   # bundles to functions/billing/dist/
 Before charging real money: switch both variables to the live keys, and empty `PLUS_FOR_ALL` (gateway) and `NEXT_PUBLIC_PLUS_FOR_ALL` (app), so `/plus` shows checkout to everyone.
 
 ## Hosting
+
+Both functions (`ai-gateway`, `billing`) build on Appwrite from the GitHub branch: each one installs the workspace with pnpm and bundles itself (its entrypoint is `functions/<name>/dist/main.js`). A push doesn't redeploy them; start a new deployment from the branch.
 
 The app runs at https://preptable.appwrite.network on Appwrite Sites (site `preptable`), built from the `m6-free-ai` branch with `STATIC_EXPORT=1`, which writes plain files to `apps/web/out`. It isn't linked to GitHub: a push doesn't update it, so start a new deployment each time.
 
