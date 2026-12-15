@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { buildStudyPlan, planSubjects, toMinutes, type Class, type Comfort, type Focus, type FreeWindow, type PlanInputs, type Profile } from "@timetable/core";
+import { buildStudyPlan, DAY_PARTS, partsToWindows, planSubjects, windowsToParts, type Class, type Comfort, type DayPart, type Focus, type PlanInputs, type Profile } from "@timetable/core";
 import { useClasses, usePlanInputs, useProfile } from "@/lib/db/hooks";
 import { savePlan } from "@/lib/db/repo";
 import { newId } from "@/lib/ids";
@@ -11,8 +11,8 @@ import { dayNames, shortDate } from "@/lib/time";
 import { useToast } from "@/components/Toaster";
 import { btn, cx, ErrorText, Segmented, Stepper, subjectProps, Switch, TopBar } from "@/components/ui";
 
-/** What a day starts with when the student first chooses their own times: after school, and weekend mornings. */
-const DEFAULT_TIMES: FreeWindow[] = [0, 1, 2, 3, 4, 5, 6].map((d) => (d < 5 ? { from: "16:00", to: "19:00" } : { from: "09:00", to: "12:00" }));
+/** What the days start with when the student first chooses their own times: weekday evenings, weekend mornings. */
+const DEFAULT_PARTS = (weekends: boolean): DayPart[][] => [0, 1, 2, 3, 4, 5, 6].map((d) => (d < 5 ? ["evening"] : weekends ? ["morning"] : []));
 import { IconX } from "@/components/icons";
 
 const FOCUS: Focus[] = ["morning", "afternoon", "evening"];
@@ -48,26 +48,21 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
   const [hours, setHours] = useState(saved?.hoursPerWeek ?? 6);
   const [weekends, setWeekends] = useState(saved?.weekends ?? false);
   const [len, setLen] = useState<PlanInputs["sessionMinutes"]>(saved?.sessionMinutes ?? 60);
-  // Chosen times: the day's window, or null when that day is off. Kept while switching back and forth.
+  // Chosen times: the parts of each day the student is usually free. Kept while switching back and forth.
   const [choose, setChoose] = useState(Boolean(saved?.freeTime));
-  const [times, setTimes] = useState<(FreeWindow | null)[]>(() => saved?.freeTime ?? DEFAULT_TIMES.map((w, d) => (d < 5 || saved?.weekends ? w : null)));
-  const [lastTimes, setLastTimes] = useState<FreeWindow[]>(() => DEFAULT_TIMES.map((w, d) => saved?.freeTime?.[d] ?? w));
+  const [parts, setParts] = useState<DayPart[][]>(() => saved?.freeTime?.map(windowsToParts) ?? DEFAULT_PARTS(saved?.weekends ?? false));
   const days = dayNames(locale);
-  const setDay = (d: number, w: FreeWindow | null) => {
+  const shortDays = dayNames(locale, "short");
+  const togglePart = (d: number, p: DayPart) => {
     setError(null);
-    setTimes(times.map((x, i) => (i === d ? w : x)));
-    if (w) setLastTimes(lastTimes.map((x, i) => (i === d ? w : x)));
+    setParts(parts.map((x, i) => (i !== d ? x : x.includes(p) ? x.filter((y) => y !== p) : [...x, p])));
   };
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const build = async () => {
     setError(null);
-    if (choose) {
-      if (!times.some(Boolean)) return setError(t("freeNone"));
-      const short = times.findIndex((w) => w && toMinutes(w.to) - toMinutes(w.from) < len);
-      if (short >= 0) return setError(t("freeShort", { day: days[short]!, minutes: len }));
-    }
+    if (choose && !parts.some((p) => p.length)) return setError(t("freeNone"));
     setBusy(true);
     try {
       const now = Date.now();
@@ -80,7 +75,7 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
         hoursPerWeek: hours,
         weekends,
         sessionMinutes: len,
-        freeTime: choose ? times : null,
+        freeTime: choose ? parts.map(partsToWindows) : null,
         updatedAt: now,
       };
       const planId = newId();
@@ -176,39 +171,37 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
             ]}
           />
           {choose ? (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {days.map((name, d) => {
-                const w = times[d] ?? null;
-                return (
-                  <li key={d} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface py-1.5 pl-3 pr-2">
-                    <label className="flex min-h-11 flex-1 items-center gap-2.5 text-[15px] font-semibold">
-                      <input type="checkbox" className="h-5 w-5 accent-accent" checked={w !== null} onChange={(e) => setDay(d, e.target.checked ? lastTimes[d]! : null)} />
-                      {name}
-                    </label>
-                    {w && (
-                      <span className="flex items-center gap-1.5 text-sm text-muted">
-                        <input
-                          type="time"
-                          aria-label={t("from", { day: name })}
-                          value={w.from}
-                          onChange={(e) => e.target.value && setDay(d, { ...w, from: e.target.value })}
-                          className="h-11 rounded-xl border border-line bg-bg px-2 text-[15px] text-ink"
-                        />
-                        –
-                        <input
-                          type="time"
-                          aria-label={t("to", { day: name })}
-                          value={w.to}
-                          onChange={(e) => e.target.value && setDay(d, { ...w, to: e.target.value })}
-                          className="h-11 rounded-xl border border-line bg-bg px-2 text-[15px] text-ink"
-                        />
-                      </span>
-                    )}
+            <>
+              <p className="m-0 text-[13px] leading-[18px] text-muted">{t("partsHint")}</p>
+              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {days.map((name, d) => (
+                  <li key={d} role="group" aria-label={name} className="grid grid-cols-[2.75rem_repeat(3,minmax(0,1fr))] items-center gap-1.5">
+                    <span aria-hidden className={cx("text-sm font-semibold capitalize", !parts[d]!.length && "text-muted")}>
+                      {shortDays[d]}
+                    </span>
+                    {DAY_PARTS.map((p) => {
+                      const on = parts[d]!.includes(p);
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          aria-pressed={on}
+                          aria-label={t("partOf", { day: name, part: t(`focus.${p}`) })}
+                          onClick={() => togglePart(d, p)}
+                          className={cx(
+                            "min-h-11 rounded-xl border px-1 text-[13px] font-semibold",
+                            on ? "border-ink bg-ink text-surface" : "border-line bg-surface text-muted",
+                          )}
+                        >
+                          {t(`focus.${p}`)}
+                        </button>
+                      );
+                    })}
                   </li>
-                );
-              })}
-              <li className="text-[13px] leading-[18px] text-muted">{t("freeHint")}</li>
-            </ul>
+                ))}
+              </ul>
+              <p className="m-0 text-[13px] leading-[18px] text-muted">{t("freeHint")}</p>
+            </>
           ) : (
             <>
               <h3 className="m-0 mt-1 text-sm font-semibold">{t("focusQ")}</h3>

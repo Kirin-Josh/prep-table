@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStudyPlan, splitByWeight, toMinutes, type Class } from "../src";
+import { buildStudyPlan, partsToWindows, splitByWeight, toMinutes, windowsToParts, type Class } from "../src";
 import { at, cls, ids, inputs } from "./helpers";
 
 const week: Class[] = [
@@ -123,5 +123,31 @@ describe("isStudy", () => {
     // Too little time chosen: what doesn't fit is reported, not squeezed in elsewhere.
     expect(r.summary.unplacedSessions).toBeGreaterThan(0);
   });
+
+  it("parts of the day: a morning and an evening, with the afternoon left out, on chosen days only", () => {
+    const freeTime = [partsToWindows(["morning", "evening"]), null, partsToWindows(["afternoon"]), null, null, null, partsToWindows(["afternoon", "evening"])];
+    const r = buildStudyPlan(week, inputs({ levels: { Maths: 2, Physics: 2, English: 2 }, hoursPerWeek: 14, sessionMinutes: 60, freeTime }), ctx());
+    const inPart = (s: Class, from: string, to: string) => toMinutes(s.start) >= toMinutes(from) && toMinutes(s.end) <= toMinutes(to);
+    expect(r.sessions.length).toBeGreaterThan(0);
+    for (const s of r.sessions) {
+      if (s.day === 0) expect(inPart(s, "06:00", "12:00") || inPart(s, "17:00", "21:30"), `${s.start}`).toBe(true);
+      else if (s.day === 2) expect(inPart(s, "12:00", "17:00")).toBe(true);
+      else if (s.day === 6) expect(inPart(s, "12:00", "21:30")).toBe(true);
+      else throw new Error(`session on day ${s.day}`);
+      for (const c of week.filter((c) => c.day === s.day)) expect(toMinutes(s.end) <= toMinutes(c.start) || toMinutes(s.start) >= toMinutes(c.end)).toBe(true);
+    }
+    expect(r.sessions.some((s) => s.day === 0 && toMinutes(s.start) < 12 * 60)).toBe(true);
+    expect(r.sessions.some((s) => s.day === 0 && toMinutes(s.start) >= 17 * 60)).toBe(true);
+  });
 });
 
+describe("parts of the day", () => {
+  it("joins touching parts and reads them back, also from an exact time saved earlier", () => {
+    expect(partsToWindows(["evening", "morning"])).toEqual([{ from: "06:00", to: "12:00" }, { from: "17:00", to: "21:30" }]);
+    expect(partsToWindows(["morning", "afternoon"])).toEqual([{ from: "06:00", to: "17:00" }]);
+    expect(partsToWindows([])).toBeNull();
+    expect(windowsToParts(partsToWindows(["morning", "evening"]))).toEqual(["morning", "evening"]);
+    expect(windowsToParts({ from: "16:00", to: "19:00" })).toEqual(["afternoon", "evening"]);
+    expect(windowsToParts(null)).toEqual([]);
+  });
+});

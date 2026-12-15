@@ -8,6 +8,34 @@ export const FOCUS_WINDOWS: Record<Focus, [number, number]> = {
   afternoon: [12 * 60, 17 * 60],
   evening: [17 * 60, 21 * 60 + 30],
 };
+/** The parts of the day a student can pick as study time: the same three as the focus question. */
+export type DayPart = Focus;
+export const DAY_PARTS: DayPart[] = ["morning", "afternoon", "evening"];
+type FreeDay = NonNullable<PlanInputs["freeTime"]>[number];
+
+/** A day of `freeTime` as a list of windows. */
+export function dayWindows(day: FreeDay | undefined): FreeWindow[] {
+  return !day ? [] : Array.isArray(day) ? day : [day];
+}
+
+/** The parts picked, as windows: touching parts are joined, so a session can run from afternoon into evening. */
+export function partsToWindows(parts: DayPart[]): FreeWindow[] | null {
+  const out: [number, number][] = [];
+  for (const p of DAY_PARTS.filter((x) => parts.includes(x))) {
+    const [from, to] = FOCUS_WINDOWS[p];
+    const last = out[out.length - 1];
+    if (last && last[1] === from) last[1] = to;
+    else out.push([from, to]);
+  }
+  return out.length ? out.map(([from, to]) => ({ from: toHHMM(from), to: toHHMM(to) })) : null;
+}
+
+/** The parts a saved day covers (any overlap counts), to show it again. */
+export function windowsToParts(day: FreeDay | undefined): DayPart[] {
+  const ws = dayWindows(day).map((w) => [toMinutes(w.from), toMinutes(w.to)] as const);
+  return DAY_PARTS.filter((p) => ws.some(([f, t]) => f < FOCUS_WINDOWS[p][1] && t > FOCUS_WINDOWS[p][0]));
+}
+
 const BUFFER = 10;
 const GAP_BETWEEN_SESSIONS = 10;
 export const STUDY_PREFIX = "Study: ";
@@ -103,28 +131,33 @@ interface Slot {
  * Free slots of `len` minutes around lessons and commitments with a 10-minute buffer: in the plan window,
  * or in the times the student chose for each day (`windows`, Monday first).
  */
-export function candidateSlots(classes: Class[], days: Day[], len: number, windows?: (FreeWindow | null)[] | null): Slot[] {
+export function candidateSlots(classes: Class[], days: Day[], len: number, windows?: PlanInputs["freeTime"]): Slot[] {
   const slots: Slot[] = [];
   for (const d of days) {
-    const w = windows?.[d];
-    if (windows && !w) continue;
-    const from = w ? toMinutes(w.from) : PLAN_WINDOW.from;
-    const to = w ? toMinutes(w.to) : PLAN_WINDOW.to;
-    const busy = classes
-      .filter((c) => c.day === d && c.planId === null && c.deletedAt === null)
-      .map((c) => [toMinutes(c.start) - BUFFER, toMinutes(c.end) + BUFFER] as [number, number])
-      .sort((a, b) => a[0] - b[0]);
-    let cursor = from;
-    const gaps: [number, number][] = [];
-    for (const [s, e] of busy) {
-      if (s > cursor) gaps.push([cursor, Math.min(s, to)]);
-      cursor = Math.max(cursor, e);
-      if (cursor >= to) break;
-    }
-    if (cursor < to) gaps.push([cursor, to]);
-    for (const [gs, ge] of gaps) {
-      for (let s = gs; s + len <= ge; s += len + GAP_BETWEEN_SESSIONS) slots.push({ day: d, start: s, end: s + len });
-    }
+    const ranges: [number, number][] = windows
+      ? dayWindows(windows[d]).map((w) => [toMinutes(w.from), toMinutes(w.to)])
+      : [[PLAN_WINDOW.from, PLAN_WINDOW.to]];
+    for (const [from, to] of ranges) slots.push(...gapSlots(classes, d, from, to, len));
+  }
+  return slots;
+}
+
+function gapSlots(classes: Class[], d: Day, from: number, to: number, len: number): Slot[] {
+  const slots: Slot[] = [];
+  const busy = classes
+    .filter((c) => c.day === d && c.planId === null && c.deletedAt === null)
+    .map((c) => [toMinutes(c.start) - BUFFER, toMinutes(c.end) + BUFFER] as [number, number])
+    .sort((a, b) => a[0] - b[0]);
+  let cursor = from;
+  const gaps: [number, number][] = [];
+  for (const [s, e] of busy) {
+    if (s > cursor) gaps.push([cursor, Math.min(s, to)]);
+    cursor = Math.max(cursor, e);
+    if (cursor >= to) break;
+  }
+  if (cursor < to) gaps.push([cursor, to]);
+  for (const [gs, ge] of gaps) {
+    for (let s = gs; s + len <= ge; s += len + GAP_BETWEEN_SESSIONS) slots.push({ day: d, start: s, end: s + len });
   }
   return slots;
 }

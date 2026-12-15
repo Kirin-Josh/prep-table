@@ -100,10 +100,11 @@ export const planInputsSchema = z.object({
   weekends: z.boolean(),
   sessionMinutes: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]),
   /**
-   * The times the student chose to study, Monday to Sunday (null: not that day). Absent or null: the plan
+   * The times the student chose to study, Monday to Sunday: the parts of the day they picked, as windows
+   * (one window, from an earlier version, is still read). null: not that day. Absent or null: the plan
    * finds free time itself, between classes, guided by `focus` and `weekends`.
    */
-  freeTime: z.optional(z.nullable(z.array(z.nullable(freeWindowSchema)).check(z.length(7)))),
+  freeTime: z.optional(z.nullable(z.array(z.union([z.null(), freeWindowSchema, z.array(freeWindowSchema)])).check(z.length(7)))),
   updatedAt: timestamp,
 });
 export type PlanInputs = z.infer<typeof planInputsSchema>;

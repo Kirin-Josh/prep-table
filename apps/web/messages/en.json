@@ -278,13 +278,12 @@
     "whenAuto": "Find my free time",
     "whenAutoHint": "Between my classes",
     "whenChoose": "I’ll choose",
-    "whenChooseHint": "My own times",
+    "whenChooseHint": "My free moments",
     "focusQ": "When do you concentrate best?",
-    "from": "{day}: from",
-    "to": "{day}: to",
-    "freeHint": "Study sessions go only in these times, never on a class or a commitment.",
-    "freeNone": "Tick at least one day you’re free.",
-    "freeShort": "{day}: leave at least {minutes} min between the start and the end."
+    "freeHint": "Study sessions go only in these parts of the day, around your classes and commitments.",
+    "partsHint": "Tap when you’re usually free. Morning is 06:00–12:00, afternoon 12:00–17:00, evening 17:00–21:30.",
+    "partOf": "{day}: {part}",
+    "freeNone": "Pick at least one moment when you’re free."
   },
   "deadlines": {
     "title": "Deadlines",

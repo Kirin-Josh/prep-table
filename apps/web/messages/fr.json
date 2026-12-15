@@ -278,13 +278,12 @@
     "whenAuto": "Trouve mon temps libre",
     "whenAutoHint": "Entre mes cours",
     "whenChoose": "Je choisis",
-    "whenChooseHint": "Mes propres horaires",
+    "whenChooseHint": "Mes moments libres",
     "focusQ": "Quand te concentres-tu le mieux ?",
-    "from": "{day} : de",
-    "to": "{day} : à",
-    "freeHint": "Les séances de révision vont seulement dans ces horaires, jamais sur un cours ou une activité.",
-    "freeNone": "Coche au moins un jour où tu es libre.",
-    "freeShort": "{day} : laisse au moins {minutes} min entre le début et la fin."
+    "freeHint": "Les séances de révision vont seulement dans ces moments, autour de tes cours et activités.",
+    "partsHint": "Touche les moments où tu es souvent libre. Le matin, c’est 06:00–12:00, l’après-midi 12:00–17:00, le soir 17:00–21:30.",
+    "partOf": "{day} : {part}",
+    "freeNone": "Choisis au moins un moment où tu es libre."
   },
   "deadlines": {
     "title": "Échéances",

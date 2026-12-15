@@ -153,7 +153,7 @@ PlanInputs {
   hoursPerWeek: number      // 1..30
   weekends: boolean
   sessionMinutes: 30 | 45 | 60 | 90
-  freeTime?: ({ from: "HH:MM"; to: "HH:MM" } | null)[] | null   // Mon..Sun; the student's own study times ("I'll choose"); null = find free time
+  freeTime?: (Window[] | Window | null)[] | null   // Mon..Sun, Window = { from: "HH:MM"; to: "HH:MM" }: the parts of the day the student picked ("I'll choose": morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–21:30; touching parts joined); a single Window is read from older saves; null = find free time
   updatedAt: number
 }
 
@@ -498,7 +498,7 @@ All pure functions. Inputs and outputs are plain objects. Deterministic (no `Mat
 - Weight = level (3/2/1) × 1.5 if exam within 14 days × 2 if within 7 days (use the higher multiplier only).
 - Total sessions = `max(subjects, round(hours × 60 / sessionMinutes))`. Split by weight with the largest-remainder method; every subject gets ≥ 1.
 - Candidate window 06:00–21:30 on Mon–Fri, plus Sat/Sun if `weekends`.
-- Free gaps between classes, keeping a 10-minute buffer before and after each class, cut into slots of `sessionMinutes` separated by 10 minutes. Gaps are looked for in 06:00–21:30, or, when the student chose their own times (`freeTime`, "When can you study? → I'll choose"), only inside each ticked day's from–to; then every ticked day counts (weekends included) and the focus score is not used.
+- Free gaps between classes, keeping a 10-minute buffer before and after each class, cut into slots of `sessionMinutes` separated by 10 minutes. Gaps are looked for in 06:00–21:30, or, when the student chose their own times (`freeTime`, "When can you study? → I'll choose": morning, afternoon or evening for each day), only inside those parts of the day; then every day with a part picked counts (weekends included) and the focus score is not used.
 - Limits: ≤ 3 sessions on a weekday, ≤ 4 on a weekend day.
 - Place sessions (highest-weight subject first, round robin) in the lowest-scoring slot:
   - +100 if outside the focus window (morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–21:30)
