@@ -1,5 +1,5 @@
 import type { Class, Task } from "./schemas";
-import { localNow, toMinutes } from "./time";
+import { localNow, toHHMM, toMinutes } from "./time";
 
 export type ReminderKind = "class" | "task24h" | "task1h";
 
@@ -69,4 +69,50 @@ export function dueReminders(input: {
     }
   }
   return out;
+}
+
+const TEXT = {
+  en: {
+    classTitle: (name: string, n: number) => `${name} in ${n} min`,
+    classBody: (time: string, room: string) => `Starts at ${time}${room ? ` · ${room}` : ""}`,
+    task24h: (name: string) => `Due tomorrow: ${name}`,
+    task1h: (name: string) => `Due within the hour: ${name}`,
+    taskBody: (time: string) => `Due at ${time}`,
+    plusTitle: "Your Plus ends tomorrow",
+    plusBody: "Renew it to keep your exam planner and more uploads.",
+  },
+  fr: {
+    classTitle: (name: string, n: number) => `${name} dans ${n} min`,
+    classBody: (time: string, room: string) => `Commence à ${time}${room ? ` · ${room}` : ""}`,
+    task24h: (name: string) => `Pour demain : ${name}`,
+    task1h: (name: string) => `Dans moins d’une heure : ${name}`,
+    taskBody: (time: string) => `Prévu à ${time}`,
+    plusTitle: "Ton Plus se termine demain",
+    plusBody: "Renouvelle-le pour garder ton planning d’examens et plus d’imports.",
+  },
+} as const;
+
+export interface PushMessage {
+  title: string;
+  body: string;
+  url: string;
+  /** Same tag, one notification: repeats collapse. */
+  tag: string;
+}
+
+/**
+ * A reminder as a push notification, for the reminder sender (the app's own banner uses messages/*.json,
+ * with the same wording).
+ */
+export function reminderPush(r: DueReminder, locale: "en" | "fr", timeZone: string): PushMessage {
+  const t = TEXT[locale];
+  const tag = reminderKey(r);
+  if (r.kind === "class") return { title: t.classTitle(r.name, r.minutesUntil), body: t.classBody(String(r.at), r.room ?? ""), url: "/week", tag };
+  const time = toHHMM(localNow(Number(r.at), timeZone).minutes);
+  return { title: r.kind === "task24h" ? t.task24h(r.name) : t.task1h(r.name), body: t.taskBody(time), url: "/deadlines", tag };
+}
+
+/** The day before Plus ends. */
+export function plusEndingPush(locale: "en" | "fr", until: number): PushMessage {
+  return { title: TEXT[locale].plusTitle, body: TEXT[locale].plusBody, url: "/plus", tag: `plusEnd:${until}` };
 }

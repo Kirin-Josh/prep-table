@@ -26,6 +26,8 @@ export class NotchPayError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The fields Notch Pay found wrong (422), e.g. "phone", "customer.phone". */
+    readonly fields: string[] = [],
   ) {
     super(message);
     this.name = "NotchPayError";
@@ -40,8 +42,8 @@ export function notchPay(publicKey: string, fetcher: typeof fetch = fetch, base 
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(12_000),
     });
-    const json = (await res.json().catch(() => ({}))) as { message?: string; transaction?: Tx };
-    if (!res.ok) throw new NotchPayError(res.status, json.message ?? `HTTP ${res.status}`);
+    const json = (await res.json().catch(() => ({}))) as { message?: string; transaction?: Tx; errors?: Record<string, unknown> };
+    if (!res.ok) throw new NotchPayError(res.status, json.message ?? `HTTP ${res.status}`, Object.keys(json.errors ?? {}));
     return json;
   };
   return {

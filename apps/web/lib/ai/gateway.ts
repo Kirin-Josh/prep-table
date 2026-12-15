@@ -6,6 +6,7 @@ import { AI_LIMITS, aiPeriod, aiResetsOn, type AiFeature } from "@timetable/core
 import { appwrite, errorInfo, tables } from "../appwrite/client";
 import { appwriteConfig } from "../appwrite/config";
 import { currentPlan } from "../plan";
+import { db } from "../db/db";
 
 export const FUNCTION_ID = "ai-gateway";
 /** Text answers take a second or two, photos much longer: ask often at first, then slow down. */
@@ -25,6 +26,8 @@ export type AiErrorCode =
   /** An old .doc, or a Word file locked with a password (import only). */
   | "oldWord"
   | "notSignedIn"
+  /** The account hasn't said it is 18 or older (lib/age.ts); the age question shows again. */
+  | "age"
   | "offline"
   | "limit"
   | "dailyLimit"
@@ -48,6 +51,7 @@ export class AiError extends Error {
 
 const SERVER_ERRORS: Record<string, AiErrorCode> = {
   unauthorized: "notSignedIn",
+  age: "age",
   bad_request: "badInput",
   too_large: "tooLarge",
   limit: "limit",
@@ -114,7 +118,10 @@ export function parseAnswer(status: number, text: string): { result: unknown; qu
     // handled as "failed" below
   }
   const quota = parseQuota(body?.quota);
-  if (status !== 200 || !body) throw new AiError(SERVER_ERRORS[String(body?.error)] ?? "failed", quota, body?.partial ?? null);
+  const code = SERVER_ERRORS[String(body?.error)] ?? "failed";
+  // The account's answer differs from this device's copy (changed elsewhere): ask again.
+  if (code === "age") void db.meta.delete("age");
+  if (status !== 200 || !body) throw new AiError(code, quota, body?.partial ?? null);
   return { result: body.result, quota };
 }
 

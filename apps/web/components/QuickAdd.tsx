@@ -14,6 +14,7 @@ import { SignIn } from "./AccountSection";
 import { CheckThis, RemoveButton, SlotRow } from "./SlotRow";
 import { useToast } from "./Toaster";
 import { btn, cx, ErrorText, inputCls, Note, Segmented } from "./ui";
+import { AgeCheck } from "./AgeCheck";
 
 /** The AI couldn't help, but the student can carry on by hand (§11.6). */
 const BY_HAND: AiErrorCode[] = ["unreadable", "busy", "paused", "timeout", "failed"];
@@ -26,7 +27,7 @@ export function QuickAdd({ onDone }: { onDone: () => void }) {
   const toast = useToast();
   const classes = useClasses();
   const profile = useProfile();
-  const { blocked, quota, setQuota, resets } = useAiAccess("quickAdd");
+  const { blocked, quota, setQuota, resets, userId } = useAiAccess("quickAdd");
   const names = useMemo(() => dayNames(locale, "long").map(cap), [locale]);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -89,7 +90,9 @@ export function QuickAdd({ onDone }: { onDone: () => void }) {
           placeholder={t("placeholder")}
           className={cx(inputCls, "h-auto resize-none bg-bg py-3 leading-6")}
         />
-        {blocked === "offline" ? (
+        {(blocked === "age" || blocked === "minor") && userId ? (
+          <AgeCheck userId={userId} minor={blocked === "minor"} />
+        ) : blocked === "offline" ? (
           <Note tone="info">{t("offline")}</Note>
         ) : blocked === "usedUp" ? (
           <Note tone="info">{t("errors.limit", { date: resets })}</Note>

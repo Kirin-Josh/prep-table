@@ -26,7 +26,7 @@ export interface Quota {
   resetsOn: string;
 }
 
-export type ErrorCode = "unauthorized" | "bad_request" | "too_large" | "limit" | "daily_limit" | "unreadable" | "busy" | "paused" | "failed";
+export type ErrorCode = "unauthorized" | "age" | "bad_request" | "too_large" | "limit" | "daily_limit" | "unreadable" | "busy" | "paused" | "failed";
 
 export interface Answer {
   status: number;
@@ -35,6 +35,8 @@ export interface Answer {
 
 export interface Deps extends AskDeps {
   plan: (userId: string) => Promise<AiPlan>;
+  /** The student said they are 18 or older (account preference `adult`). Gemini's and Groq's terms require it. */
+  adult: (userId: string) => Promise<boolean>;
 }
 
 const fail = (status: number, error: ErrorCode, more: { quota?: Quota; partial?: object } = {}): Answer => ({ status, body: { error, ...more } });
@@ -52,6 +54,7 @@ export async function handle(userId: string | undefined, body: unknown, d: Deps)
   if (typeof b.feature !== "string" || !Object.hasOwn(FEATURES, b.feature)) return fail(400, "bad_request");
   const name = b.feature as AiFeature;
   const feature = FEATURES[name];
+  if (!(await d.adult(userId))) return fail(403, "age");
 
   const now = d.now();
   let input: unknown;

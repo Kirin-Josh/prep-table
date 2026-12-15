@@ -8,6 +8,7 @@ import { updateProfile } from "@/lib/db/repo";
 import { PLUS_FOR_ALL, usePlusUntil } from "@/lib/plan";
 import { dateLocale } from "@/lib/time";
 import { AccountSection } from "@/components/AccountSection";
+import { AgeSwitch } from "@/components/AgeCheck";
 import { IconGear } from "@/components/icons";
 import { TabBar } from "@/components/TabBar";
 import { useToast } from "@/components/Toaster";
@@ -125,6 +126,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
 
       <Section title={t("account")}>
         <AccountSection />
+        {account && <AgeSwitch userId={account.userId} />}
       </Section>
     </main>
   );

@@ -25,6 +25,7 @@ function setup(answer: () => unknown, plan: AiPlan = "plus") {
     deadline: NOW + 100_000,
     wait: async () => {},
     plan: async () => plan,
+    adult: async () => true,
   };
   return { d, model, tiers, uses: () => store.counts.get("u1|examTopics|2026-12") ?? 0 };
 }

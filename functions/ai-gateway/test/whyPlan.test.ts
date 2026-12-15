@@ -66,6 +66,7 @@ describe("why this plan", () => {
       deadline: NOW + 100_000,
       wait: async () => {},
       plan: async () => "free",
+      adult: async () => true,
     };
     const body = { feature: "whyPlan", input: { facts: FACTS, locale: "en" } };
     for (let i = 0; i < 40; i++) expect(await handle("u1", body, d)).toMatchObject({ status: 200, body: { result: EN } });

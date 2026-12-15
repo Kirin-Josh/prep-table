@@ -41,6 +41,8 @@ async function once(force: boolean): Promise<void> {
     await syncOnce(appwriteRemote, me);
     const { refreshPlus } = await import("../plan");
     await refreshPlus(me.userId).catch(() => {}); // the copy on this device stays until the next try
+    const { refreshAdult } = await import("../age");
+    await refreshAdult(me.userId).catch(() => {});
   } catch {
     // Never let a sync problem reach the UI as an error; state is in meta "sync".
   }

@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Profile } from "@timetable/core";
-import { useProfile } from "@/lib/db/hooks";
+import { useProfile, useSyncStatus } from "@/lib/db/hooks";
+import { disablePush, enablePush, pushSupported, usePushOn, type PushProblem } from "@/lib/reminders/push";
 import { clearAll, updateProfile } from "@/lib/db/repo";
 import { setIntroSeen } from "@/lib/intro";
 import { beep, notificationState, requestNotifications, showSystemNotification, type NotifyState } from "@/lib/reminders/inPage";
 import { useToast } from "@/components/Toaster";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
-import { btn, cx, Section, Segmented, TopBar, TwoTapButton } from "@/components/ui";
+import { btn, cx, ErrorText, Section, Segmented, Switch, TopBar, TwoTapButton } from "@/components/ui";
 
 const LEADS = [0, 5, 10, 15, 30] as const;
 const THEMES = ["system", "light", "dark"] as const;
@@ -29,14 +30,33 @@ function Settings({ profile }: { profile: Profile }) {
   const toast = useToast();
   const [notify, setNotify] = useState<NotifyState>("default");
   const [ios, setIos] = useState(false);
+  const [canPush, setCanPush] = useState(false);
+  const userId = useSyncStatus()?.account?.userId;
+  const pushOn = usePushOn(userId);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushProblem, setPushProblem] = useState<PushProblem | null>(null);
 
   useEffect(() => {
     setNotify(notificationState());
+    setCanPush(pushSupported());
     setIos(/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone);
   }, []);
 
   const save = async (patch: Partial<Profile>) => {
     await updateProfile(patch);
+  };
+
+  const setPush = async (on: boolean) => {
+    if (!userId) return;
+    setPushBusy(true);
+    setPushProblem(null);
+    try {
+      if (on) setPushProblem(await enablePush(userId));
+      else await disablePush();
+    } finally {
+      setPushBusy(false);
+      setNotify(notificationState());
+    }
   };
 
   const testReminder = async () => {
@@ -69,6 +89,22 @@ function Settings({ profile }: { profile: Profile }) {
             </button>
           )}
         </div>
+        {canPush &&
+          (userId ? (
+            <div className="flex flex-col gap-1.5">
+              <Switch checked={pushOn} onChange={(v) => !pushBusy && setPush(v)}>
+                {t("push")}
+              </Switch>
+              {pushProblem && <ErrorText>{t(`pushProblem.${pushProblem}`)}</ErrorText>}
+            </div>
+          ) : (
+            <p className="m-0 text-[13px] leading-[18px] text-muted">
+              {t("pushSignIn")}{" "}
+              <Link href="/profile" className="font-semibold text-accent">
+                {t("pushSignInLink")}
+              </Link>
+            </p>
+          ))}
         <button type="button" onClick={testReminder} className={cx(btn.secondary, "h-12 w-full text-[15px]")}>
           {t("test")}
         </button>

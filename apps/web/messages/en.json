@@ -333,7 +333,14 @@
       "default": "Off",
       "unsupported": "Not supported in this browser"
     },
-    "inPageNote": "While the app is open you get a sound and a banner. Reminders with the app closed arrive once you sign in.",
+    "push": "Remind me when the app is closed",
+    "pushProblem": {
+      "denied": "Notifications are blocked for this site. Allow them in your browser settings, then try again.",
+      "failed": "We couldn’t turn this on. Check your connection and try again."
+    },
+    "pushSignIn": "To get reminders when the app is closed, sign in.",
+    "pushSignInLink": "Sign in",
+    "inPageNote": "While the app is open you also get a sound and a banner.",
     "iosNote": "On iPhone, add the app to your Home Screen to get reminders.",
     "profileLink": "Your profile and account",
     "appearance": "Appearance",
@@ -475,6 +482,7 @@
     "errors": {
       "tooLarge": "This file is too big. Use a PDF or Word file under 5 MB, or a photo.",
       "oldWord": "This Word file is in the old .doc format or has a password. Open it, save it as .docx or PDF without a password, then upload that.",
+      "age": "First, tell us whether you’re 18 or older (above).",
       "notSignedIn": "Sign in to read a file.",
       "offline": "You’re offline. Try again when you’re connected.",
       "limit": "You’ve used this month’s uploads. You get more on {date}. You can type it in now.",
@@ -566,6 +574,7 @@
       "badInput": "We couldn’t open this file. Try a photo, a PDF or a Word file (.docx).",
       "tooLarge": "That’s too long or too big. Give us one lesson at a time (files up to 5 MB).",
       "oldWord": "This is an older Word file, or it has a password. Save it as .docx without a password, or take a photo.",
+      "age": "First, tell us whether you’re 18 or older (above).",
       "notSignedIn": "Sign in to make a quiz.",
       "offline": "You’re offline. Making a quiz needs the internet; the ones you have still work.",
       "limit": "You’ve made this week’s quiz. You get another on {date}, and you can retake the ones you have.",
@@ -592,6 +601,7 @@
       "badInput": "We couldn’t use this plan. Change your answers and build it again.",
       "tooLarge": "This plan has too many subjects to explain.",
       "oldWord": "Something went wrong. Try again.",
+      "age": "First, tell us whether you’re 18 or older (above).",
       "notSignedIn": "Sign in to get an explanation.",
       "offline": "You’re offline. Your plan still works; come back for the explanation when you’re connected.",
       "limit": "You’ve used all your explanations for now.",
@@ -629,6 +639,7 @@
     "errors": {
       "badInput": "We couldn’t use this text. Try something shorter.",
       "tooLarge": "That’s too long. Paste only the part about the class or deadline.",
+      "age": "First, tell us whether you’re 18 or older (above).",
       "notSignedIn": "Sign in to use quick add.",
       "offline": "You’re offline. Try again when you’re connected.",
       "limit": "You’ve used this month’s quick adds. You get more on {date}. The + and Add buttons always work.",
@@ -738,6 +749,7 @@
       "badInput": "We couldn’t open this file. Try a photo, a PDF or a Word file (.docx).",
       "tooLarge": "That’s too long or too big. Send only the pages with the topics (files up to 5 MB).",
       "oldWord": "This is an older Word file, or it has a password. Save it as .docx without a password, or take a photo.",
+      "age": "First, tell us whether you’re 18 or older (above).",
       "notSignedIn": "Sign in to have your syllabus read.",
       "offline": "You’re offline. Reading a syllabus needs the internet, but you can type the topics yourself.",
       "limit": "You’ve used this month’s readings. You get more on {date}; you can still type the topics yourself.",
@@ -837,12 +849,26 @@
     "failed": "The payment didn’t go through, and no money was taken. You can try again.",
     "errors": {
       "phone": "Enter a Cameroonian mobile number, like 6 70 00 00 00.",
-      "refused": "The payment was turned down. Check the number and the network, then try again.",
-      "provider": "Couldn’t reach the payment service. Try again in a moment.",
+      "number": "This number can’t receive Mobile Money payments. Check it, or use another number.",
+      "network": "This number isn’t on the network you picked. Choose the other one, or check the number.",
+      "provider": "The payment couldn’t start on our side. Nothing was taken. Try again in a few minutes.",
       "offline": "You’re offline. Connect to the internet to pay.",
       "notSignedIn": "Your session has ended. Sign in again to pay.",
       "notSetUp": "Payments aren’t set up for this copy of the app.",
       "failed": "Something went wrong. Try again."
     }
+  },
+  "age": {
+    "question": "Reading files and writing with AI is for students 18 and older. Are you 18 or older?",
+    "yes": "Yes, I’m 18 or older",
+    "no": "No",
+    "switch": "I’m 18 or older (needed for AI features)",
+    "minor": "AI features are only for students 18 and older, so you can type things in yourself. Everything else in Preptable works the same.",
+    "failed": "We couldn’t save your answer. Check your connection and try again."
+  },
+  "plusEnding": {
+    "ends": "Your Plus ends {date}.",
+    "ended": "Your Plus has ended. Your plans and quizzes are still here.",
+    "renew": "Renew"
   }
 }

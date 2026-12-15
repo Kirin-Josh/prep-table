@@ -66,6 +66,7 @@ async function main() {
     deadline: Date.now() + 110_000,
     wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
     plan: async () => "plus",
+    adult: async () => true,
   });
 
   if (!("result" in a.body)) {

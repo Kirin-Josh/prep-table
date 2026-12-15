@@ -56,6 +56,9 @@ export async function accountHasData(userId: string): Promise<boolean> {
 }
 
 export async function signOut(removeData: boolean): Promise<void> {
+  // Reminders on this device belong to the account: stop them first, while the session still works.
+  const { disablePush } = await import("../reminders/push");
+  await disablePush().catch(() => {});
   try {
     const { account: acc } = await account();
     await acc.deleteSession({ sessionId: "current" });

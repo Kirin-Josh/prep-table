@@ -88,11 +88,13 @@ test("41. (Plus) a payment turned down says no money was taken; one still waitin
   await page.clock.runFor(4_000);
   await expect(page.getByText("The payment didn’t go through, and no money was taken.")).toBeVisible();
 
-  // Refused at the start: the number or network.
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-  await mockBilling(page, [], { status: 400, body: { error: "refused" } });
-  await page.getByRole("button", { name: "Pay 500 F" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveText(/turned down/);
+  // Turned down at the start: says whether it's the network, the number, or on our side.
+  for (const [error, text] of [["network", /isn’t on the network you picked/], ["number", /can’t receive Mobile Money/], ["provider", /couldn’t start on our side/]] as const) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await mockBilling(page, [], { status: error === "provider" ? 502 : 400, body: { error } });
+    await page.getByRole("button", { name: "Pay 500 F" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveText(text);
+  }
 
   // Leaving while waiting: back on the page, it carries on, then says so after 3 minutes.
   await page.unrouteAll({ behavior: "ignoreErrors" });

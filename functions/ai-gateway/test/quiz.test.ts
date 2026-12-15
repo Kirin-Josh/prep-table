@@ -50,6 +50,7 @@ function setup(write: () => unknown, opts: { odd?: Record<number, string[]>; che
     deadline: NOW + 100_000,
     wait: async () => {},
     plan: async () => "free",
+    adult: async () => true,
   };
   return { d, model, calls, store, uses: () => store.counts.get("u1|quiz|2026-12-14") ?? 0 };
 }

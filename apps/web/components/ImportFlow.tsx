@@ -16,6 +16,7 @@ import { cap, dayNames } from "@/lib/time";
 import { SignIn } from "./AccountSection";
 import { SlotRow } from "./SlotRow";
 import { btn, cx, ErrorText, Note, TwoTapButton } from "./ui";
+import { AgeCheck } from "./AgeCheck";
 
 /** Nothing was read, but the student can carry on by hand: open the form instead of sending them back (§11.6). */
 const TYPE_INSTEAD: AiErrorCode[] = ["unreadable", "busy", "paused", "timeout", "failed"];
@@ -36,7 +37,7 @@ export function ImportFlow({
 }) {
   const t = useTranslations("import");
   const locale = useLocale();
-  const { blocked, quota, setQuota, resets } = useAiAccess("snap");
+  const { blocked, quota, setQuota, resets, userId } = useAiAccess("snap");
   const classes = useClasses();
   const names = useMemo(() => dayNames(locale, "long").map(cap), [locale]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -159,7 +160,9 @@ export function ImportFlow({
         ) : (
           <>
             <p className="m-0 text-[15px] leading-[22px] text-muted">{t("pickBody")}</p>
-            {blocked === "noAccounts" ? (
+            {(blocked === "age" || blocked === "minor") && userId ? (
+              <AgeCheck userId={userId} minor={blocked === "minor"} />
+            ) : blocked === "noAccounts" ? (
               <Note tone="info">{t("noAccounts")}</Note>
             ) : blocked === "offline" ? (
               <Note tone="info">{t("offline")}</Note>

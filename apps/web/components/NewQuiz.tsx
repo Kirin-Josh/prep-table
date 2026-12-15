@@ -8,13 +8,14 @@ import { useAiAccess } from "@/lib/ai/useAiAccess";
 import { ACCEPT } from "@/lib/import/read";
 import { SignIn } from "./AccountSection";
 import { btn, cx, ErrorText, Field, inputCls, Note } from "./ui";
+import { AgeCheck } from "./AgeCheck";
 
 /** Gemini's free tier may learn from inputs (§11.6.1). Set to "0" once the gateway runs on paid keys. */
 const BETA_NOTICE = process.env.NEXT_PUBLIC_AI_BETA_NOTICE !== "0";
 
 export function NewQuiz({ subjects, onMade }: { subjects: string[]; onMade: (id: string) => void }) {
   const t = useTranslations("quiz");
-  const { blocked, quota, setQuota, resets } = useAiAccess("quiz");
+  const { blocked, quota, setQuota, resets, userId } = useAiAccess("quiz");
   const fileRef = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -70,7 +71,9 @@ export function NewQuiz({ subjects, onMade }: { subjects: string[]; onMade: (id:
   return (
     <form onSubmit={fromText} noValidate className="flex flex-col gap-3.5">
       <p className="m-0 text-sm leading-5 text-muted">{t("newBody")}</p>
-      {blocked === "offline" ? (
+      {(blocked === "age" || blocked === "minor") && userId ? (
+        <AgeCheck userId={userId} minor={blocked === "minor"} />
+      ) : blocked === "offline" ? (
         <Note tone="info">{t("errors.offline")}</Note>
       ) : blocked === "usedUp" ? (
         <Note tone="info">{t("errors.limit", { date: resets })}</Note>

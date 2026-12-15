@@ -9,16 +9,17 @@ import { savePlusUntil } from "./plan";
 
 const FUNCTION_ID = "billing";
 
-export type PayError = "phone" | "refused" | "provider" | "notSignedIn" | "offline" | "notSetUp" | "failed";
+export type PayError = "phone" | "number" | "network" | "provider" | "notSignedIn" | "offline" | "notSetUp" | "failed";
 export class PayFailure extends Error {
   constructor(readonly code: PayError) {
     super(code);
   }
 }
 
-const ERRORS: Record<string, PayError> = { phone: "phone", refused: "refused", provider: "provider", unauthorized: "notSignedIn", not_set_up: "notSetUp" };
+const ERRORS: Record<string, PayError> = { phone: "phone", number: "number", network: "network", provider: "provider", unauthorized: "notSignedIn", not_set_up: "notSetUp" };
 
-async function call(body: object): Promise<Record<string, unknown>> {
+/** Asks the `billing` function (payments, and the devices reminders go to). */
+export async function callBilling(body: object): Promise<Record<string, unknown>> {
   if (!navigator.onLine) throw new PayFailure("offline");
   const { mod, client } = await appwrite();
   let status: number;
@@ -58,7 +59,7 @@ export const getPending = async () => ((await db.meta.get("payment"))?.value as 
 export const clearPending = () => db.meta.delete("payment");
 
 export async function startPayment(product: Product, operator: Operator, phone: string): Promise<Pending> {
-  const { reference } = (await call({ action: "start", product, operator, phone })) as { reference: string };
+  const { reference } = (await callBilling({ action: "start", product, operator, phone })) as { reference: string };
   const pending: Pending = { reference, product, operator, startedAt: Date.now() };
   await db.meta.put({ key: "payment", value: pending });
   return pending;
@@ -66,7 +67,7 @@ export async function startPayment(product: Product, operator: Operator, phone: 
 
 /** "pending" until the student approves (then "paid", and Plus is saved on this device) or it fails. */
 export async function checkPayment(userId: string, reference: string): Promise<"pending" | "paid" | "failed"> {
-  const r = (await call({ action: "check", reference })) as { status: string; plusUntil?: number };
+  const r = (await callBilling({ action: "check", reference })) as { status: string; plusUntil?: number };
   if (r.status === "paid") {
     await savePlusUntil(userId, Number(r.plusUntil) || 0);
     await clearPending();

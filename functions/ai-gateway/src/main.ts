@@ -1,8 +1,9 @@
 /**
  * Appwrite Function entry point: `ai-gateway` (SPEC §11.6). Variables: see .env.example.
- * The Appwrite key is the per-execution key (x-appwrite-key), scoped in appwrite.json to rows.read / rows.write.
+ * The Appwrite key is the per-execution key (x-appwrite-key), scoped in appwrite.json to rows.read / rows.write
+ * and users.read (the student's `adult` preference).
  */
-import { Client, Query, TablesDB } from "node-appwrite";
+import { Client, Query, TablesDB, Users } from "node-appwrite";
 import { plusUntil } from "@timetable/core";
 import { appwriteStore, isReplyId, sendReply } from "./appwriteStore";
 import { readConfig } from "./config";
@@ -22,12 +23,11 @@ export default async ({ req, res, log, error }: Ctx) => {
   if (req.method !== "POST") return res.json({ error: "bad_request" }, 405);
   const userId = req.headers["x-appwrite-user-id"];
   const databaseId = process.env.APPWRITE_DATABASE_ID || "timetable";
-  const db = new TablesDB(
-    new Client()
-      .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT ?? "")
-      .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID ?? "")
-      .setKey(req.headers["x-appwrite-key"] ?? ""),
-  );
+  const client = new Client()
+    .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT ?? "")
+    .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID ?? "")
+    .setKey(req.headers["x-appwrite-key"] ?? "");
+  const db = new TablesDB(client);
   const crashed = (e: unknown) => error(`ai-gateway crashed: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
 
   let body: unknown = null;
@@ -48,6 +48,7 @@ export default async ({ req, res, log, error }: Ctx) => {
       deadline: Date.now() + TIME_MS,
       wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
       // PLUS_FOR_ALL opens Plus to everyone (launch); otherwise an entitlement bought through `billing`.
+      adult: async (who) => (await new Users(client).getPrefs({ userId: who })).adult === true,
       plan: async (who) => (config.plusForAll || (await hasPlus(db, databaseId, who, Date.now())) ? "plus" : "free"),
     });
   } catch (e) {

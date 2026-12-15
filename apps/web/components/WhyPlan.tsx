@@ -8,11 +8,12 @@ import { useAiAccess } from "@/lib/ai/useAiAccess";
 import { askWhy, savedWhy, type Why } from "@/lib/ai/whyPlan";
 import { SignIn } from "./AccountSection";
 import { btn, cx, ErrorText, Note } from "./ui";
+import { AgeCheck } from "./AgeCheck";
 
 export function WhyPlan({ facts }: { facts: PlanFacts }) {
   const t = useTranslations("whyPlan");
   const locale = useLocale();
-  const { blocked } = useAiAccess("whyPlan");
+  const { blocked, userId } = useAiAccess("whyPlan");
   /** `undefined` while looking for a saved one. */
   const [why, setWhy] = useState<Why | null | undefined>(undefined);
   const [asking, setAsking] = useState(false);
@@ -65,7 +66,9 @@ export function WhyPlan({ facts }: { facts: PlanFacts }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0 text-[15px] leading-6">{t("intro")}</p>
-      {blocked === "offline" ? (
+      {(blocked === "age" || blocked === "minor") && userId ? (
+        <AgeCheck userId={userId} minor={blocked === "minor"} />
+      ) : blocked === "offline" ? (
         <Note tone="info">{t("errors.offline")}</Note>
       ) : blocked === "signedOut" ? (
         <div className="flex flex-col gap-3 rounded-2xl border border-line p-4">

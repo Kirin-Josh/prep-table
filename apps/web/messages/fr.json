@@ -333,7 +333,14 @@
       "default": "Désactivées",
       "unsupported": "Non disponibles dans ce navigateur"
     },
-    "inPageNote": "Quand l’application est ouverte, tu as un son et une bannière. Les rappels avec l’application fermée arrivent une fois que tu te connectes.",
+    "push": "Me rappeler quand l’app est fermée",
+    "pushProblem": {
+      "denied": "Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur, puis réessaie.",
+      "failed": "Impossible d’activer les rappels. Vérifie ta connexion et réessaie."
+    },
+    "pushSignIn": "Pour recevoir des rappels quand l’app est fermée, connecte-toi.",
+    "pushSignInLink": "Se connecter",
+    "inPageNote": "Quand l’app est ouverte, tu as aussi un son et une bannière.",
     "iosNote": "Sur iPhone, ajoute l’application à ton écran d’accueil pour recevoir les rappels.",
     "profileLink": "Ton profil et ton compte",
     "appearance": "Apparence",
@@ -475,6 +482,7 @@
     "errors": {
       "tooLarge": "Ce fichier est trop gros. Utilise un PDF ou un fichier Word de moins de 5 Mo, ou une photo.",
       "oldWord": "Ce fichier Word est dans l’ancien format .doc ou a un mot de passe. Ouvre-le, enregistre-le en .docx ou en PDF sans mot de passe, puis importe-le.",
+      "age": "D’abord, dis-nous si tu as 18 ans ou plus (ci-dessus).",
       "notSignedIn": "Connecte-toi pour lire un fichier.",
       "offline": "Tu es hors ligne. Réessaie quand tu auras Internet.",
       "limit": "Tu as utilisé tes imports du mois. De nouveaux arrivent le {date} ; en attendant, tu peux l’écrire toi-même.",
@@ -566,6 +574,7 @@
       "badInput": "Nous n’avons pas pu ouvrir ce fichier. Essaie une photo, un PDF ou un fichier Word (.docx).",
       "tooLarge": "C’est trop long ou trop gros. Donne-nous une leçon à la fois (fichiers de 5 Mo au maximum).",
       "oldWord": "C’est un ancien fichier Word, ou il a un mot de passe. Enregistre-le en .docx sans mot de passe, ou prends une photo.",
+      "age": "D’abord, dis-nous si tu as 18 ans ou plus (ci-dessus).",
       "notSignedIn": "Connecte-toi pour créer un quiz.",
       "offline": "Tu es hors ligne. Il faut Internet pour créer un quiz ; ceux que tu as marchent toujours.",
       "limit": "Tu as déjà créé ton quiz de la semaine. Le prochain sera possible le {date}, et tu peux refaire ceux que tu as.",
@@ -592,6 +601,7 @@
       "badInput": "Nous n’avons pas pu utiliser ce plan. Change tes réponses et crée-le à nouveau.",
       "tooLarge": "Ce plan a trop de matières pour être expliqué.",
       "oldWord": "Quelque chose n’a pas marché. Réessaie.",
+      "age": "D’abord, dis-nous si tu as 18 ans ou plus (ci-dessus).",
       "notSignedIn": "Connecte-toi pour avoir une explication.",
       "offline": "Tu es hors ligne. Ton plan marche toujours ; reviens pour l’explication quand tu auras Internet.",
       "limit": "Tu as utilisé toutes tes explications pour le moment.",
@@ -629,6 +639,7 @@
     "errors": {
       "badInput": "Nous n’avons pas pu utiliser ce texte. Essaie quelque chose de plus court.",
       "tooLarge": "C’est trop long. Colle seulement la partie sur le cours ou l’échéance.",
+      "age": "D’abord, dis-nous si tu as 18 ans ou plus (ci-dessus).",
       "notSignedIn": "Connecte-toi pour utiliser l’ajout rapide.",
       "offline": "Tu es hors ligne. Réessaie quand tu auras Internet.",
       "limit": "Tu as utilisé tes ajouts rapides du mois. De nouveaux arrivent le {date} ; les boutons + et Ajouter marchent toujours.",
@@ -738,6 +749,7 @@
       "badInput": "Nous n’avons pas pu ouvrir ce fichier. Essaie une photo, un PDF ou un fichier Word (.docx).",
       "tooLarge": "C’est trop long ou trop lourd. Envoie seulement les pages avec les chapitres (fichiers jusqu’à 5 Mo).",
       "oldWord": "C’est un ancien fichier Word, ou il a un mot de passe. Enregistre-le en .docx sans mot de passe, ou prends une photo.",
+      "age": "D’abord, dis-nous si tu as 18 ans ou plus (ci-dessus).",
       "notSignedIn": "Connecte-toi pour faire lire ton programme.",
       "offline": "Tu es hors ligne. Lire un programme demande Internet, mais tu peux écrire toi-même les chapitres.",
       "limit": "Tu as utilisé les lectures de ce mois. Tu en auras d’autres le {date} ; tu peux toujours écrire toi-même les chapitres.",
@@ -837,12 +849,26 @@
     "failed": "Le paiement n’a pas abouti et aucun argent n’a été pris. Tu peux réessayer.",
     "errors": {
       "phone": "Entre un numéro mobile camerounais, comme 6 70 00 00 00.",
-      "refused": "Le paiement a été refusé. Vérifie le numéro et le réseau, puis réessaie.",
-      "provider": "Impossible de joindre le service de paiement. Réessaie dans un instant.",
+      "number": "Ce numéro ne peut pas recevoir de paiement Mobile Money. Vérifie-le, ou utilise un autre numéro.",
+      "network": "Ce numéro n’est pas sur le réseau choisi. Choisis l’autre réseau, ou vérifie le numéro.",
+      "provider": "Le paiement n’a pas pu démarrer de notre côté. Rien n’a été prélevé. Réessaie dans quelques minutes.",
       "offline": "Tu es hors ligne. Connecte-toi à Internet pour payer.",
       "notSignedIn": "Ta session a expiré. Reconnecte-toi pour payer.",
       "notSetUp": "Les paiements ne sont pas configurés pour cette copie de l’application.",
       "failed": "Un problème est survenu. Réessaie."
     }
+  },
+  "age": {
+    "question": "Lire des fichiers et écrire avec l’IA, c’est pour les élèves de 18 ans et plus. As-tu 18 ans ou plus ?",
+    "yes": "Oui, j’ai 18 ans ou plus",
+    "no": "Non",
+    "switch": "J’ai 18 ans ou plus (pour les fonctions IA)",
+    "minor": "Les fonctions IA sont réservées aux élèves de 18 ans et plus : tu peux tout saisir toi-même. Le reste de Preptable marche pareil.",
+    "failed": "Ta réponse n’a pas pu être enregistrée. Vérifie ta connexion et réessaie."
+  },
+  "plusEnding": {
+    "ends": "Ton Plus se termine {date}.",
+    "ended": "Ton Plus est terminé. Tes plans et tes quiz sont toujours là.",
+    "renew": "Renouveler"
   }
 }

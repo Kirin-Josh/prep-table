@@ -77,3 +77,56 @@ test("21. (AI) quick add signed out: asks for an account", async ({ page }) => {
   await expect(page.getByText(/Quick add needs a free account/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
 });
+
+test("44. (AI) asks once whether the student is 18 or older; under 18, AI stays off and Profile can change the answer", async ({ page }) => {
+  const prefs: Record<string, unknown>[] = [];
+  await page.route(/\.appwrite\.io\/v1\//, async (route) => {
+    const req = route.request();
+    const { pathname } = new URL(req.url());
+    if (pathname.endsWith("/account/prefs")) {
+      if (req.method() === "PATCH") {
+        prefs.push(req.postDataJSON().prefs);
+        return route.fulfill({ json: { $id: "u1", prefs: req.postDataJSON().prefs } });
+      }
+      return route.fulfill({ json: { theme: "dark" } });
+    }
+    if (pathname.endsWith("/account")) return route.fulfill({ json: { $id: "u1", email: "student@example.com", name: "Amina" } });
+    return route.fulfill({ json: { total: 0, rows: [] } });
+  });
+  await skipSetup(page);
+  await signIn(page, null);
+  await page.getByRole("button", { name: "Quick add" }).click();
+  await expect(page.getByText(/Are you 18 or older\?/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+  await page.screenshot({ path: "test-results/screens/age_question.png" });
+
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await expect(page.getByText(/AI features are only for students 18 and older/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+  // Saved on the account, keeping its other preferences.
+  expect(prefs).toEqual([{ theme: "dark", adult: false }]);
+
+  await page.goto("/profile");
+  const sw = page.getByRole("switch", { name: /18 or older/ });
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  expect(prefs[1]).toEqual({ theme: "dark", adult: true });
+
+  await page.goto("/week");
+  await page.getByRole("button", { name: "Quick add" }).click();
+  await expect(page.getByText(/Are you 18 or older\?/)).toHaveCount(0);
+  await expect(page.getByLabel(/Type it the way you’d say it/)).toBeVisible();
+});
+
+test("45. reminders with the app closed: Settings asks to sign in, then offers the switch", async ({ page }) => {
+  await page.route(/\.appwrite\.io\/v1\//, (route) => route.fulfill({ json: { total: 0, rows: [] } }));
+  await skipSetup(page);
+  await page.goto("/settings");
+  await expect(page.getByText("To get reminders when the app is closed, sign in.")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Remind me when the app is closed" })).toHaveCount(0);
+  await signIn(page);
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Remind me when the app is closed" })).toHaveAttribute("aria-checked", "false");
+  await page.screenshot({ path: "test-results/screens/settings_push.png", fullPage: true });
+});

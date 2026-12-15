@@ -26,6 +26,7 @@ import { cap, dayNames, shortDate, weekDates } from "@/lib/time";
 import { useClassName } from "@/lib/useClassName";
 import { useExamText } from "@/lib/useExamText";
 import { useDuration, useNow } from "@/lib/useNow";
+import { PlusEnding } from "@/components/PlusEnding";
 import { QuickAddBar } from "@/components/QuickAddBar";
 import { useToast } from "@/components/Toaster";
 import { IconCopy, IconGear, IconPlus, IconTrash } from "@/components/icons";
@@ -124,6 +125,7 @@ function Week() {
         </div>
 
         <NextBanner next={next} names={longNames.map(cap)} duration={duration} />
+        <PlusEnding now={now} />
 
         <div role="tablist" aria-label={t("dayTabs")} className="grid grid-cols-7 gap-1">
           {shortNames.map((n, i) => {

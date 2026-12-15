@@ -27,6 +27,7 @@ function deps(groq: Complete, gem: Complete = groq): Deps {
     deadline: NOW + 100_000,
     wait: async () => {},
     plan: async () => "free",
+    adult: async () => true,
   };
 }
 const body = { feature: "quickAdd", input: { text: "Maths lundi et mercredi 8h–10h salle A12", timeZone: "Africa/Douala", subjects: ["Maths"] } };

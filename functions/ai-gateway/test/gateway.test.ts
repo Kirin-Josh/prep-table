@@ -40,11 +40,20 @@ function setup(gem: Complete, opts: { groq?: Complete; lite?: Complete; caps?: R
     deadline: NOW + 100_000,
     wait: async () => {},
     plan: async () => "free",
+    adult: async () => true,
   };
   return { d, store, log, uses: () => store.counts.get("u1|snap|2026-12") ?? 0 };
 }
 
 describe("handle", () => {
+  it("answers only students who said they are 18 or older, before any model is asked", async () => {
+    const model = vi.fn<Complete>(async () => done(good));
+    const { d } = setup(model);
+    expect(await handle("u1", body(), { ...d, adult: async () => false })).toEqual({ status: 403, body: { error: "age" } });
+    expect(model).not.toHaveBeenCalled();
+    expect((await handle("u1", body(), d)).status).toBe(200);
+  });
+
   it("needs a signed-in user and a known feature", async () => {
     const { d } = setup(async () => done(good));
     expect((await handle(undefined, body(), d)).status).toBe(401);

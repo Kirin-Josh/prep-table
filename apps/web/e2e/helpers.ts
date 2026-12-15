@@ -88,12 +88,12 @@ export async function fulfilGateway(route: Route, answer: { status: number; body
   return false;
 }
 
-/** Signed in as far as the app is concerned (the account record sync keeps in Dexie). */
-export async function signIn(page: Page) {
+/** Signed in as far as the app is concerned (the account record sync keeps in Dexie). `adult`: the age answer (null: not asked yet). */
+export async function signIn(page: Page, adult: boolean | null = true) {
   // Wait for the app to create its database first; opening it earlier would create an empty one.
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.evaluate(
-    () =>
+    (adult) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open("timetable");
         open.onsuccess = () => {
@@ -105,6 +105,7 @@ export async function signIn(page: Page) {
             return reject(e);
           }
           tx.objectStore("meta").put({ key: "account", value: { userId: "u1", email: "student@example.com", name: "Amina" } });
+          if (adult !== null) tx.objectStore("meta").put({ key: "age", value: { userId: "u1", adult } });
           tx.oncomplete = () => {
             open.result.close();
             resolve();
@@ -113,5 +114,6 @@ export async function signIn(page: Page) {
         };
         open.onerror = () => reject(open.error);
       }),
+    adult,
   );
 }

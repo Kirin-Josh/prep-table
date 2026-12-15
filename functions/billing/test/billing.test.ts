@@ -95,13 +95,21 @@ describe("billing", () => {
     expect(np.charges).toHaveLength(0);
   });
 
-  it("marks the payment failed when Notch Pay turns it down", async () => {
-    np.refuseWith(new NotchPayError(422, "Invalid phone"));
-    const a = await ask("u1", { action: "start", product: "week", operator: "mtn", phone: "670000000" });
-    expect(a).toEqual({ status: 400, body: { error: "refused" } });
+  it("says what was wrong when Notch Pay turns a payment down, and marks it failed", async () => {
+    const start = () => ask("u1", { action: "start", product: "week", operator: "orange", phone: "670000000" });
+    // As Notch Pay answers (sandbox, 2026-12-15).
+    np.refuseWith(new NotchPayError(422, "Invalid CM Orange Money", ["phone"]));
+    expect(await start()).toEqual({ status: 400, body: { error: "network" } });
     expect([...mem.payments.values()][0]!.status).toBe("failed");
+    np.refuseWith(new NotchPayError(422, "The phone field must be a valid number. (and 1 more error)", ["customer", "customer.phone"]));
+    expect(await start()).toEqual({ status: 400, body: { error: "number" } });
+    // Not the student's to fix: our request, or Notch Pay down.
+    np.refuseWith(new NotchPayError(404, "Payment Not Found"));
+    expect(await start()).toEqual({ status: 502, body: { error: "provider" } });
+    np.refuseWith(new NotchPayError(422, "The amount field is required.", ["amount"]));
+    expect((await start()).body).toEqual({ error: "provider" });
     np.refuseWith(new NotchPayError(500, "down"));
-    expect((await ask("u1", { action: "start", product: "week", operator: "mtn", phone: "670000000" })).body).toEqual({ error: "provider" });
+    expect((await start()).body).toEqual({ error: "provider" });
   });
 
   it("gives Plus once the student approves, seen by the app's check", async () => {

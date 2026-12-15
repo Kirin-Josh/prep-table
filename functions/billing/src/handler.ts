@@ -5,13 +5,22 @@
  * - Notch Pay's webhook (no account, signed with the webhook secret): tells us a payment changed.
  * Whatever the request, the payment's status is read back from Notch Pay before Plus is given.
  */
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isOperator, isProduct, normalisePhone, plusUntil, plusWindow, PRODUCTS } from "@timetable/core";
 import { NotchPayError, type NotchPay, type Tx } from "./notchpay";
 import type { Payment, Store } from "./store";
+import type { PushSubscriptionRow } from "./reminders";
+
+/** Devices a student turned reminders on for (`push_subscriptions`): only this function writes them. */
+export interface Subscriptions {
+  save(row: PushSubscriptionRow & { createdAt: number }): Promise<void>;
+  /** Only the student's own. */
+  remove(userId: string, id: string): Promise<void>;
+}
 
 export interface Deps {
   notch: NotchPay | null;
+  subscriptions?: Subscriptions;
   webhookSecret: string;
   store: Store;
   now: () => number;
@@ -40,11 +49,13 @@ export function signatureOk(bodyText: string, signature: string | undefined, sec
   return got.length === want.length && timingSafeEqual(got, want);
 }
 
+/** A device's id: from its push endpoint, so subscribing twice keeps one row. */
+export const subscriptionId = (endpoint: string) => `ps_${createHash("sha256").update(endpoint).digest("hex").slice(0, 33)}`;
+
 export async function handle(req: Request, d: Deps): Promise<Answer> {
   const signature = req.headers["x-notch-signature"];
   if (signature !== undefined) return webhook(req.bodyText, signature, d);
   if (!req.userId) return json(401, { error: "unauthorized" });
-  if (!d.notch) return json(503, { error: "not_set_up" });
 
   let body: Record<string, unknown>;
   try {
@@ -52,9 +63,27 @@ export async function handle(req: Request, d: Deps): Promise<Answer> {
   } catch {
     return json(400, { error: "bad_request" });
   }
+  if (body.action === "subscribe" || body.action === "unsubscribe") return subscription(req.userId, body, d);
+  if (!d.notch) return json(503, { error: "not_set_up" });
   if (body.action === "start") return start(req.userId, body, d, d.notch);
   if (body.action === "check" && typeof body.reference === "string") return check(req.userId, body.reference, d, d.notch);
   return json(400, { error: "bad_request" });
+}
+
+async function subscription(userId: string, body: Record<string, unknown>, d: Deps): Promise<Answer> {
+  if (!d.subscriptions) return json(503, { error: "not_set_up" });
+  const s = body.subscription as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | undefined;
+  const endpoint = s?.endpoint;
+  if (typeof endpoint !== "string" || !/^https:\/\/[^\s]{10,1000}$/.test(endpoint)) return json(400, { error: "bad_request" });
+  const id = subscriptionId(endpoint);
+  if (body.action === "unsubscribe") {
+    await d.subscriptions.remove(userId, id);
+    return json(200, { ok: true });
+  }
+  const { p256dh, auth } = s?.keys ?? {};
+  if (typeof p256dh !== "string" || typeof auth !== "string" || p256dh.length > 200 || auth.length > 64) return json(400, { error: "bad_request" });
+  await d.subscriptions.save({ id, userId, endpoint, p256dh, auth, createdAt: d.now() });
+  return json(200, { ok: true });
 }
 
 async function start(userId: string, body: Record<string, unknown>, d: Deps, notch: NotchPay): Promise<Answer> {
@@ -80,11 +109,20 @@ async function start(userId: string, body: Record<string, unknown>, d: Deps, not
   } catch (e) {
     await d.store.setPayment(payment.id, { status: "failed" });
     d.log(`charge failed for ${payment.id}: ${e instanceof Error ? e.message : String(e)}`);
-    // 4xx: Notch Pay turned the number or the request down. Otherwise it couldn't be reached.
-    const refused = e instanceof NotchPayError && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 403 && e.status !== 429;
-    return json(refused ? 400 : 502, { error: refused ? "refused" : "provider" });
+    const problem = chargeProblem(e);
+    return json(problem === "provider" ? 502 : 400, { error: problem });
   }
   return json(200, { reference: payment.id, status: "pending" });
+}
+
+/**
+ * What to tell the student when Notch Pay won't start a payment. Only a number it rejects is the student's to
+ * fix: "network" when it belongs to the other network ("Invalid CM Orange Money"), "number" when it isn't a
+ * mobile money number at all. Anything else is ours or Notch Pay's: try again later.
+ */
+export function chargeProblem(e: unknown): "network" | "number" | "provider" {
+  if (!(e instanceof NotchPayError) || e.status !== 422 || !e.fields.some((f) => /phone|customer/.test(f))) return "provider";
+  return /invalid cm (mtn|orange)/i.test(e.message) ? "network" : "number";
 }
 
 async function check(userId: string, reference: string, d: Deps, notch: NotchPay): Promise<Answer> {

@@ -9,6 +9,7 @@ import { ACCEPT } from "@/lib/import/read";
 import { SignIn } from "./AccountSection";
 import { useToast } from "./Toaster";
 import { btn, cx, ErrorText, Field, inputCls, Note } from "./ui";
+import { AgeCheck } from "./AgeCheck";
 
 /** Gemini's free tier may learn from inputs (§11.6.1). Set to "0" once the gateway runs on paid keys. */
 const BETA_NOTICE = process.env.NEXT_PUBLIC_AI_BETA_NOTICE !== "0";
@@ -16,7 +17,7 @@ const BETA_NOTICE = process.env.NEXT_PUBLIC_AI_BETA_NOTICE !== "0";
 export function FindTopics({ subject, onTopics, onType }: { subject: string; onTopics: (t: FoundTopic[]) => void; onType: () => void }) {
   const t = useTranslations("exam");
   const toast = useToast();
-  const { blocked, quota, setQuota, resets } = useAiAccess("examTopics");
+  const { blocked, quota, setQuota, resets, userId } = useAiAccess("examTopics");
   const fileRef = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -78,7 +79,9 @@ export function FindTopics({ subject, onTopics, onType }: { subject: string; onT
     >
       <h2 className="m-0 font-display text-lg font-bold">{t("topicsTitle", { subject })}</h2>
       <p className="m-0 text-sm leading-5 text-muted">{t("topicsBody")}</p>
-      {blocked === "offline" ? (
+      {(blocked === "age" || blocked === "minor") && userId ? (
+        <AgeCheck userId={userId} minor={blocked === "minor"} />
+      ) : blocked === "offline" ? (
         <Note tone="info">{t("errors.offline")}</Note>
       ) : blocked === "noAccounts" ? (
         <Note tone="info">{t("noAccounts")}</Note>
