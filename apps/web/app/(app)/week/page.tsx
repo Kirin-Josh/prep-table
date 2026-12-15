@@ -222,6 +222,7 @@ function Week() {
 
       <Link
         href={`/add?day=${sel}`}
+        data-tour="add"
         aria-label={t("addClass")}
         className="fixed bottom-[92px] right-[max(20px,calc(50vw-340px))] z-20 flex h-14 w-14 items-center justify-center rounded-[18px] bg-accent text-on-accent"
       >

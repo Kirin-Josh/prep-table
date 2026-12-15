@@ -335,6 +335,7 @@
     "data": "Your data",
     "export": "Export (coming soon)",
     "rerun": "Run setup again",
+    "intro": "Show the intro again",
     "clear": "Clear all",
     "clearConfirm": "Tap again to clear everything",
     "cleared": "Everything was cleared.",
@@ -731,6 +732,42 @@
       "paused": "Reading is resting for now because lots of students used it. Try again tomorrow, or type the topics yourself.",
       "timeout": "That took too long. Try again, or type the topics yourself.",
       "failed": "Something went wrong. Try again in a minute, or type the topics yourself."
+    }
+  },
+  "intro": {
+    "stepOf": "{step} of {total}",
+    "skip": "Skip intro",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Start",
+    "week": {
+      "title": "Your week",
+      "body": "All your classes, day by day, with your next class at the top."
+    },
+    "quickAdd": {
+      "title": "Quick add",
+      "body": "Type a class the way you’d say it, like “Maths Mon 8–10, A12”. AI fills in the details."
+    },
+    "add": {
+      "title": "Add your classes",
+      "body": "Type a class in, or upload a photo, PDF or Word file of your whole timetable."
+    },
+    "plan": {
+      "title": "Study plan",
+      "body": "Get study sessions that fit around your classes.",
+      "exam": "You can also plan for an exam here."
+    },
+    "notes": {
+      "title": "Quiz",
+      "body": "Turn your notes into questions and test yourself."
+    },
+    "deadlines": {
+      "title": "Deadlines",
+      "body": "Keep homework and exam dates here, and get reminded while the app is open."
+    },
+    "profile": {
+      "title": "Profile",
+      "body": "Sign in here to use AI and keep your timetable on all your devices."
     }
   }
 }

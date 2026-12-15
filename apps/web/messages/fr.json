@@ -335,6 +335,7 @@
     "data": "Tes données",
     "export": "Exporter (bientôt)",
     "rerun": "Refaire la configuration",
+    "intro": "Revoir l’intro",
     "clear": "Tout effacer",
     "clearConfirm": "Touche encore pour tout effacer",
     "cleared": "Tout a été effacé.",
@@ -731,6 +732,42 @@
       "paused": "La lecture est en pause car beaucoup d’élèves l’ont utilisée. Réessaie demain, ou écris toi-même les chapitres.",
       "timeout": "C’était trop long. Réessaie, ou écris toi-même les chapitres.",
       "failed": "Un problème est survenu. Réessaie dans une minute, ou écris toi-même les chapitres."
+    }
+  },
+  "intro": {
+    "stepOf": "{step} sur {total}",
+    "skip": "Passer l’intro",
+    "back": "Retour",
+    "next": "Suivant",
+    "finish": "Commencer",
+    "week": {
+      "title": "Ta semaine",
+      "body": "Tous tes cours, jour par jour, avec le prochain cours en haut."
+    },
+    "quickAdd": {
+      "title": "Ajout rapide",
+      "body": "Écris un cours comme tu le dirais, par exemple « Maths lundi 8h-10h, A12 ». L’IA complète les détails."
+    },
+    "add": {
+      "title": "Ajoute tes cours",
+      "body": "Écris un cours, ou envoie une photo, un PDF ou un fichier Word de tout ton emploi du temps."
+    },
+    "plan": {
+      "title": "Révisions",
+      "body": "Obtiens des séances de révision placées autour de tes cours.",
+      "exam": "Tu peux aussi préparer un examen ici."
+    },
+    "notes": {
+      "title": "Quiz",
+      "body": "Transforme tes notes en questions et teste-toi."
+    },
+    "deadlines": {
+      "title": "Échéances",
+      "body": "Garde ici tes devoirs et tes dates d’examen. Tu reçois des rappels quand l’application est ouverte."
+    },
+    "profile": {
+      "title": "Profil",
+      "body": "Connecte-toi ici pour utiliser l’IA et retrouver ton emploi du temps sur tous tes appareils."
     }
   }
 }

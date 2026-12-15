@@ -41,6 +41,25 @@ node scripts/js-budget.mjs http://localhost:3000/week   # gzipped first-load JS 
 node scripts/make-icons.mjs                             # remake every app icon from public/icons/preptable-horizontal.svg
 ```
 
+## Website (`apps/site`)
+
+The marketing site: two static pages, English at `/` and French at `/fr`, with the texts in `lib/en.ts` and `lib/fr.ts`. No login, no database.
+
+```bash
+cd apps/site
+pnpm dev          # http://localhost:3001
+pnpm build        # plain files in out/; set NEXT_PUBLIC_SITE_URL to the site's address when building for the web
+pnpm preview      # serves out/
+pnpm og           # remakes the sharing images from the built page
+pnpm e2e          # checks the built site: 360 and 1280 px, both languages and themes
+```
+
+The footer shows a contact address once `CONTACT_EMAIL` is set in `lib/site.ts`. The price section says Plus is free during launch: change it when `PLUS_FOR_ALL` is turned off.
+
+## Hosting
+
+The app runs at https://preptable.appwrite.network on Appwrite Sites (site `preptable`), built from the `m6-free-ai` branch with `STATIC_EXPORT=1`, which writes plain files to `apps/web/out`. It isn't linked to GitHub: a push doesn't update it, so start a new deployment each time.
+
 ## Connect Appwrite (M2)
 
 Without these settings the app runs local-only and Settings says sign-in isn't set up.

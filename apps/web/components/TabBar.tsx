@@ -27,6 +27,7 @@ export function TabBar() {
             <Link
               key={href}
               href={href}
+              data-tour={key}
               aria-current={on ? "page" : undefined}
               className={cx("flex flex-col items-center justify-center gap-1 text-xs", on ? "font-semibold text-accent" : "font-medium text-muted")}
             >

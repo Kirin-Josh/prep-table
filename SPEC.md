@@ -297,6 +297,7 @@ Designs: the "Student Timetable App" Design canvas (10 artboards: 6 core screens
 | `/add` | Add a class / Generate my week | Tab 1: subject, day, start, end, room; colour auto. Tab 2: generator inputs with warning that it replaces all classes. |
 | `/plan` | Study plan | Shown once a non-study class exists. Summary card, sessions per subject, unplaced warning, sessions one day at a time (tap one for its method and reasons, §9.5), weekly workload bars, "Change my answers". |
 | `/plan/edit` | Plan questions | Comfort per subject + optional exam date, focus time, hours/week stepper, weekends switch, session length. "Build my plan". |
+| (first visit) | Intro | After setup, a short tour lights up each button on Week (or Study plan) and says what it does. "Skip intro" or Escape ends it; shown once per device, and again from Settings. |
 | `/exam/new` | New exam plan (Plus) | Three steps: the exam (from Deadlines or new), its topics (file, pasted text or typed), check them with how well each is known, session length, sessions a day, weekends. Shows how many sessions fit while answers change. |
 | `/exam?id=` | Exam plan (Plus) | Days left, progress, next session and how to use it; sessions by date to tick; "Move them to new times" when some were missed or now overlap something; topics that didn't fit. Reached from `/plan` and from the exam in `/deadlines`; this week's sessions also show on `/week`. |
 | `/deadlines` | Deadlines | Add homework/exam, list (pending first, then by due), due labels, ≤24 h in warning colour, tick done, delete. |
@@ -618,9 +619,9 @@ Why these: they are cheap (short text, or one image), they remove real friction 
 
 | Product | Price (to validate with students) |
 | --- | --- |
-| Plus, 1 week | [300 XAF] |
-| Plus, 1 month | [1,000 XAF] |
-| Exam pass, 6 weeks | [1,500 XAF] |
+| Plus, 1 week | 500 XAF |
+| Plus, 1 month | 2,000 XAF |
+| Exam pass, 6 weeks | To decide: the first idea, 1,500 XAF, is now less than one month |
 
 - Payment by **MTN MoMo and Orange Money** through a Cameroonian payment aggregator (choose one that supports both, webhooks, and sandbox testing); card payment optional.
 - Flow: `/plus` → choose product → enter phone number → provider sends a payment prompt to the phone → `billing-webhook` verifies the signature, marks `Payment` paid and creates the `Entitlement`. The client polls until the entitlement appears (timeout 3 min, then "We'll notify you when it's confirmed").

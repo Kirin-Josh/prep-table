@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { Profile } from "@timetable/core";
 import { useProfile } from "@/lib/db/hooks";
 import { clearAll, updateProfile } from "@/lib/db/repo";
+import { setIntroSeen } from "@/lib/intro";
 import { beep, notificationState, requestNotifications, showSystemNotification, type NotifyState } from "@/lib/reminders/inPage";
 import { useToast } from "@/components/Toaster";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
@@ -106,11 +107,22 @@ function Settings({ profile }: { profile: Profile }) {
         >
           {t("rerun")}
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setIntroSeen(false);
+            router.push("/week");
+          }}
+          className={cx(btn.secondary, "h-12 w-full text-[15px]")}
+        >
+          {t("intro")}
+        </button>
         <TwoTapButton
           label={t("clear")}
           confirmLabel={t("clearConfirm")}
           onConfirm={async () => {
             await clearAll();
+            setIntroSeen(false);
             toast(t("cleared"));
             router.replace("/setup");
           }}

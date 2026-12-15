@@ -21,6 +21,7 @@ export function QuickAddBar() {
       <button
         type="button"
         onClick={() => setOpen(true)}
+        data-tour="quickAdd"
         aria-haspopup="dialog"
         aria-label={t("title")}
         className="flex h-12 w-full items-center rounded-2xl border border-line-strong bg-surface px-4 text-left text-[15px] text-muted"

@@ -21,6 +21,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  use: { ...base.use, baseURL: `http://localhost:${PORT}` },
+  use: {
+    ...base.use,
+    baseURL: `http://localhost:${PORT}`,
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "intro", value: "done" }] }] },
+  },
   webServer: { command: `pnpm start -p ${PORT}`, port: PORT, reuseExistingServer: false, timeout: 120_000 },
 });

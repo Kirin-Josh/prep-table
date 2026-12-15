@@ -20,6 +20,8 @@ export default defineConfig({
     timezoneId: "Africa/Douala",
     locale: "en-GB",
     trace: "retain-on-failure",
+    // The first-visit tour has its own test (intro.spec.ts); everywhere else it has been seen.
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "intro", value: "done" }] }] },
   },
   projects: [{ name: "mobile-360", use: { browserName: "chromium", channel: process.env.PW_CHANNEL } }],
   webServer: {
