@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { generate, liveClasses, skipSetup, WED_0900 } from "./helpers";
 
-const ROUTES = ["/week", "/add", "/plan", "/plan/edit", "/deadlines", "/settings", "/setup"];
+const ROUTES = ["/week", "/add", "/plan", "/plan/edit", "/exam", "/exam/new", "/deadlines", "/settings", "/profile", "/notes", "/setup"];
 
 for (const scheme of ["light", "dark"] as const) {
   test(`10. ${scheme}: every screen fits 360 px without sideways scrolling`, async ({ page }) => {
@@ -65,7 +65,7 @@ test("11. works offline after the first load and keeps changes made offline", as
   await page.getByRole("button", { name: "Add deadline" }).click();
 
   await page.reload();
-  await expect(page.getByText("Offline essay")).toBeVisible();
+  await expect(page.getByText("Offline essay", { exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Week" }).click();
   await expect(page.getByRole("heading", { name: "My timetable" })).toBeVisible();
   expect(await liveClasses(page)).toHaveLength(2);
@@ -75,15 +75,37 @@ test("11. works offline after the first load and keeps changes made offline", as
   await context.setOffline(false);
 });
 
-test("12. accounts: optional; without an Appwrite project the app says so, and a bad link explains itself", async ({ page }) => {
+test("12. accounts: optional; Profile offers sign-in (or says it isn't set up), and a bad link explains itself", async ({ page }) => {
   await skipSetup(page);
-  await page.goto("/settings");
+  await page.goto("/profile");
   const account = page.locator("section", { has: page.getByRole("heading", { name: "Account" }) });
-  await expect(account.getByText("Sign-in isn’t set up for this copy of the app.")).toBeVisible();
+  // Built with an Appwrite project (.env.local): sign-in options. Without one: a plain note.
+  await expect(account.getByRole("button", { name: "Continue with Google" }).or(account.getByText("Sign-in isn’t set up for this copy of the app."))).toBeVisible();
+  if (await account.getByRole("button", { name: "Continue with Google" }).isVisible()) {
+    await account.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(account.getByRole("alert").filter({ hasText: "Enter an email address like name@example.com." })).toBeVisible();
+  }
 
   await page.goto("/auth/callback");
   await expect(page.getByRole("heading", { name: "Couldn’t sign you in" })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: /expired or was already used/ })).toBeVisible();
-  await page.getByRole("link", { name: "Back to settings" }).click();
+  await page.getByRole("link", { name: "Back to my profile" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+});
+
+test("12b. profile: name and school level are saved and shown on the card", async ({ page }) => {
+  await skipSetup(page);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profile" }).click();
+  const card = page.getByRole("region", { name: "Your profile at a glance" });
+  await expect(card.getByText("Add your name")).toBeVisible();
+  await page.getByLabel("Name", { exact: true }).fill("Amina Ngo");
+  await page.getByRole("radio", { name: "University" }).click();
+  await expect(card.getByText("Amina Ngo")).toBeVisible();
+  await expect(card.getByText("AN", { exact: true })).toBeVisible();
+  await expect(card.getByText("University")).toBeVisible();
+  await page.reload();
+  await expect(card.getByText("Amina Ngo")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "University" })).toBeChecked();
+  await page.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
 });

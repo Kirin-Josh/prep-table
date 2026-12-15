@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { isStudy, type Class } from "@timetable/core";
-import { dayNames } from "@/lib/time";
+import { isLesson, type Class } from "@timetable/core";
+import { cap, dayNames } from "@/lib/time";
 import { btn, cx } from "@/components/ui";
 import { IconDownload, IconShare } from "@/components/icons";
 
@@ -14,14 +14,14 @@ export function TimetableImage({ classes, studyHours }: { classes: Class[]; stud
   const locale = useLocale();
   const [img, setImg] = useState<{ url: string; blob: Blob } | null>(null);
   const [failed, setFailed] = useState(false);
-  const real = classes.filter((c) => !isStudy(c)).length;
+  const real = classes.filter(isLesson).length;
   const study = classes.length - real;
 
   const labels = useMemo(
     () => ({
       title: t("imgTitle"),
       subtitle: t("imgSubtitle", { classes: real, sessions: study, hours: studyHours }),
-      days: dayNames(locale, "short"),
+      days: dayNames(locale, "short").map(cap),
       legendClass: t("legendClass"),
       legendStudy: t("legendStudy"),
       study: t("study"),

@@ -2,7 +2,7 @@ import { getRequestConfig } from "next-intl/server";
 
 /**
  * Pages are static so they can be precached for offline use, so the locale is fixed at build time.
- * M5 adds French: the client then switches messages from profile.locale (see components/Providers).
+ * French is swapped in on the client from profile.locale (components/LanguageProvider.tsx).
  */
 export default getRequestConfig(async () => {
   const locale = "en";

@@ -8,11 +8,14 @@ import {
   removeClass,
   replaceAllClasses,
   restoreClass,
+  saveExamPlan,
   savePlan,
+  setExamSessionDone,
   updateClass,
   updateProfile,
 } from "@/lib/db/repo";
 import { generateAndSave, parseSubjects } from "@/lib/generate";
+import { adoptLocalData } from "@/lib/sync/engine";
 import { takeDueReminders } from "@/lib/reminders/inPage";
 
 const live = () => db.classes.filter((c) => c.deletedAt === null).toArray();
@@ -20,6 +23,45 @@ const live = () => db.classes.filter((c) => c.deletedAt === null).toArray();
 beforeEach(async () => {
   await db.delete();
   await db.open();
+});
+
+describe("exam plans", () => {
+  const plan = (id: string, examTaskId: string) => ({
+    id,
+    examTaskId,
+    subject: "Maths",
+    date: "2026-12-20",
+    topics: [],
+    settings: { focus: "evening" as const, weekends: true, sessionMinutes: 60 as const, perDay: 1 as const },
+    sessions: [
+      { id: "s1", kind: "learn" as const, topicIds: [], date: "2026-12-10", start: "18:00", end: "19:00", done: false },
+      { id: "s2", kind: "final" as const, topicIds: [], date: "2026-12-19", start: "18:00", end: "19:00", done: false },
+    ],
+    left: [],
+  });
+
+  it("keeps one plan per exam, ticks one session, stays out of sync and goes with the rest", async () => {
+    await saveExamPlan(plan("a", "exam1"));
+    await saveExamPlan(plan("other", "exam2"));
+    await saveExamPlan(plan("b", "exam1"));
+    expect((await db.examPlans.toArray()).map((p) => p.id).sort()).toEqual(["b", "other"]);
+    await setExamSessionDone("b", "s2", true);
+    expect((await db.examPlans.get("b"))!.sessions.map((s) => s.done)).toEqual([false, true]);
+    expect((await db.examPlans.get("other"))!.sessions.map((s) => s.done)).toEqual([false, false]);
+    expect(await db.outbox.count()).toBe(0);
+    await clearAll();
+    expect(await db.examPlans.count()).toBe(0);
+  });
+
+  it("follows its exam when records of another account get new ids", async () => {
+    const exam = await addTask({ title: "Maths exam", kind: "exam", subject: "Maths", dueAt: 1 });
+    await db.tasks.update(exam.id, { userId: "someone" });
+    await saveExamPlan(plan("a", exam.id));
+    await adoptLocalData("u1");
+    const [task] = await db.tasks.toArray();
+    expect(task!.id).not.toBe(exam.id);
+    expect((await db.examPlans.get("a"))!.examTaskId).toBe(task!.id);
+  });
 });
 
 describe("repositories", () => {

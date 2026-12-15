@@ -1,6 +1,8 @@
-# Timetable
+# Preptable
 
 Mobile-first PWA for students: weekly timetable, reminders, deadlines and a study plan. See [SPEC.md](SPEC.md).
+
+To plan study time, the student either lets the app find the gaps between classes, or picks **Morning**, **Afternoon** or **Evening** for each day ("I'll choose"; 06:00–12:00, 12:00–17:00, 17:00–21:30). Either way, sessions never land on a class or a commitment (`buildStudyPlan` in `packages/core/src/planner.ts`).
 
 Once a study plan is built, the plan screen also shows the whole week as a picture (PNG, light theme) to download or share. It is drawn on a canvas in `apps/web/lib/timetableImage.ts`, which only the plan screen loads.
 
@@ -9,13 +11,17 @@ Once a study plan is built, the plan screen also shows the whole week as a pictu
 | Milestone | State |
 | --- | --- |
 | **M1** Core + local app | Done: `packages/core` (all §8 functions), Dexie data layer with outbox, all §7 screens, in-page reminders, PWA (offline precache, install, push handlers in the service worker). Edit class, overlap warning and delete-undo (M4) are in too. |
-| M2 Accounts + sync | Code done and unit-tested against an in-memory server: Google and email-link sign-in, sync engine (pull, then push the outbox; last write wins), "Merge / Use account data" on first sign-in, sign-out with or without removing local data, `appwrite.json`. **Not yet run against a real Appwrite project** (see "Connect Appwrite" below); the two-device and two-account checks of §16 need one. |
+| M2 Accounts + sync | Code done and unit-tested against an in-memory server: Google and email-link sign-in, sync engine (pull, then push the outbox; last write wins), "Merge / Use account data" on first sign-in, sign-out with or without removing local data, `appwrite.json`. The §16 checks pass against the real project (`pnpm e2e:live`): phone → laptop and back in one sync each, offline edits upload by themselves when back online, and a second account sees none of the first's records. Still to try by hand: the real Google and email-link sign-in, and the "Merge / Use account data" choice that follows. |
 | M3 Background reminders | Not started. Needs VAPID keys and the `send-reminders` function. The shared rules are in `packages/core/src/reminders.ts`. |
-| M5 French | Not started. All strings are already in `apps/web/messages/en.json`. |
+| M6 Free AI | In progress (SPEC §11). **Done:** `functions/ai-gateway` (Gemini, Groq and Claude adapters, routing and fallback, daily caps, monthly quotas, cache, answer checks, budget, cost logs), **F1 Snap your timetable** (photo, PDF or Word `.docx`; setup, Add, Settings) **F2 Quick add** (Week, Deadlines) **F3 Why this plan?** (Study plan) and **F5 Quiz taster** (Quiz tab; quizzes stay on the device), tested with the models mocked. Deployed to Appwrite; real timetables have been uploaded live. When Gemini is overloaded, photos and PDFs go to the next model in `AI_MODEL_FILES_FALLBACK`. A file covering several classes asks which one is yours. **Not yet:** Quick add tried live; the quiz deployed; the "done" tick and F4 recap; "Report a mistake"; beta consent and under-18 notice at sign-up. |
+| M7 Plus | Started. **Done:** P1 **Exam countdown planner** (`/exam`, rules in `packages/core/src/exam.ts`, topics read by the gateway's `examTopics`), kept on the device only. Hidden until `NEXT_PUBLIC_PLUS_FOR_ALL=1` (app) and `PLUS_FOR_ALL=1` (function) open Plus for testing; both must be empty once it is on sale. **Payments (live in Notch Pay's sandbox, tested end to end on 2026-12-15; not yet on live keys):** `/plus` sells a week (500 F), a month (2,000 F) and a 6-week exam pass (2,500 F) by MTN MoMo or Orange Money through Notch Pay; `functions/billing` starts the payment, confirms it with Notch Pay (from the app's checks and from Notch Pay's signed webhook) and writes an `entitlements` row; the gateway and the app read Plus from there. During launch `/plus` shows checkout only at `/plus?test=1`. **Not yet:** trial, referral, reminders before Plus ends, reminders for exam sessions, P2–P4. |
+| M5 French | Done: switch in Settings and on the first setup step; a French browser starts in French. Texts in `apps/web/messages/{en,fr}.json` (a test keeps them in step). Pages are built in English and `components/LanguageProvider.tsx` swaps in French, offline too. |
 
 ## Known gaps
 
-- **JS budget:** `/week` loads 201.7 KB gzipped against the 170 KB budget (§13). React + Next.js alone are about 130 KB and Dexie 30 KB. Already trimmed with `zod/mini` and precompiled next-intl messages; Lucide icons add about 3 KB, the sync engine 2 KB. The Appwrite SDK is loaded only when signed in or signing in.
+- **JS budget:** `/week` loads 209.2 KB gzipped (201.7 before M6: commitment styling, session methods, the quick-add button, exam sessions and their texts) against the 170 KB budget (§13). React + Next.js alone are about 130 KB and Dexie 30 KB. Already trimmed with `zod/mini` and precompiled next-intl messages; Lucide icons add about 3 KB, the sync engine 2 KB. The Appwrite SDK is loaded only when signed in or signing in.
+- **Under-18s and AI providers (checked 2026-12-12):** Gemini's API terms forbid apps "directed towards or … likely to be accessed by" under-18s, on free and paid keys alike, and Groq's agreement also requires users to be adults. The app has a secondary-school level, so use these two for adult testers only and settle the provider before launch. Anthropic allows apps that serve minors with extra safeguards (age checks, moderation, telling users it is AI).
+- Old Word files (`.doc`) and password-locked ones can't be read; the app says to save them as .docx or PDF.
 - Push reminders with the app closed need VAPID keys and the `send-reminders` function (M3).
 
 ## Run it
@@ -31,10 +37,51 @@ cd apps/web
 pnpm build               # production build (webpack, needed by Serwist)
 npx playwright install chromium
 pnpm e2e                 # §16 checklist at 360 px against the production server
+                         # The exam planner tests need a build with NEXT_PUBLIC_PLUS_FOR_ALL=1; the others run on either plan.
                          # (set PW_CHANNEL=chrome to use installed Chrome instead of Playwright's Chromium)
 node scripts/js-budget.mjs http://localhost:3000/week   # gzipped first-load JS vs the 170 KB budget
-node scripts/make-icons.mjs                             # regenerate PWA icons
+node scripts/make-icons.mjs                             # remake every app icon from public/icons/preptable-horizontal.svg
 ```
+
+## Website (`apps/site`)
+
+The marketing site: two static pages, English at `/` and French at `/fr`, with the texts in `lib/en.ts` and `lib/fr.ts`. No login, no database.
+
+```bash
+cd apps/site
+pnpm dev          # http://localhost:3001
+pnpm build        # plain files in out/; set NEXT_PUBLIC_SITE_URL to the site's address when building for the web
+pnpm preview      # serves out/
+pnpm og           # remakes the sharing images from the built page
+pnpm e2e          # checks the built site: 360 and 1280 px, both languages and themes
+```
+
+The footer's contact address is `CONTACT_EMAIL` in `lib/site.ts`. The price section says Plus is free during launch: change it when `PLUS_FOR_ALL` is turned off.
+
+## Payments (`functions/billing`)
+
+Plus is paid by Mobile Money through [Notch Pay](https://notchpay.co). The function needs two variables (see `functions/billing/.env.example`): `NOTCHPAY_PUBLIC_KEY` and `NOTCHPAY_WEBHOOK_SECRET`. They are set once for the project in **Project settings → Variables** (mark them **Secret**), and the function reads them only from its next deployment: redeploy it after changing one. A `pk_test` key means the sandbox, whatever else is set. Use the sandbox keys until Plus is on sale; Notch Pay's test numbers are 670000000 (MTN, approves), 670000002 (MTN, fails) and 690000000 (Orange, approves).
+
+In the Notch Pay Business Suite, add a webhook to the function's address, https://preptable-billing.fra.appwrite.run/, for the `payment.complete`, `payment.failed`, `payment.canceled` and `payment.expired` events. The app also asks the function every 4 seconds while it waits, so a payment is confirmed even if a webhook is late.
+
+Notch Pay names each payment itself (`trx.…`) and finds it only by that name: the function keeps it in `payments.providerRef` and matches webhooks by our reference (`merchant_reference`, `pt_…`). Each payment's steps are in the function's logs (**Functions → billing → Executions**).
+
+```bash
+pnpm --filter @timetable/fn-billing build   # bundles to functions/billing/dist/main.js
+```
+
+Before charging real money:
+
+1. In Notch Pay, switch to **Live** and add the same webhook again (webhooks and keys are separate in each mode).
+2. Put the live public key and the live webhook's secret in the two variables, then redeploy `billing`.
+3. Pay a week (500 F) with a real phone to see the MTN or Orange prompt arrive.
+4. Empty `PLUS_FOR_ALL` (gateway) and `NEXT_PUBLIC_PLUS_FOR_ALL` (app), and redeploy both, so `/plus` shows checkout to everyone.
+
+## Hosting
+
+Both functions (`ai-gateway`, `billing`) build on Appwrite from the GitHub branch: each one installs the workspace with pnpm and bundles itself (its entrypoint is `functions/<name>/dist/main.js`). A push doesn't redeploy them; start a new deployment from the branch.
+
+The app runs at https://preptable.appwrite.network on Appwrite Sites (site `preptable`), built from the `m6-free-ai` branch with `STATIC_EXPORT=1`, which writes plain files to `apps/web/out`. It isn't linked to GitHub: a push doesn't update it, so start a new deployment each time.
 
 ## Connect Appwrite (M2)
 
@@ -52,6 +99,48 @@ Without these settings the app runs local-only and Settings says sign-in isn't s
    - **Overview → Platforms → Add platform → Web**: add `localhost` and the deployed hostname. Sign-in redirects only go to registered hostnames.
    - **Auth → Settings**: turn on **Magic URL** and **Google**. Google needs an OAuth client from Google Cloud Console; give Google the redirect URI the Appwrite Google dialog shows.
 5. `pnpm dev`, open Settings → Account and sign in.
+
+### AI gateway (M6)
+
+Every AI call goes through the Appwrite Function `functions/ai-gateway` (§11.6). Which provider and model serve what is set by variables, listed in `functions/ai-gateway/.env.example`.
+
+Try real photos and sentences first, without deploying:
+
+```bash
+cd functions/ai-gateway
+cp .env.example .env            # git-ignored; add GEMINI_API_KEY
+pnpm try C:/path/to/photo.jpg   # add "commitments" and/or "fr" after the path if needed
+pnpm try C:/path/to/text.txt    # the text of a Word file
+pnpm try quiz C:/path/to/notes.jpg   # or .pdf, or .txt
+pnpm try topics C:/path/to/syllabus.pdf Physics   # exam planner; or .jpg, .txt
+pnpm try plan fr               # explains a made-up study plan
+pnpm try "Maths lundi et mercredi 8h-10h salle A12"   # quick add; needs GROQ_API_KEY too
+```
+
+Then deploy:
+
+```bash
+pnpm --filter @timetable/fn-ai-gateway build   # checks it bundles (functions/ai-gateway/dist/main.js)
+appwrite push tables                            # ai_usage, ai_cache, classes.kind
+```
+
+Push the branch and start a new deployment of `ai-gateway` from it (see Hosting). In the console, **Project settings → Variables**, add the same variables as in `.env`, marked **Secret**. Keys live only there and in your local `.env`.
+
+- **Fallbacks:** text goes to the other provider (`AI_PROVIDER_FALLBACK`, `AI_MODEL_FALLBACK`) when the first is overloaded. Groq can't read files, so photos and PDFs go to other Gemini models instead: `AI_PROVIDER_FILES_FALLBACK=gemini`, `AI_MODEL_FILES_FALLBACK=gemini-3.5-flash-lite,gemini-3.8-flash` (the first one that isn't the busy model). Each model has its own capacity, and Gemini often answers "high demand" (503) for a while.
+
+- **Limits:** 3 photos and 30 quick adds a month on the free plan (`packages/core/src/ai.ts`), counted only when something was read; 40 attempts a day per user, failed ones included. Months are counted in UTC.
+- **Daily caps:** set `AI_DAILY_CAP_GEMINI` / `AI_DAILY_CAP_GROQ` to the free tier's requests per day. Text moves to the other provider at 80 %, and free AI pauses at 95 %. Left empty, nothing is watched.
+- **Budget:** `AI_MONTHLY_BUDGET` only works for models that have a price in `AI_PRICES`. The log marks calls without one as `unpriced`.
+- **Privacy:** photos are never stored. Detected classes (not commitments) and the topics of a syllabus are cached, so classmates sending the same picture don't cost a call. Each answer waits in an `ai_cache` row only that student can read until the app has fetched it (an hour or so at most, cleared by the next request). Quick-add text is never kept, and phone numbers, emails and WhatsApp sender names are removed before it reaches a model. On Gemini's free tier Google may learn from inputs, so the upload screen says so; set `NEXT_PUBLIC_AI_BETA_NOTICE=0` once on paid keys.
+
+Live checks (§16, M2) against that project, after `pnpm build`:
+
+```bash
+cd apps/web
+pnpm e2e:live        # PW_CHANNEL=chrome to use installed Chrome
+```
+
+They use two test users (email + password, for testing only; the app itself offers Google and email links). The users are created on the first run and kept in `apps/web/e2e-live/.users.json`, which git ignores. Each run adds a few tagged rows to the test users' data; delete the users in the Appwrite console to clean up.
 
 How it works: every write goes to Dexie and the outbox first (`lib/db/repo.ts`). When signed in, `lib/sync` pulls rows changed since the last pull (by server time, so device clocks don't matter), applies each one only if it is newer than the local copy, then uploads the outbox. Each row is created with read/update/delete for its owner only, so one user can never see another's data. The engine is in `lib/sync/engine.ts` and talks to a `Remote` interface; `lib/appwrite/remote.ts` is the Appwrite version and `test/sync.test.ts` uses an in-memory one.
 

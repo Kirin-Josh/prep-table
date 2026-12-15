@@ -235,7 +235,7 @@ describe("first sign-in", () => {
     await savePlan(
       { id: "pi-1", userId: "", levels: { Physics: 3 }, exams: { Physics: "" }, focus: "evening", hoursPerWeek: 2, weekends: false, sessionMinutes: 60, updatedAt: 0 },
       { id: "plan-1", inputsId: "pi-1", summary: "s", sessionCount: 1, minutes: 60, unplaced: [], createdAt: now },
-      [{ id: "sess-1", userId: "", name: "Study: Physics", day: 3, start: "17:00", end: "18:00", room: "", color: "#2563EB", planId: "plan-1", updatedAt: 0, deletedAt: null }],
+      [{ id: "sess-1", userId: "", name: "Study: Physics", kind: "class", day: 3, start: "17:00", end: "18:00", room: "", color: "#2563EB", planId: "plan-1", updatedAt: 0, deletedAt: null }],
     );
     expect(await hasLocalData()).toBe(true);
 
@@ -255,7 +255,7 @@ describe("first sign-in", () => {
     await savePlan(
       { id: "pi-1", userId: "", levels: { Physics: 3 }, exams: {}, focus: "evening", hoursPerWeek: 2, weekends: false, sessionMinutes: 60, updatedAt: 0 },
       { id: "plan-1", inputsId: "pi-1", summary: "s", sessionCount: 1, minutes: 60, unplaced: [], createdAt: now },
-      [{ id: "sess-1", userId: "", name: "Study: Physics", day: 3, start: "17:00", end: "18:00", room: "", color: "#2563EB", planId: "plan-1", updatedAt: 0, deletedAt: null }],
+      [{ id: "sess-1", userId: "", name: "Study: Physics", kind: "class", day: 3, start: "17:00", end: "18:00", room: "", color: "#2563EB", planId: "plan-1", updatedAt: 0, deletedAt: null }],
     );
     await syncOnce(server, A);
     await signOutLocal(false);

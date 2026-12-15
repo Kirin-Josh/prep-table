@@ -4,7 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 import withSerwistInit from "@serwist/next";
 
 /** Every app route is precached so the whole app works offline after the first visit. */
-const ROUTES = ["/week", "/plan", "/plan/edit", "/deadlines", "/add", "/setup", "/settings"];
+const ROUTES = ["/week", "/plan", "/plan/edit", "/exam", "/exam/new", "/deadlines", "/add", "/setup", "/settings", "/profile", "/notes"];
 const revision = randomUUID();
 
 const withSerwist = withSerwistInit({
@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@timetable/core"],
   poweredByHeader: false,
+  // For hosting as plain files (out/). `next start`, which the browser tests use, needs the normal build.
+  output: process.env.STATIC_EXPORT === "1" ? "export" : undefined,
 };
 
 export default withSerwist(withNextIntl(nextConfig));

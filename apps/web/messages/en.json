@@ -1,13 +1,15 @@
 {
   "app": {
-    "name": "Timetable",
+    "name": "Preptable",
     "description": "Build your weekly class timetable, get reminders and plan your study time."
   },
   "nav": {
     "main": "Main",
     "week": "Week",
     "plan": "Study plan",
+    "notes": "Quiz",
     "deadlines": "Deadlines",
+    "profile": "Profile",
     "settings": "Settings",
     "back": "Back"
   },
@@ -24,6 +26,10 @@
     "duration": "{h, plural, =0 {} other {# h}}{both, select, yes { } other {}}{m, plural, =0 {} other {# min}}",
     "dayShort": "{day}",
     "timeRange": "{start}–{end}"
+  },
+  "study": {
+    "one": "Study",
+    "of": "Study: {name}"
   },
   "errors": {
     "required": "Enter a name.",
@@ -69,7 +75,8 @@
       "in": "in {duration}",
       "none": "No classes in the next 7 days",
       "noneBody": "Tap + to add your first class."
-    }
+    },
+    "commitment": "Commitment"
   },
   "add": {
     "title": "Add classes",
@@ -102,16 +109,18 @@
     "replaceWarning": "Generating replaces all the classes you have now, study-plan sessions included.",
     "generate": "Generate timetable",
     "generated": "Your week is ready: {count, plural, one {# class} other {# classes}}.",
-    "dropped": "{count, plural, one {# session didn’t fit} other {# sessions didn’t fit}}. Add days or make the day longer."
+    "dropped": "{count, plural, one {# session didn’t fit} other {# sessions didn’t fit}}. Add days or make the day longer.",
+    "tabImport": "From a file",
+    "subjectsPlaceholder": "Maths, 4\nPhysics, 3\nEnglish, 2"
   },
   "setup": {
     "skip": "Skip setup",
-    "stepOf": "Step {step} of 4",
+    "stepOf": "Step {step} of {total}",
     "back": "Back",
     "next": "Next",
-    "finish": "Build my week",
+    "finish": "Finish",
     "s1Title": "Let’s build your week",
-    "s1Body": "Four quick questions and you’ll have a working timetable in under two minutes.",
+    "s1Body": "A few quick questions and you’ll have a working timetable in under two minutes.",
     "name": "Your name",
     "namePlaceholder": "e.g. Amina",
     "where": "Where do you study?",
@@ -142,7 +151,17 @@
     "notifyGranted": "Notifications are on for this device.",
     "notifyDenied": "Notifications are blocked. You can allow them in your browser settings.",
     "notifyUnsupported": "This browser can’t show notifications. You’ll still see reminders while the app is open.",
-    "hello": "Hi {name}!"
+    "hello": "Hi {name}!",
+    "startTitle": "How do you want to start?",
+    "startBody": "Pick the quickest way for you. You can change everything later.",
+    "startUpload": "Upload my class timetable",
+    "startUploadHint": "Photo, PDF or Word file. We read it, you check it.",
+    "startQuestions": "Answer a few questions",
+    "startQuestionsHint": "We build a week from your subjects.",
+    "commitmentsTitle": "Anything else in your week?",
+    "commitmentsBody": "Work, chores, church, sport, travel… We’ll keep your study time clear of them.",
+    "skipStep": "Skip this step",
+    "finishPlan": "Finish and plan my study time"
   },
   "lead": {
     "0": "Off",
@@ -191,22 +210,50 @@
       "exam": " Coming exams raised the weight of {subjects}.",
       "unplaced": " {count, plural, one {# session didn’t fit.} other {# sessions didn’t fit.}}"
     },
-    "and": "{a} and {b}"
+    "and": "{a} and {b}",
+    "method": {
+      "pastPapers": "Past papers: timed practice, then mark and fix your mistakes.",
+      "recallSpaced": "Active recall + spaced review: quiz yourself, then revisit weak topics.",
+      "reviewNotes": "Review yesterday’s notes: rewrite the key points from memory, then check.",
+      "workedExamples": "Worked examples: study one solved example, then do two alone.",
+      "activeRecall": "Active recall: close the book, write what you remember, then check."
+    },
+    "methodShort": {
+      "pastPapers": "Past papers",
+      "recallSpaced": "Recall + spaced review",
+      "reviewNotes": "Review yesterday’s notes",
+      "workedExamples": "Worked examples",
+      "activeRecall": "Active recall"
+    },
+    "split": "Split into 25-minute blocks with 5-minute breaks.",
+    "reason": {
+      "exam": "Exam {date}",
+      "dayAfterClass": "Day after your class",
+      "focus": "In your best focus time",
+      "hardest": "One of your hardest subjects",
+      "lightDay": "Light day"
+    },
+    "sessionsTitle": "Your sessions",
+    "sessionsHint": "tap one to see how to use it",
+    "sessionsDay": "Day of the plan",
+    "sessionsOnDay": "{day}, {count, plural, =0 {no sessions} one {# session} other {# sessions}}",
+    "studyTimes": "study times",
+    "chosen": "Mine"
   },
   "planEdit": {
     "title": "Plan my study time",
     "q1": "1. How do you feel about each subject?",
     "comfortGroup": "{name} comfort level",
     "comfort": {
-      "3": "Struggling",
+      "1": "Strong",
       "2": "Getting there",
-      "1": "Strong"
+      "3": "Struggling"
     },
     "addExam": "+ Exam date",
     "exam": "Exam {date}",
     "examDate": "Exam date for {name}",
     "clearExam": "Remove exam date",
-    "q2": "2. When do you concentrate best?",
+    "q2": "2. When can you study?",
     "focusGroup": "Best focus time",
     "focus": {
       "morning": "Morning",
@@ -226,7 +273,17 @@
     "q4": "4. How long can you focus in one go?",
     "lengthGroup": "Session length",
     "build": "Build my plan",
-    "built": "Your study plan is ready."
+    "built": "Your study plan is ready.",
+    "whenGroup": "How to find study time",
+    "whenAuto": "Find my free time",
+    "whenAutoHint": "Between my classes",
+    "whenChoose": "I’ll choose",
+    "whenChooseHint": "My free moments",
+    "focusQ": "When do you concentrate best?",
+    "freeHint": "Study sessions go only in these parts of the day, around your classes and commitments.",
+    "partsHint": "Tap when you’re usually free. Morning is 06:00–12:00, afternoon 12:00–17:00, evening 17:00–21:30.",
+    "partOf": "{day}: {part}",
+    "freeNone": "Pick at least one moment when you’re free."
   },
   "deadlines": {
     "title": "Deadlines",
@@ -278,10 +335,7 @@
     },
     "inPageNote": "While the app is open you get a sound and a banner. Reminders with the app closed arrive once you sign in.",
     "iosNote": "On iPhone, add the app to your Home Screen to get reminders.",
-    "account": "Account",
-    "profile": "You",
-    "name": "Name",
-    "timeZone": "Time zone",
+    "profileLink": "Your profile and account",
     "appearance": "Appearance",
     "theme": {
       "label": "Theme",
@@ -290,17 +344,33 @@
       "dark": "Dark"
     },
     "language": "Language",
-    "languages": {
-      "en": "English",
-      "fr": "Français (coming soon)"
-    },
     "data": "Your data",
     "export": "Export (coming soon)",
     "rerun": "Run setup again",
+    "intro": "Show the intro again",
     "clear": "Clear all",
     "clearConfirm": "Tap again to clear everything",
     "cleared": "Everything was cleared.",
-    "saved": "Saved."
+    "importCommitments": "Import my commitments",
+    "importClasses": "Import my class timetable"
+  },
+  "profile": {
+    "title": "Profile",
+    "summary": "Your profile at a glance",
+    "noName": "Add your name",
+    "noAccount": "Not signed in",
+    "classes": "weekly classes",
+    "study": "planned study",
+    "deadlines": "open deadlines",
+    "about": "About you",
+    "name": "Name",
+    "level": "Where you study",
+    "timeZone": "Time zone",
+    "account": "Account",
+    "saved": "Saved.",
+    "plus": "Preptable Plus",
+    "plusUntil": "Until {date}",
+    "plusFree": "Free plan"
   },
   "account": {
     "body": "Use the app without an account. Signing in backs up your timetable and keeps your devices in sync.",
@@ -344,7 +414,7 @@
       "offline": "You’re offline. Connect to the internet and open the link again.",
       "google": "Google sign-in was cancelled or didn’t work. Try again, or use an email link."
     },
-    "backToSettings": "Back to settings"
+    "backToProfile": "Back to my profile"
   },
   "reminder": {
     "classTitle": "{name} in {n} min",
@@ -354,5 +424,425 @@
     "taskBody": "Due at {time}",
     "dismiss": "Dismiss"
   },
-  "offline": "You’re offline. Your changes are saved on this device."
+  "offline": "You’re offline. Your changes are saved on this device.",
+  "import": {
+    "pickTitleClasses": "Upload your class timetable",
+    "pickTitleCommitments": "Upload your other commitments",
+    "pickBody": "A clear photo, a PDF or a Word file of your timetable works best. You’ll check everything before it’s saved.",
+    "choose": "Take a photo or choose a file",
+    "dropHint": "or drag and drop it here",
+    "dropNow": "Drop it to read it",
+    "oneFile": "Drop one file at a time.",
+    "typeIt": "Type it in instead",
+    "formats": "Photo (JPG, PNG, WebP), PDF or Word (.docx), up to 5 MB.",
+    "needAccount": "Reading a file needs a free account, so we can keep it fair for everyone. Sign in below, or type your timetable in.",
+    "noAccounts": "Reading files isn’t available in this version. Type your timetable in instead.",
+    "offline": "You’re offline. Reading a file needs the internet. You can type it in now.",
+    "reading": "Reading your timetable…",
+    "readingHint": "This can take up to a minute. Keep this screen open.",
+    "cancel": "Cancel",
+    "groupTitle": "Which class are you in?",
+    "groupBody": "This file has the timetables of {count} classes. Pick yours and we’ll leave out the rest.",
+    "groupCount": "{count, plural, one {# slot} other {# slots}}",
+    "groupChange": "Pick another class",
+    "reviewTitle": "Check your timetable",
+    "reviewBodyClasses": "Fix anything we got wrong, then save. Rows marked “Check this” were hard to read.",
+    "reviewBodyCommitments": "Fix anything we got wrong, then save. These are blocked out of your study time.",
+    "typeTitleClasses": "Type your classes",
+    "typeTitleCommitments": "Type your commitments",
+    "typeBody": "Add one row for each weekly slot.",
+    "found": "{count, plural, =0 {We couldn’t find anything to read.} one {We found # slot.} other {We found # slots.}}",
+    "checkThis": "Check this",
+    "dropped": "{count, plural, one {# row couldn’t be used and was left out.} other {# rows couldn’t be used and were left out.}}",
+    "name": "Subject",
+    "nameCommitment": "Activity",
+    "namePlaceholder": "e.g. Physics",
+    "namePlaceholderCommitment": "e.g. Work, Church, Football",
+    "room": "Room",
+    "place": "Place",
+    "rowN": "Row {n}",
+    "removeRow": "Remove {name}",
+    "addRow": "+ Add a row",
+    "overlap": "Overlaps {list}",
+    "save": "Save {count, plural, one {# slot} other {# slots}}",
+    "replaceConfirm": "Tap again to replace your classes",
+    "replaceNote": "Saving replaces the classes you have now, study-plan sessions included. Your commitments stay.",
+    "empty": "Add at least one row.",
+    "savedClasses": "Saved {count, plural, one {# class} other {# classes}}.",
+    "savedCommitments": "Saved {count, plural, one {# commitment} other {# commitments}}.",
+    "startOver": "Start over",
+    "remaining": "{left, plural, =0 {No uploads left this month} one {# upload left this month} other {# uploads left this month}} · resets {date}",
+    "errors": {
+      "tooLarge": "This file is too big. Use a PDF or Word file under 5 MB, or a photo.",
+      "oldWord": "This Word file is in the old .doc format or has a password. Open it, save it as .docx or PDF without a password, then upload that.",
+      "notSignedIn": "Sign in to read a file.",
+      "offline": "You’re offline. Try again when you’re connected.",
+      "limit": "You’ve used this month’s uploads. You get more on {date}. You can type it in now.",
+      "unreadable": "We couldn’t read this one well. Type it in below, or start over with a sharper, straighter photo or another file.",
+      "busy": "The reader is busy right now. Type it in below, or start over in a few minutes.",
+      "timeout": "This took too long. Type it in below, or start over.",
+      "failed": "Something went wrong. Type it in below, or start over.",
+      "dailyLimit": "That’s a lot of tries for one day. Try again tomorrow, or type it in.",
+      "paused": "Reading files is resting for now because lots of students used it. Type it in below, or try again tomorrow.",
+      "partial": "We could only read part of it. Check these rows and add what’s missing, or start over with a sharper photo.",
+      "save": "We couldn’t save. Try again.",
+      "badInput": "We can’t open this file. Use a photo, PDF or Word (.docx) file, or take a screenshot of it."
+    },
+    "errorsInRows": "Fix the rows marked in red: each needs a name and an end time after its start.",
+    "segClasses": "Class timetable",
+    "segCommitments": "Other commitments",
+    "quota": "{left} of {limit} uploads left this month · resets {date}",
+    "betaNotice": "While we’re in beta, Google’s Gemini reads your file and Google may use it to improve its products. Word files usually go to Groq instead. Take out names and phone numbers first."
+  },
+  "quiz": {
+    "kicker": "Made from your notes",
+    "title": "Quiz me",
+    "new": "New quiz",
+    "newTitle": "New quiz",
+    "newBody": "Give us one lesson and get 5 questions with explanations.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "noAccounts": "Quizzes need an account, and accounts aren’t set up in this version.",
+    "needAccount": "Quizzes need a free account, so we can keep them fair for everyone.",
+    "subject": "Subject",
+    "optional": "(optional)",
+    "anySubject": "Not set",
+    "choose": "Photo, PDF or Word file",
+    "orType": "Or type or paste your notes",
+    "placeholder": "Paste one lesson here",
+    "fromText": "Make a quiz from this text",
+    "tooShort": "Add a little more: a few sentences from one lesson.",
+    "privacy": "AI services (Google’s Gemini and Groq) read your notes. Leave out names and anything private.",
+    "betaNotice": "While we’re in beta, Google may use photos and PDFs to improve its products.",
+    "quota": "{left} of {limit} left this week, more on {date}.",
+    "making": "Writing your questions…",
+    "makingHint": "Usually 10 to 30 seconds. Keep this open: if you cancel, it may still count as this week’s quiz.",
+    "problem": {
+      "thin": "There isn’t enough here for a quiz, or we couldn’t read it. Try a clearer photo or a longer part of the lesson.",
+      "notNotes": "This doesn’t look like lesson notes. Try a page from your notebook or textbook.",
+      "assignment": "This looks like homework or an exam paper. We don’t answer those, but the lesson behind it makes a good quiz."
+    },
+    "emptyTitle": "No quizzes yet",
+    "emptyBody": "Take a photo of your notes and test yourself before the exam.",
+    "onDevice": "Quizzes are kept on this device only.",
+    "count": "{count, plural, one {# question} other {# questions}}",
+    "start": "Start",
+    "percent": "{score}%",
+    "level": {
+      "strong": "Strong",
+      "ok": "Getting there",
+      "weak": "Needs work"
+    },
+    "remove": "Delete quiz: {topic}",
+    "removeConfirm": "Delete?",
+    "backToList": "Back to quizzes",
+    "progress": "Question {n} of {total}",
+    "kind": {
+      "recall": "Remember",
+      "understand": "Understand",
+      "apply": "Use it",
+      "mistake": "Spot the mistake"
+    },
+    "cut": "Your file was long, so this quiz covers the first part.",
+    "right": "Right",
+    "yours": "Your answer",
+    "correct": "Correct!",
+    "notQuite": "Not quite.",
+    "source": "From your notes: “{quote}”",
+    "next": "Next question",
+    "seeScore": "See my score",
+    "label": "Made by AI from your notes. Check before relying on it.",
+    "score": "{right} out of {total}",
+    "advice": {
+      "strong": "You know this well. Come back to it in a few days to keep it.",
+      "ok": "Good start. Read the points below, then try again tomorrow.",
+      "weak": "This topic needs time. Go over the lesson, then try again."
+    },
+    "review": "To go over",
+    "rightIs": "Right answer: {answer}",
+    "finish": "Done",
+    "again": "Take it again",
+    "errors": {
+      "badInput": "We couldn’t open this file. Try a photo, a PDF or a Word file (.docx).",
+      "tooLarge": "That’s too long or too big. Give us one lesson at a time (files up to 5 MB).",
+      "oldWord": "This is an older Word file, or it has a password. Save it as .docx without a password, or take a photo.",
+      "notSignedIn": "Sign in to make a quiz.",
+      "offline": "You’re offline. Making a quiz needs the internet; the ones you have still work.",
+      "limit": "You’ve made this week’s quiz. You get another on {date}, and you can retake the ones you have.",
+      "dailyLimit": "That’s a lot of tries for one day. Try again tomorrow.",
+      "unreadable": "We couldn’t make good questions from this. Try a clearer photo or another part of the lesson.",
+      "busy": "The quiz maker is busy right now. Try again in a minute.",
+      "paused": "Quizzes are resting for now because lots of students used them. Try again tomorrow.",
+      "timeout": "That took too long. Try again.",
+      "failed": "Something went wrong. Try again in a minute."
+    }
+  },
+  "whyPlan": {
+    "title": "Why this plan?",
+    "close": "Close",
+    "intro": "Get a short explanation of how your plan was made, and one tip for this week.",
+    "privacy": "An AI service reads your subjects, how you feel about them, exam dates and study times. Your name and email are not sent.",
+    "needAccount": "This needs a free account, so we can keep it fair for everyone.",
+    "ask": "Explain my plan",
+    "asking": "Writing…",
+    "again": "Try again",
+    "tip": "Tip for this week",
+    "label": "Written by AI from your plan. Check before relying on it.",
+    "errors": {
+      "badInput": "We couldn’t use this plan. Change your answers and build it again.",
+      "tooLarge": "This plan has too many subjects to explain.",
+      "oldWord": "Something went wrong. Try again.",
+      "notSignedIn": "Sign in to get an explanation.",
+      "offline": "You’re offline. Your plan still works; come back for the explanation when you’re connected.",
+      "limit": "You’ve used all your explanations for now.",
+      "dailyLimit": "That’s a lot of tries for one day. Try again tomorrow.",
+      "unreadable": "We didn’t get a clear explanation. Try again.",
+      "busy": "This is busy right now. Try again in a minute.",
+      "paused": "Explanations are resting for now because lots of students used them. Your plan still works.",
+      "timeout": "That took too long. Try again.",
+      "failed": "Something went wrong. Try again in a minute."
+    }
+  },
+  "quickAdd": {
+    "title": "Quick add",
+    "bar": "Quick add: “Maths Mon 8–10, A12”",
+    "close": "Close",
+    "hint": "Type it the way you’d say it, or paste a message from your class group. English and French both work.",
+    "placeholder": "Maths Mon and Wed 8–10 Room A12\nLinked lists report due next Monday",
+    "privacy": "An AI service reads this. Phone numbers, emails and WhatsApp sender names are removed first; leave out anything private.",
+    "quota": "{left} of {limit} left this month, resets {date}.",
+    "needAccount": "Quick add needs a free account, so we can keep it fair for everyone.",
+    "offline": "You’re offline. Quick add needs the internet; the + and Add buttons work without it.",
+    "empty": "Type or paste something first.",
+    "ask": "Continue",
+    "asking": "Reading…",
+    "check": "Is this right? Nothing is saved until you add it.",
+    "nothing": "We didn’t find a class or a deadline in that. Add it below, or change your text.",
+    "classes": "Every week",
+    "deadlines": "Deadlines",
+    "addClass": "+ Class",
+    "addDeadline": "+ Deadline",
+    "save": "Add {count, plural, =0 {items} one {# item} other {# items}}",
+    "saved": "Added {count, plural, one {# item} other {# items}}.",
+    "back": "Change my text",
+    "errorsInRows": "Each class needs a name and an end time after its start. Each deadline needs a title, date and time.",
+    "errors": {
+      "badInput": "We couldn’t use this text. Try something shorter.",
+      "tooLarge": "That’s too long. Paste only the part about the class or deadline.",
+      "notSignedIn": "Sign in to use quick add.",
+      "offline": "You’re offline. Try again when you’re connected.",
+      "limit": "You’ve used this month’s quick adds. You get more on {date}. The + and Add buttons always work.",
+      "dailyLimit": "That’s a lot of tries for one day. Try again tomorrow, or use the normal forms.",
+      "unreadable": "We couldn’t work that out. Add it below, or change your text.",
+      "busy": "Quick add is busy right now. Add it below, or try again in a minute.",
+      "paused": "Quick add is resting for now because lots of students used it. Add it below.",
+      "timeout": "This took too long. Add it below, or try again.",
+      "failed": "Something went wrong. Add it below, or try again.",
+      "partial": "We only understood part of it. Check these and add what’s missing."
+    }
+  },
+  "exam": {
+    "sectionTitle": "Exam revision",
+    "sectionBody": "Give us your topics and the exam date, and we’ll spread your revision over the days left.",
+    "planExam": "Plan for an exam",
+    "title": "Exam plan",
+    "examOn": "Exam {date}",
+    "progress": "{done} of {total, plural, one {# session} other {# sessions}} done",
+    "gone": "This exam plan isn’t here any more. Go back to your study plan to make a new one.",
+    "plusSoon": "The exam planner is part of Plus.",
+    "overview": "Exam countdown",
+    "over": "Exam over",
+    "daysLeft": "{count, plural, =0 {Exam today} one {# day left} other {# days left}}",
+    "next": "Next",
+    "today": "Today",
+    "kind": {
+      "learn": "Learn",
+      "review": "Look back",
+      "practice": "Past papers",
+      "final": "Last look"
+    },
+    "how": {
+      "learn": "Read it through, close the book, then write what you remember and check.",
+      "review": "Without your notes, explain each topic in your own words. Reread only what you forgot.",
+      "practice": "Do a past paper against the clock, then mark it and correct your mistakes.",
+      "final": "Go over the key points and formulas from memory. Nothing new now."
+    },
+    "everything": "All your topics",
+    "markDone": "Done: {title}",
+    "missed": "{count, plural, one {# session went by without a tick.} other {# sessions went by without a tick.}}",
+    "clashes": "{count, plural, one {# session now overlaps something in your week.} other {# sessions now overlap something in your week.}}",
+    "refit": "Move them to new times",
+    "refitted": "Your exam plan is up to date.",
+    "left": "{count, plural, one {This topic didn’t fit} other {# topics didn’t fit}} before the exam: {topics}. Allow more sessions a day, or look at what you can when you have a moment.",
+    "leftPreview": "{count, plural, one {This topic doesn’t fit} other {# topics don’t fit}} before the exam: {topics}. Try shorter sessions or more a day.",
+    "earlier": "{count, plural, one {# earlier session} other {# earlier sessions}}",
+    "onDevice": "Exam plans are kept on this device only.",
+    "change": "Change topics or times",
+    "remove": "Delete this plan",
+    "removed": "Exam plan deleted. The exam is still in your deadlines.",
+    "step": "Step {n} of {total}",
+    "intro": "Three quick steps: the exam, its topics, and how much time you have.",
+    "whichExam": "Which exam?",
+    "otherExam": "Another exam",
+    "yourExam": "Your exam",
+    "subjectRequired": "Write the subject.",
+    "dateRequired": "Choose a date from tomorrow on, within a year.",
+    "continue": "Continue",
+    "taskTitle": "{subject} exam",
+    "topicsTitle": "What’s in the {subject} exam?",
+    "topicsBody": "Take a photo of the syllabus, the course outline or your book’s contents page, and we’ll list the topics.",
+    "noAccounts": "Reading a file needs an account, and accounts aren’t set up in this version. Type your topics instead.",
+    "needAccount": "Reading your syllabus needs an account. Sign in, or type the topics yourself below.",
+    "choose": "Photo, PDF or Word file",
+    "orPaste": "Or paste the list",
+    "pastePlaceholder": "e.g. Sets, Functions, Trigonometry…",
+    "fromText": "Find the topics in this text",
+    "typeThem": "I’ll type the topics myself",
+    "privacy": "AI services (Google’s Gemini and Groq) read what you send. Leave out names and anything private.",
+    "betaNotice": "While we’re in beta, Google may use photos and PDFs to improve its products.",
+    "quota": "{left} of {limit} readings left this month, more on {date}.",
+    "finding": "Looking for your topics…",
+    "findingHint": "Usually 5 to 20 seconds.",
+    "cancel": "Cancel",
+    "cut": "Your file was long, so we read the first part. Add what’s missing.",
+    "partial": "We could only read part of it. Add what’s missing.",
+    "problem": {
+      "noTopics": "We couldn’t find any topics here. Try the syllabus or your book’s contents page.",
+      "otherSubject": "This doesn’t seem to be about {subject}. Try another file, or type the topics yourself."
+    },
+    "checkTitle": "Your {subject} topics",
+    "checkBody": "Fix anything that’s wrong, then say how well you know each one. Harder topics get more time.",
+    "topicN": "Topic {n}",
+    "topicPlaceholder": "e.g. Trigonometry",
+    "removeTopic": "Remove topic {n}",
+    "addTopic": "Add a topic",
+    "levelGroup": "How well you know {name}",
+    "level": {
+      "1": "Know it",
+      "2": "Shaky",
+      "3": "New or hard"
+    },
+    "topicRequired": "Add at least one topic.",
+    "timeTitle": "Your time",
+    "length": "Session length",
+    "perDay": "Sessions a day, at most",
+    "weekends": "Use weekends too",
+    "preview": "{count, plural, one {# session} other {# sessions}} before the exam, kept clear of your classes and commitments.",
+    "noTime": "There’s no free time left before the exam with these choices. Try shorter sessions, more a day, or weekends.",
+    "build": "Make my exam plan",
+    "update": "Update my plan",
+    "saved": "Your exam plan is ready.",
+    "deadlineNew": "Plan revision",
+    "deadlineOpen": "Revision plan",
+    "errors": {
+      "badInput": "We couldn’t open this file. Try a photo, a PDF or a Word file (.docx).",
+      "tooLarge": "That’s too long or too big. Send only the pages with the topics (files up to 5 MB).",
+      "oldWord": "This is an older Word file, or it has a password. Save it as .docx without a password, or take a photo.",
+      "notSignedIn": "Sign in to have your syllabus read.",
+      "offline": "You’re offline. Reading a syllabus needs the internet, but you can type the topics yourself.",
+      "limit": "You’ve used this month’s readings. You get more on {date}; you can still type the topics yourself.",
+      "dailyLimit": "That’s a lot of tries for one day. Try again tomorrow, or type the topics yourself.",
+      "unreadable": "We couldn’t read topics from this. Try a clearer photo, or type them yourself.",
+      "busy": "The reader is busy right now. Try again in a minute, or type the topics yourself.",
+      "paused": "Reading is resting for now because lots of students used it. Try again tomorrow, or type the topics yourself.",
+      "timeout": "That took too long. Try again, or type the topics yourself.",
+      "failed": "Something went wrong. Try again in a minute, or type the topics yourself."
+    },
+    "seePlus": "See Plus"
+  },
+  "intro": {
+    "stepOf": "{step} of {total}",
+    "skip": "Skip intro",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Start",
+    "week": {
+      "title": "Your week",
+      "body": "All your classes, day by day, with your next class at the top."
+    },
+    "quickAdd": {
+      "title": "Quick add",
+      "body": "Type a class the way you’d say it, like “Maths Mon 8–10, A12”. AI fills in the details."
+    },
+    "add": {
+      "title": "Upload your timetable",
+      "body": "Tap + to upload a photo, PDF or Word file of your whole timetable: AI reads it for you. You can also type a class in."
+    },
+    "plan": {
+      "title": "Study plan",
+      "body": "Get study sessions that fit around your classes.",
+      "exam": "You can also plan for an exam here."
+    },
+    "notes": {
+      "title": "Quiz",
+      "body": "Turn your notes into questions and test yourself."
+    },
+    "deadlines": {
+      "title": "Deadlines",
+      "body": "Keep homework and exam dates here, and get reminded while the app is open."
+    },
+    "profile": {
+      "title": "Profile",
+      "body": "Sign in here to use AI and keep your timetable on all your devices."
+    },
+    "settings": {
+      "title": "Settings",
+      "body": "Switch between English and French here, and change the theme and reminders. You can also upload your timetable or show this intro again."
+    }
+  },
+  "plus": {
+    "title": "Preptable Plus",
+    "active": "You have Plus until {date}.",
+    "what": "What Plus adds",
+    "features": {
+      "exam": "The exam planner: your revision mapped out until exam day",
+      "quizzes": "10 AI quizzes a week instead of 1",
+      "uploads": "60 timetable uploads a month instead of 3",
+      "quickAdds": "300 quick adds a month instead of 30"
+    },
+    "launch": "During launch, every student has Plus for free. There’s nothing to pay.",
+    "signInTitle": "Sign in to buy Plus",
+    "signIn": "Plus stays with your account, on all your devices, so sign in first.",
+    "choose": "Choose",
+    "products": {
+      "week": "1 week",
+      "month": "1 month",
+      "exam_pass": "Exam pass"
+    },
+    "price": "{amount} F",
+    "examPassHint": "6 weeks of Plus, to revise for an exam.",
+    "noRenewal": "Paid once: nothing is taken again automatically.",
+    "addsOn": "It starts when your current Plus ends, on {date}.",
+    "phone": "Mobile Money number",
+    "phoneHint": "A message asks you to approve the payment on this phone.",
+    "network": "Network",
+    "operators": {
+      "mtn": "MTN MoMo",
+      "orange": "Orange Money"
+    },
+    "pay": "Pay {amount}",
+    "sending": "Sending…",
+    "privacy": "Payments go through Notch Pay. Preptable doesn’t keep your number.",
+    "waitingTitle": "Approve on your phone",
+    "waitingBody": "Your phone will ask you to approve {amount}. Enter your Mobile Money PIN to accept.",
+    "noPrompt": {
+      "mtn": "No message? Dial *126# and open your pending approvals.",
+      "orange": "No message? Dial #150*50# to approve the payment."
+    },
+    "slow": "No confirmation yet. If you approved, Plus is added as soon as it arrives. Come back to this page later.",
+    "checkAgain": "Check again",
+    "startOver": "Start again",
+    "paidTitle": "Plus is on",
+    "paidBody": "Thank you! You have Plus until {date}.",
+    "failed": "The payment didn’t go through, and no money was taken. You can try again.",
+    "errors": {
+      "phone": "Enter a Cameroonian mobile number, like 6 70 00 00 00.",
+      "refused": "The payment was turned down. Check the number and the network, then try again.",
+      "provider": "Couldn’t reach the payment service. Try again in a moment.",
+      "offline": "You’re offline. Connect to the internet to pay.",
+      "notSignedIn": "Your session has ended. Sign in again to pay.",
+      "notSetUp": "Payments aren’t set up for this copy of the app.",
+      "failed": "Something went wrong. Try again."
+    }
+  }
 }

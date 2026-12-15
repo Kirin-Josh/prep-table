@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStudyPlan, splitByWeight, toMinutes, type Class } from "../src";
+import { buildStudyPlan, partsToWindows, splitByWeight, toMinutes, windowsToParts, type Class } from "../src";
 import { at, cls, ids, inputs } from "./helpers";
 
 const week: Class[] = [
@@ -97,5 +97,57 @@ describe("isStudy", () => {
     const { planSubjects } = await import("../src");
     const list = [...week, cls({ name: "Study: Essay", day: 0, start: "18:00", end: "19:00" }), cls({ name: "Study", day: 1, start: "18:00", end: "19:00" })];
     expect(planSubjects(list).map((s) => s.name)).toEqual(["Maths", "Physics", "English"]);
+  });
+
+  it("uses only the times the student chose, clear of classes, on the days they ticked", () => {
+    const freeTime = [
+      { from: "16:00", to: "19:00" }, // Mon
+      null,
+      { from: "12:00", to: "16:00" }, // Wed: Maths 13:00–15:00 sits in the middle
+      { from: "16:00", to: "20:00" }, // Thu: Physics 17:00–19:00 leaves 16:00–16:50
+      null,
+      { from: "09:00", to: "12:00" }, // Sat
+      null,
+    ];
+    const r = buildStudyPlan(week, inputs({ levels: { Maths: 2, Physics: 2, English: 2 }, hoursPerWeek: 12, sessionMinutes: 45, focus: "morning", weekends: false, freeTime }), ctx());
+    expect(r.sessions.length).toBeGreaterThan(0);
+    for (const s of r.sessions) {
+      const w = freeTime[s.day];
+      expect(w, `day ${s.day}`).toBeTruthy();
+      expect(toMinutes(s.start)).toBeGreaterThanOrEqual(toMinutes(w!.from));
+      expect(toMinutes(s.end)).toBeLessThanOrEqual(toMinutes(w!.to));
+      for (const c of week.filter((c) => c.day === s.day)) expect(toMinutes(s.end) <= toMinutes(c.start) - 10 || toMinutes(s.start) >= toMinutes(c.end) + 10).toBe(true);
+    }
+    // Saturday counts although "weekends" is off: the student ticked it.
+    expect(r.sessions.some((s) => s.day === 5)).toBe(true);
+    // Too little time chosen: what doesn't fit is reported, not squeezed in elsewhere.
+    expect(r.summary.unplacedSessions).toBeGreaterThan(0);
+  });
+
+  it("parts of the day: a morning and an evening, with the afternoon left out, on chosen days only", () => {
+    const freeTime = [partsToWindows(["morning", "evening"]), null, partsToWindows(["afternoon"]), null, null, null, partsToWindows(["afternoon", "evening"])];
+    const r = buildStudyPlan(week, inputs({ levels: { Maths: 2, Physics: 2, English: 2 }, hoursPerWeek: 14, sessionMinutes: 60, freeTime }), ctx());
+    const inPart = (s: Class, from: string, to: string) => toMinutes(s.start) >= toMinutes(from) && toMinutes(s.end) <= toMinutes(to);
+    expect(r.sessions.length).toBeGreaterThan(0);
+    for (const s of r.sessions) {
+      if (s.day === 0) expect(inPart(s, "06:00", "12:00") || inPart(s, "17:00", "21:30"), `${s.start}`).toBe(true);
+      else if (s.day === 2) expect(inPart(s, "12:00", "17:00")).toBe(true);
+      else if (s.day === 6) expect(inPart(s, "12:00", "21:30")).toBe(true);
+      else throw new Error(`session on day ${s.day}`);
+      for (const c of week.filter((c) => c.day === s.day)) expect(toMinutes(s.end) <= toMinutes(c.start) || toMinutes(s.start) >= toMinutes(c.end)).toBe(true);
+    }
+    expect(r.sessions.some((s) => s.day === 0 && toMinutes(s.start) < 12 * 60)).toBe(true);
+    expect(r.sessions.some((s) => s.day === 0 && toMinutes(s.start) >= 17 * 60)).toBe(true);
+  });
+});
+
+describe("parts of the day", () => {
+  it("joins touching parts and reads them back, also from an exact time saved earlier", () => {
+    expect(partsToWindows(["evening", "morning"])).toEqual([{ from: "06:00", to: "12:00" }, { from: "17:00", to: "21:30" }]);
+    expect(partsToWindows(["morning", "afternoon"])).toEqual([{ from: "06:00", to: "17:00" }]);
+    expect(partsToWindows([])).toBeNull();
+    expect(windowsToParts(partsToWindows(["morning", "evening"]))).toEqual(["morning", "evening"]);
+    expect(windowsToParts({ from: "16:00", to: "19:00" })).toEqual(["afternoon", "evening"]);
+    expect(windowsToParts(null)).toEqual([]);
   });
 });

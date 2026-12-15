@@ -82,8 +82,8 @@ export default function AuthCallback() {
           <p role="alert" className="m-0 text-[15px] leading-[22px] text-muted">
             {t(`error.${step.reason}`)}
           </p>
-          <Link href="/settings" className={cx(btn.primary, "w-full no-underline")}>
-            {t("backToSettings")}
+          <Link href="/profile" className={cx(btn.primary, "w-full no-underline")}>
+            {t("backToProfile")}
           </Link>
         </>
       )}

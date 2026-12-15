@@ -97,7 +97,7 @@ export async function showSystemNotification(title: string, body: string, tag: s
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     if (!reg) return false;
-    await reg.showNotification(title, { body, tag, data: { url }, icon: "/icons/icon-192.png", badge: "/icons/badge-96.png" });
+    await reg.showNotification(title, { body, tag, data: { url }, icon: "/icons/preptable-192.png", badge: "/icons/preptable-badge-96.png" });
     return true;
   } catch {
     return false;

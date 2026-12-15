@@ -50,10 +50,16 @@ export const profileSchema = z.object({
 });
 export type Profile = z.infer<typeof profileSchema>;
 
+/** "commitment" = anything that isn't a lesson (work, chores, church, sport): busy time, never a study subject (§9.4). */
+export const classKindSchema = z.enum(["class", "commitment"]);
+export type ClassKind = z.infer<typeof classKindSchema>;
+
 export const classSchema = z
   .object({
     id: z.string().check(z.minLength(1)),
     name: text(1, 60),
+    // Rows written before v2 (Dexie v1, Appwrite without the column) have no kind.
+    kind: z._default(classKindSchema, "class"),
     day,
     start: hhmm,
     end: hhmm,
@@ -78,6 +84,9 @@ export type Task = z.infer<typeof taskSchema>;
 
 export const comfortSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export type Comfort = z.infer<typeof comfortSchema>;
+export const freeWindowSchema = z.object({ from: hhmm, to: hhmm });
+export type FreeWindow = z.infer<typeof freeWindowSchema>;
+
 export const focusSchema = z.enum(["morning", "afternoon", "evening"]);
 export type Focus = z.infer<typeof focusSchema>;
 
@@ -90,6 +99,12 @@ export const planInputsSchema = z.object({
   hoursPerWeek: intIn(1, 30),
   weekends: z.boolean(),
   sessionMinutes: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]),
+  /**
+   * The times the student chose to study, Monday to Sunday: the parts of the day they picked, as windows
+   * (one window, from an earlier version, is still read). null: not that day. Absent or null: the plan
+   * finds free time itself, between classes, guided by `focus` and `weekends`.
+   */
+  freeTime: z.optional(z.nullable(z.array(z.union([z.null(), freeWindowSchema, z.array(freeWindowSchema)])).check(z.length(7)))),
   updatedAt: timestamp,
 });
 export type PlanInputs = z.infer<typeof planInputsSchema>;

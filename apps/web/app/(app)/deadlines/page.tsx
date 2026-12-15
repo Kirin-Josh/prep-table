@@ -1,11 +1,14 @@
 "use client";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { isStudy, localNow, type Task } from "@timetable/core";
-import { useClasses, useProfile, useTasks } from "@/lib/db/hooks";
+import { isLesson, localNow, type Task } from "@timetable/core";
+import { useClasses, useExamPlans, useProfile, useTasks } from "@/lib/db/hooks";
 import { addTask, removeTask, restoreTask, setTaskDone } from "@/lib/db/repo";
+import { usePlan } from "@/lib/plan";
 import { addDays, dayDate, timeOf, zonedToEpoch } from "@/lib/time";
 import { useNow } from "@/lib/useNow";
+import { QuickAddBar } from "@/components/QuickAddBar";
 import { useToast } from "@/components/Toaster";
 import { IconBell, IconCheck, IconPlus, IconTrash } from "@/components/icons";
 import { btn, cx, ErrorText, Field, inputCls, Segmented, Sheet, TwoTapButton } from "@/components/ui";
@@ -17,6 +20,7 @@ export default function DeadlinesPage() {
   const tasks = useTasks();
   const profile = useProfile();
   const classes = useClasses();
+  const examPlans = useExamPlans();
   const now = useNow();
   const [adding, setAdding] = useState(false);
 
@@ -24,7 +28,7 @@ export default function DeadlinesPage() {
 
   const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done) || (a.done ? b.dueAt - a.dueAt : a.dueAt - b.dueAt));
   const pending = tasks.filter((x) => !x.done).length;
-  const subjects = [...new Set(classes.filter((c) => !isStudy(c)).map((c) => c.name))];
+  const subjects = [...new Set(classes.filter(isLesson).map((c) => c.name))];
 
   return (
     <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-28">
@@ -44,6 +48,8 @@ export default function DeadlinesPage() {
         </button>
       </div>
 
+      <QuickAddBar />
+
       <Sheet open={adding} onClose={() => setAdding(false)} title={t("newTitle")} closeLabel={t("close")}>
         <NewTask subjects={subjects} timeZone={profile.timeZone} onDone={() => setAdding(false)} />
       </Sheet>
@@ -57,7 +63,7 @@ export default function DeadlinesPage() {
 
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {sorted.map((task) => (
-          <TaskRow key={task.id} task={task} now={now} timeZone={profile.timeZone} />
+          <TaskRow key={task.id} task={task} now={now} timeZone={profile.timeZone} examPlanId={examPlans?.find((p) => p.examTaskId === task.id)?.id} />
         ))}
       </ul>
 
@@ -71,7 +77,9 @@ export default function DeadlinesPage() {
   );
 }
 
-function TaskRow({ task, now, timeZone }: { task: Task; now: number; timeZone: string }) {
+function TaskRow({ task, now, timeZone, examPlanId }: { task: Task; now: number; timeZone: string; examPlanId: string | undefined }) {
+  const tier = usePlan();
+  const te = useTranslations("exam");
   const t = useTranslations("deadlines");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -123,6 +131,15 @@ function TaskRow({ task, now, timeZone }: { task: Task; now: number; timeZone: s
           {task.subject && <span>{task.subject} ·</span>}
           <span>{when}</span>
         </p>
+        {task.kind === "exam" && !task.done && dueDate > today && (examPlanId || tier === "plus") && (
+          <Link
+            href={examPlanId ? `/exam?id=${examPlanId}` : `/exam/new?task=${task.id}`}
+            aria-label={`${te(examPlanId ? "deadlineOpen" : "deadlineNew")}: ${task.title}`}
+            className="-mb-2 inline-flex h-11 items-center self-start text-[13px] font-semibold text-accent no-underline"
+          >
+            {te(examPlanId ? "deadlineOpen" : "deadlineNew")}
+          </Link>
+        )}
       </div>
       <p className={cx("m-0 shrink-0 text-right text-[13px] font-semibold", warn ? "text-warn-ink" : task.done ? "text-muted" : "text-ink")}>{due}</p>
       <TwoTapButton

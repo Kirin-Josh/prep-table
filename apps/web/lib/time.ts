@@ -24,8 +24,12 @@ const REF_MONDAY = Date.UTC(2026, 11, 7, 12); // a Monday, used for weekday name
 /** Locale-aware weekday names, Monday first. */
 export function dayNames(locale: string, width: "long" | "short" | "narrow" = "long"): string[] {
   const f = new Intl.DateTimeFormat(dateLocale(locale), { weekday: width, timeZone: "UTC" });
-  return Array.from({ length: 7 }, (_, i) => f.format(REF_MONDAY + i * 86_400_000));
+  // French short names come as "lun."; the dot only takes room here.
+  return Array.from({ length: 7 }, (_, i) => f.format(REF_MONDAY + i * 86_400_000).replace(/\.$/, ""));
 }
+
+/** French day names are lower case: capital for a heading, a label or the start of a line. */
+export const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 /** "7 Dec" from "YYYY-MM-DD". */
 export function shortDate(date: string, locale: string): string {

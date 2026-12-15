@@ -13,6 +13,7 @@ test("1. first visit shows setup; finishing builds a timetable; reload keeps it 
   await page.getByLabel("Your name").fill("Amina");
   await page.getByRole("button", { name: /University/ }).click();
   await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: /Answer a few questions/ }).click();
 
   await page.getByRole("textbox", { name: "Subject 1" }).fill("Maths");
   await page.getByRole("button", { name: "+ Add a subject" }).click();
@@ -21,13 +22,18 @@ test("1. first visit shows setup; finishing builds a timetable; reload keeps it 
   await expect(page.getByRole("heading", { name: /When are your classes/ })).toBeVisible();
   await expect(page.getByLabel("Day starts")).toHaveValue("08:00");
   await page.getByRole("button", { name: "Next" }).click();
+  // §9.4: the commitments step is optional.
+  await expect(page.getByRole("heading", { name: "Anything else in your week?" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip this step" }).click();
 
   await page.getByRole("radio", { name: "5 min", exact: true }).click();
-  await page.getByRole("button", { name: "Build my week" }).click();
+  await page.getByRole("button", { name: "Finish and plan my study time" }).click();
 
-  await expect(page).toHaveURL(/\/week$/);
-  await expect(page.getByRole("heading", { name: "My timetable" })).toBeVisible();
+  // With lessons in place, setup hands over to the plan questions.
+  await expect(page).toHaveURL(/\/plan\/edit$/);
   expect(await liveClasses(page)).toHaveLength(4);
+  await page.goto("/week");
+  await expect(page.getByRole("heading", { name: "My timetable" })).toBeVisible();
 
   await page.reload();
   await expect(page).toHaveURL(/\/week$/);
@@ -180,4 +186,52 @@ test("7–9. study plan: weights, exams, no overlaps, weekends off, change my an
   expect(after.filter((c) => !c.planId).map((c) => c.id).sort()).toEqual(real.map((c) => c.id).sort());
   expect(sessions2.some((s) => sessions1.some((o) => o.id === s.id))).toBe(false);
   expect(n(sessions2, "Physics")).toBeGreaterThan(n(sessions1, "Physics")); // 7: exam raises share
+});
+
+test("43. study plan in the parts of the day the student picked: only those, and they come back when changing answers", async ({ page }) => {
+  await skipSetup(page);
+  await generate(page, "Maths, 3\nPhysics, 3\nEnglish, 2");
+  await expect(page).toHaveURL(/\/week$/);
+  const real = await liveClasses(page);
+
+  await page.goto("/plan/edit");
+  await page.getByRole("radio", { name: /I’ll choose/ }).click();
+  // Weekday evenings to start with. Nothing picked: asked to pick something.
+  const part = (day: string, p: string) => page.getByRole("button", { name: `${day}: ${p}` });
+  await expect(part("Monday", "Evening")).toHaveAttribute("aria-pressed", "true");
+  await expect(part("Saturday", "Morning")).toHaveAttribute("aria-pressed", "false");
+  for (const d of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]) await part(d, "Evening").click();
+  await page.getByRole("button", { name: "Build my plan" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveText("Pick at least one moment when you’re free.");
+  // Monday morning and evening (not the afternoon), Tuesday evening, Saturday afternoon.
+  await part("Monday", "Morning").click();
+  await part("Monday", "Evening").click();
+  await part("Tuesday", "Evening").click();
+  await part("Saturday", "Afternoon").click();
+  await page.screenshot({ path: "test-results/screens/plan_free_time.png", fullPage: true });
+  await page.getByRole("button", { name: "Build my plan" }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.getByText("Mine")).toBeVisible();
+
+  const windows: Record<number, [string, string][]> = { 0: [["06:00", "12:00"], ["17:00", "21:30"]], 1: [["17:00", "21:30"]], 5: [["12:00", "17:00"]] };
+  const sessions = (await liveClasses(page)).filter((c) => c.planId);
+  expect(sessions.length).toBeGreaterThan(0);
+  for (const s of sessions) {
+    const ws = windows[s.day];
+    expect(ws, `session on day ${s.day}`).toBeTruthy();
+    expect(ws!.some(([f, t]) => toMin(s.start) >= toMin(f) && toMin(s.end) <= toMin(t)), `${s.day} ${s.start}`).toBe(true);
+    for (const c of real.filter((c) => c.day === s.day)) expect(toMin(s.start) < toMin(c.end) && toMin(s.end) > toMin(c.start)).toBe(false);
+  }
+
+  await page.getByRole("link", { name: "Change my answers" }).click();
+  await expect(page.getByRole("radio", { name: /I’ll choose/ })).toHaveAttribute("aria-checked", "true");
+  await expect(part("Monday", "Morning")).toHaveAttribute("aria-pressed", "true");
+  await expect(part("Monday", "Afternoon")).toHaveAttribute("aria-pressed", "false");
+  await expect(part("Saturday", "Afternoon")).toHaveAttribute("aria-pressed", "true");
+  // Back to "Find my free time": the old way, with focus and weekends.
+  await page.getByRole("radio", { name: /Find my free time/ }).click();
+  await expect(page.getByRole("heading", { name: /When do you concentrate/ })).toBeVisible();
+  await page.getByRole("button", { name: "Build my plan" }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.getByText("Mine")).toHaveCount(0);
 });

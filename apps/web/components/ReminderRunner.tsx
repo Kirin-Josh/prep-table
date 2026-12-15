@@ -6,13 +6,15 @@ import { useToast } from "./Toaster";
 import { beep, CHECK_EVERY_MS, pruneSentLog, showSystemNotification, takeDueReminders, unlockAudio } from "@/lib/reminders/inPage";
 import { getProfile } from "@/lib/db/repo";
 import { timeOf } from "@/lib/time";
+import { useClassName } from "@/lib/useClassName";
 
 export function useReminderText() {
   const t = useTranslations("reminder");
+  const className = useClassName();
   return useCallback((r: DueReminder, timeZone: string) => {
     if (r.kind === "class") {
       return {
-        title: t("classTitle", { name: r.name, n: r.minutesUntil }),
+        title: t("classTitle", { name: className(r.name), n: r.minutesUntil }),
         body: t("classBody", { time: String(r.at), room: r.room || "none" }),
         url: "/week",
       };
@@ -23,7 +25,7 @@ export function useReminderText() {
       body: t("taskBody", { time }),
       url: "/deadlines",
     };
-  }, [t]);
+  }, [t, className]);
 }
 
 /** §9.2.3 in-page fallback: every 20 s while the app is open, a toast and a short beep. */

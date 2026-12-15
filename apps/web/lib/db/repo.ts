@@ -15,8 +15,12 @@ import {
   type Profile,
   type Task,
 } from "@timetable/core";
-import { db, type TableName } from "./db";
+import { db, type ExamPlan, type TableName } from "./db";
+
+/** Commitments share one neutral colour so they read as "busy", not as a subject (§9.4). */
+export const COMMITMENT_COLOR = "#475569";
 import { newId } from "../ids";
+import { deviceLanguage } from "../language";
 
 export const LOCAL_PROFILE_ID = "local";
 
@@ -31,7 +35,7 @@ export function defaultProfile(): Profile {
     level: "secondary",
     timeZone,
     leadMinutes: 10,
-    locale: "en",
+    locale: deviceLanguage(),
     theme: "system",
     onboarded: false,
     generator: null,
@@ -66,18 +70,19 @@ export async function updateProfile(patch: Partial<Omit<Profile, "id" | "updated
 
 // ---------- Classes ----------
 
-export type ClassInput = Pick<Class, "name" | "day" | "start" | "end" | "room"> & Partial<Pick<Class, "color" | "planId">>;
+export type ClassInput = Pick<Class, "name" | "day" | "start" | "end" | "room"> & Partial<Pick<Class, "color" | "planId" | "kind">>;
 
 export const liveClasses = () => db.classes.filter((c) => c.deletedAt === null).toArray();
 
 export async function addClass(input: ClassInput): Promise<Class> {
   return db.transaction("rw", db.classes, db.outbox, db.profile, db.meta, async () => {
     const now = Date.now();
-    const existing = (await liveClasses()).filter((c) => c.planId === null);
+    const existing = (await liveClasses()).filter((c) => c.planId === null && c.kind !== "commitment");
     const record = classSchema.parse({
       id: newId(),
       userId: await currentUserId(),
       planId: null,
+      kind: "class",
       ...input,
       name: input.name.trim(),
       room: input.room.trim(),
@@ -125,12 +130,15 @@ async function setDeleted(table: "classes" | "tasks", ids: string[], deletedAt: 
 export const removeClass = (id: string) => db.transaction("rw", db.classes, db.outbox, () => setDeleted("classes", [id], Date.now()));
 export const restoreClass = (id: string) => db.transaction("rw", db.classes, db.outbox, () => setDeleted("classes", [id], null));
 
-/** Generator result: replaces ALL classes, study-plan sessions included (§8.1 step 7). */
+/**
+ * Generator or class-import result: replaces every lesson and study-plan session (§8.1 step 7).
+ * Commitments are kept (§9.4).
+ */
 export async function replaceAllClasses(classes: Class[]): Promise<void> {
   await db.transaction("rw", [db.classes, db.plans, db.outbox, db.profile, db.meta], async () => {
     const now = Date.now();
     const userId = await currentUserId();
-    const old = (await liveClasses()).map((c) => c.id);
+    const old = (await liveClasses()).filter((c) => c.kind !== "commitment").map((c) => c.id);
     if (old.length) await setDeleted("classes", old, now);
     const fresh = classes.map((c) => classSchema.parse({ ...c, userId, updatedAt: now }));
     await db.classes.bulkAdd(fresh);
@@ -141,6 +149,30 @@ export async function replaceAllClasses(classes: Class[]): Promise<void> {
       await db.plans.bulkPut(plans.map((p) => ({ ...p, deletedAt: now, updatedAt: now })));
       await enqueue("plans", plans.map((p) => p.id), now);
     }
+  });
+}
+
+/** Commitments import: adds the rows as commitments, leaving lessons and existing commitments alone. */
+export async function addCommitments(rows: ClassInput[]): Promise<void> {
+  await db.transaction("rw", [db.classes, db.outbox, db.profile, db.meta], async () => {
+    const now = Date.now();
+    const userId = await currentUserId();
+    const fresh = rows.map((r) =>
+      classSchema.parse({
+        id: newId(),
+        userId,
+        planId: null,
+        ...r,
+        kind: "commitment",
+        name: r.name.trim(),
+        room: r.room.trim(),
+        color: r.color ?? COMMITMENT_COLOR,
+        updatedAt: now,
+        deletedAt: null,
+      }),
+    );
+    await db.classes.bulkAdd(fresh);
+    await enqueue("classes", fresh.map((c) => c.id), now);
   });
 }
 
@@ -208,12 +240,38 @@ export async function savePlan(inputs: PlanInputs, plan: Omit<Plan, "userId" | "
   });
 }
 
+// ---------- Exam plans (P1): this device only, so nothing goes to the outbox ----------
+
+/** One plan per exam: saving again replaces the old one. */
+export async function saveExamPlan(plan: Omit<ExamPlan, "createdAt" | "updatedAt">): Promise<void> {
+  await db.transaction("rw", db.examPlans, async () => {
+    const now = Date.now();
+    const old = await db.examPlans.where("examTaskId").equals(plan.examTaskId).toArray();
+    await db.examPlans.bulkDelete(old.map((p) => p.id));
+    await db.examPlans.add({ ...plan, createdAt: old[0]?.createdAt ?? now, updatedAt: now });
+  });
+}
+
+export async function setExamSessionDone(planId: string, sessionId: string, done: boolean): Promise<void> {
+  await db.examPlans
+    .where("id")
+    .equals(planId)
+    .modify((p) => {
+      p.sessions = p.sessions.map((s) => (s.id === sessionId ? { ...s, done } : s));
+      p.updatedAt = Date.now();
+    });
+}
+
+export const removeExamPlan = (id: string) => db.examPlans.delete(id);
+
 // ---------- Reset ----------
 
 /** "Clear all": soft-deletes every record (so sync removes them too) and resets onboarding. */
 export async function clearAll(): Promise<void> {
-  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.outbox, db.meta], async () => {
+  await db.transaction("rw", [db.classes, db.tasks, db.plans, db.planInputs, db.profile, db.quizzes, db.examPlans, db.outbox, db.meta], async () => {
     const now = Date.now();
+    await db.quizzes.clear();
+    await db.examPlans.clear();
     const cls = (await liveClasses()).map((c) => c.id);
     if (cls.length) await setDeleted("classes", cls, now);
     const tasks = (await db.tasks.filter((t) => t.deletedAt === null).toArray()).map((t) => t.id);

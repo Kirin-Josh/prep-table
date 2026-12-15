@@ -1,4 +1,4 @@
-import type { Class, Focus, PlanInputs } from "./schemas";
+import type { Class, Focus, FreeWindow, PlanInputs } from "./schemas";
 import type { RecordContext } from "./generator";
 import { daysBetween, localNow, toHHMM, toMinutes, type Day } from "./time";
 
@@ -8,6 +8,34 @@ export const FOCUS_WINDOWS: Record<Focus, [number, number]> = {
   afternoon: [12 * 60, 17 * 60],
   evening: [17 * 60, 21 * 60 + 30],
 };
+/** The parts of the day a student can pick as study time: the same three as the focus question. */
+export type DayPart = Focus;
+export const DAY_PARTS: DayPart[] = ["morning", "afternoon", "evening"];
+type FreeDay = NonNullable<PlanInputs["freeTime"]>[number];
+
+/** A day of `freeTime` as a list of windows. */
+export function dayWindows(day: FreeDay | undefined): FreeWindow[] {
+  return !day ? [] : Array.isArray(day) ? day : [day];
+}
+
+/** The parts picked, as windows: touching parts are joined, so a session can run from afternoon into evening. */
+export function partsToWindows(parts: DayPart[]): FreeWindow[] | null {
+  const out: [number, number][] = [];
+  for (const p of DAY_PARTS.filter((x) => parts.includes(x))) {
+    const [from, to] = FOCUS_WINDOWS[p];
+    const last = out[out.length - 1];
+    if (last && last[1] === from) last[1] = to;
+    else out.push([from, to]);
+  }
+  return out.length ? out.map(([from, to]) => ({ from: toHHMM(from), to: toHHMM(to) })) : null;
+}
+
+/** The parts a saved day covers (any overlap counts), to show it again. */
+export function windowsToParts(day: FreeDay | undefined): DayPart[] {
+  const ws = dayWindows(day).map((w) => [toMinutes(w.from), toMinutes(w.to)] as const);
+  return DAY_PARTS.filter((p) => ws.some(([f, t]) => f < FOCUS_WINDOWS[p][1] && t > FOCUS_WINDOWS[p][0]));
+}
+
 const BUFFER = 10;
 const GAP_BETWEEN_SESSIONS = 10;
 export const STUDY_PREFIX = "Study: ";
@@ -15,6 +43,11 @@ export const STUDY_PREFIX = "Study: ";
 /** Study-plan sessions and manual study blocks ("Study", "Study: …") are not subjects. */
 export const isStudy = (c: Pick<Class, "name" | "planId">): boolean =>
   c.planId !== null || c.name === "Study" || c.name.startsWith(STUDY_PREFIX);
+
+export const isCommitment = (c: Pick<Class, "kind">): boolean => c.kind === "commitment";
+
+/** A real lesson: not a study session and not a commitment. Only these are subjects. */
+export const isLesson = (c: Pick<Class, "name" | "planId" | "kind">): boolean => !isStudy(c) && !isCommitment(c);
 
 export interface PlanSubject {
   name: string;
@@ -47,10 +80,10 @@ export interface PlanContext extends RecordContext {
   planId: string;
 }
 
-/** Unique subject names of real (non-plan, non-deleted) classes, in week order. */
+/** Unique subject names of lessons (not plan sessions, commitments or deleted rows), in week order. */
 export function planSubjects(classes: Class[]): { name: string; color: string }[] {
   const seen = new Map<string, { name: string; color: string }>();
-  for (const c of sortClasses(classes.filter((c) => !isStudy(c) && c.deletedAt === null))) {
+  for (const c of sortClasses(classes.filter((c) => isLesson(c) && c.deletedAt === null))) {
     if (!seen.has(c.name)) seen.set(c.name, { name: c.name, color: c.color });
   }
   return [...seen.values()];
@@ -94,25 +127,37 @@ interface Slot {
   end: number;
 }
 
-/** Free slots of `len` minutes in the plan window, around real classes with a 10-minute buffer. */
-export function candidateSlots(classes: Class[], days: Day[], len: number): Slot[] {
+/**
+ * Free slots of `len` minutes around lessons and commitments with a 10-minute buffer: in the plan window,
+ * or in the times the student chose for each day (`windows`, Monday first).
+ */
+export function candidateSlots(classes: Class[], days: Day[], len: number, windows?: PlanInputs["freeTime"]): Slot[] {
   const slots: Slot[] = [];
   for (const d of days) {
-    const busy = classes
-      .filter((c) => c.day === d && c.planId === null && c.deletedAt === null)
-      .map((c) => [toMinutes(c.start) - BUFFER, toMinutes(c.end) + BUFFER] as [number, number])
-      .sort((a, b) => a[0] - b[0]);
-    let cursor = PLAN_WINDOW.from;
-    const gaps: [number, number][] = [];
-    for (const [s, e] of busy) {
-      if (s > cursor) gaps.push([cursor, Math.min(s, PLAN_WINDOW.to)]);
-      cursor = Math.max(cursor, e);
-      if (cursor >= PLAN_WINDOW.to) break;
-    }
-    if (cursor < PLAN_WINDOW.to) gaps.push([cursor, PLAN_WINDOW.to]);
-    for (const [gs, ge] of gaps) {
-      for (let s = gs; s + len <= ge; s += len + GAP_BETWEEN_SESSIONS) slots.push({ day: d, start: s, end: s + len });
-    }
+    const ranges: [number, number][] = windows
+      ? dayWindows(windows[d]).map((w) => [toMinutes(w.from), toMinutes(w.to)])
+      : [[PLAN_WINDOW.from, PLAN_WINDOW.to]];
+    for (const [from, to] of ranges) slots.push(...gapSlots(classes, d, from, to, len));
+  }
+  return slots;
+}
+
+function gapSlots(classes: Class[], d: Day, from: number, to: number, len: number): Slot[] {
+  const slots: Slot[] = [];
+  const busy = classes
+    .filter((c) => c.day === d && c.planId === null && c.deletedAt === null)
+    .map((c) => [toMinutes(c.start) - BUFFER, toMinutes(c.end) + BUFFER] as [number, number])
+    .sort((a, b) => a[0] - b[0]);
+  let cursor = from;
+  const gaps: [number, number][] = [];
+  for (const [s, e] of busy) {
+    if (s > cursor) gaps.push([cursor, Math.min(s, to)]);
+    cursor = Math.max(cursor, e);
+    if (cursor >= to) break;
+  }
+  if (cursor < to) gaps.push([cursor, to]);
+  for (const [gs, ge] of gaps) {
+    for (let s = gs; s + len <= ge; s += len + GAP_BETWEEN_SESSIONS) slots.push({ day: d, start: s, end: s + len });
   }
   return slots;
 }
@@ -144,14 +189,16 @@ export function buildStudyPlan(classes: Class[], inputs: PlanInputs, ctx: PlanCo
   const total = Math.max(subjects.length, Math.round((inputs.hoursPerWeek * 60) / len));
   splitByWeight(total, subjects.map((s) => s.weight)).forEach((n, i) => (subjects[i]!.sessions = n));
 
-  const days: Day[] = inputs.weekends ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4];
-  const slots = candidateSlots(classes, days, len);
+  // Times the student chose: every day they marked, and focus no longer matters (they chose).
+  const chosen = inputs.freeTime ?? null;
+  const days: Day[] = chosen || inputs.weekends ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4];
+  const slots = candidateSlots(classes, days, len, chosen);
   const used = new Set<Slot>();
   const perDay = new Map<Day, string[]>();
   const [fs, fe] = FOCUS_WINDOWS[inputs.focus];
   const realDays = new Map<string, Set<number>>();
   for (const c of classes) {
-    if (c.planId !== null || c.deletedAt !== null) continue;
+    if (!isLesson(c) || c.deletedAt !== null) continue;
     if (!realDays.has(c.name)) realDays.set(c.name, new Set());
     realDays.get(c.name)!.add(c.day);
   }
@@ -174,7 +221,7 @@ export function buildStudyPlan(classes: Class[], inputs: PlanInputs, ctx: PlanCo
         const today = perDay.get(slot.day) ?? [];
         if (today.length >= (slot.day >= 5 ? 4 : 3)) continue;
         let score = slot.start / 10000;
-        if (slot.start < fs || slot.end > fe) score += 100;
+        if (!chosen && (slot.start < fs || slot.end > fe)) score += 100;
         score += 12 * today.length;
         if (today.includes(s.name)) score += 40;
         if (realDays.get(s.name)?.has((slot.day + 6) % 7)) score -= 15;
@@ -195,6 +242,7 @@ export function buildStudyPlan(classes: Class[], inputs: PlanInputs, ctx: PlanCo
         id: ctx.newId(),
         userId: ctx.userId ?? "",
         name: STUDY_PREFIX + s.name,
+        kind: "class",
         day: best.day,
         start: toHHMM(best.start),
         end: toHHMM(best.end),

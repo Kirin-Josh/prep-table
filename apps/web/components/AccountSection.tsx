@@ -11,7 +11,7 @@ import { dateLocale } from "@/lib/time";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Settings → Account (§11): optional sign-in, sync status, sign-out. */
+/** Profile → Account (§11): optional sign-in, sync status, sign-out. */
 export function AccountSection() {
   const t = useTranslations("account");
   const status = useSyncStatus();
@@ -28,7 +28,7 @@ export function AccountSection() {
   return status.account ? <SignedIn status={status} /> : <SignIn />;
 }
 
-function SignIn() {
+export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void> } = {}) {
   const t = useTranslations("account");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +38,7 @@ function SignIn() {
   const google = async () => {
     setBusy(true);
     try {
+      await onBeforeSignIn?.();
       const { startGoogleSignIn } = await import("@/lib/appwrite/auth");
       await startGoogleSignIn(); // leaves the page
     } catch {
@@ -53,6 +54,7 @@ function SignIn() {
     setBusy(true);
     setError(null);
     try {
+      await onBeforeSignIn?.();
       const { sendMagicLink } = await import("@/lib/appwrite/auth");
       await sendMagicLink(value);
       setSentTo(value);

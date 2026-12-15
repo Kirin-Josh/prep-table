@@ -185,7 +185,7 @@ export function drawTimetable(classes: Class[], labels: ImageLabels): HTMLCanvas
 
       const tx = x + 18;
       const tw = w - 26;
-      const name = c.name.startsWith(STUDY_PREFIX) ? c.name.slice(STUDY_PREFIX.length) : c.name;
+      const name = c.name.startsWith(STUDY_PREFIX) ? c.name.slice(STUDY_PREFIX.length) : c.name === "Study" ? labels.study : c.name;
       const lines: [string, string, string][] = [
         [`700 22px ${f.sans}`, C.ink, name],
         [`500 18px ${f.sans}`, C.muted, `${c.start}–${c.end}`],

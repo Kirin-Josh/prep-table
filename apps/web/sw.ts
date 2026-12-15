@@ -12,7 +12,17 @@ declare global {
 declare const self: ServiceWorkerGlobalScope;
 
 /** Keep in step with ROUTES in next.config.ts (they are precached). */
-const APP_ROUTES = ["/week", "/plan", "/plan/edit", "/deadlines", "/add", "/setup", "/settings"];
+const APP_ROUTES = ["/week", "/plan", "/plan/edit", "/exam", "/exam/new", "/deadlines", "/add", "/setup", "/settings", "/profile", "/notes"];
+
+/**
+ * The defaults also keep answers from other servers for an hour: here that is the student's account, their
+ * synced rows and AI answers, readable after signing out and served stale on slow networks. Requests to
+ * other servers must not go through this worker at all, so both rules that match them are left out.
+ */
+const OTHER_SERVERS = "cross-origin";
+const runtimeCaching = defaultCache.filter(
+  ({ matcher, handler }) => String(matcher) !== "/.*/i" && (handler as { cacheName?: string }).cacheName !== OTHER_SERVERS,
+);
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
@@ -21,7 +31,7 @@ const serwist = new Serwist({
   clientsClaim: true,
   // Off: everything is precached, and an offline preload rejection can abort navigations.
   navigationPreload: false,
-  runtimeCaching: defaultCache,
+  runtimeCaching,
   // Navigations go network-first; offline, each app route falls back to its own precached shell
   // (also for routes never visited online), anything else to the week view.
   fallbacks: {
@@ -37,6 +47,9 @@ const serwist = new Serwist({
 
 serwist.addEventListeners();
 
+// Copies that earlier versions kept.
+self.addEventListener("activate", (event) => event.waitUntil(caches.delete(OTHER_SERVERS)));
+
 // ---------- Web Push (§9.2) ----------
 
 interface PushPayload {
@@ -47,7 +60,7 @@ interface PushPayload {
 }
 
 self.addEventListener("push", (event) => {
-  let data: PushPayload = { title: "Timetable" };
+  let data: PushPayload = { title: "Preptable" };
   try {
     data = { ...data, ...(event.data?.json() as PushPayload) };
   } catch {
@@ -58,8 +71,8 @@ self.addEventListener("push", (event) => {
       body: data.body,
       tag: data.tag,
       data: { url: data.url ?? "/week" },
-      icon: "/icons/icon-192.png",
-      badge: "/icons/badge-96.png",
+      icon: "/icons/preptable-192.png",
+      badge: "/icons/preptable-badge-96.png",
     }),
   );
 });

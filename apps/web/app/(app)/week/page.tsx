@@ -3,11 +3,30 @@ import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { freeTime, isStudy, localNow, nextClass, studyBlock, weekAsText, type Class, type Day } from "@timetable/core";
-import { useClasses, useProfile, useTasks } from "@/lib/db/hooks";
+import {
+  freeTime,
+  isCommitment,
+  isLesson,
+  isStudy,
+  localNow,
+  nextClass,
+  replacedBy,
+  sessionAdvice,
+  sortClasses,
+  STUDY_PREFIX,
+  studyBlock,
+  weekAsText,
+  type Class,
+  type Day,
+  type PlanInputs,
+} from "@timetable/core";
+import { useClasses, useExamPlans, usePlanInputs, useProfile, useTasks } from "@/lib/db/hooks";
 import { addClass, removeClass, restoreClass } from "@/lib/db/repo";
-import { dayNames, shortDate, weekDates } from "@/lib/time";
+import { cap, dayNames, shortDate, weekDates } from "@/lib/time";
+import { useClassName } from "@/lib/useClassName";
+import { useExamText } from "@/lib/useExamText";
 import { useDuration, useNow } from "@/lib/useNow";
+import { QuickAddBar } from "@/components/QuickAddBar";
 import { useToast } from "@/components/Toaster";
 import { IconCopy, IconGear, IconPlus, IconTrash } from "@/components/icons";
 import { btn, cx, subjectProps } from "@/components/ui";
@@ -28,9 +47,13 @@ function Week() {
   const router = useRouter();
   const toast = useToast();
   const duration = useDuration();
+  const className = useClassName();
   const profile = useProfile();
   const classes = useClasses();
   const tasks = useTasks();
+  const planInputs = usePlanInputs();
+  const examPlans = useExamPlans();
+  const examText = useExamText();
   const now = useNow();
 
   const tz = profile?.timeZone ?? "UTC";
@@ -45,13 +68,23 @@ function Week() {
 
   if (!profile || !classes || !tasks) return <div className="min-h-dvh" aria-busy="true" />;
 
-  const list = classes.filter((c) => c.day === sel);
-  const realCount = list.filter((c) => !isStudy(c)).length;
+  // Exam plans have dated sessions: this week's show among the classes, in place of the weekly ones for that subject.
+  const exams = (examPlans ?? []).flatMap((p) =>
+    p.sessions
+      .filter((s) => s.date === dates[sel])
+      .map((s) => {
+        const c: Class = { id: s.id, userId: "", kind: "class", name: STUDY_PREFIX + p.subject, day: sel, start: s.start, end: s.end, room: "", color: "", planId: p.id, updatedAt: 0, deletedAt: null };
+        return { s, p, c };
+      }),
+  );
+  const list = sortClasses([...classes.filter((c) => c.day === sel && !exams.some((e) => replacedBy(c, e.p.subject, e.s))), ...exams.map((e) => e.c)]);
+  const realCount = list.filter(isLesson).length;
+  const studyCount = list.filter(isStudy).length;
   const gaps = list.length ? freeTime(list) : [];
   const next = nextClass(classes, here);
 
   const copy = async () => {
-    const text = weekAsText(classes, { dayNames: longNames, title: t("copyTitle"), empty: t("copyEmpty") });
+    const text = weekAsText(classes.map((c) => ({ ...c, name: className(c.name) })), { dayNames: longNames.map(cap), title: t("copyTitle"), empty: t("copyEmpty") });
     try {
       await navigator.clipboard.writeText(text);
       toast(t("copied"));
@@ -62,13 +95,13 @@ function Week() {
 
   const remove = async (c: Class) => {
     await removeClass(c.id);
-    toast(t("deleted", { name: c.name }), { action: { label: tr("common.undo"), onClick: () => void restoreClass(c.id) } });
+    toast(t("deleted", { name: className(c.name) }), { action: { label: tr("common.undo"), onClick: () => void restoreClass(c.id) } });
   };
 
   const addBlock = async (gap: (typeof gaps)[number]) => {
     const b = studyBlock(gap, tasks, now);
     await addClass({ name: b.name, day: sel, start: b.start, end: b.end, room: "" });
-    toast(t("studyBlockAdded", { name: b.name, start: b.start }));
+    toast(t("studyBlockAdded", { name: className(b.name), start: b.start }));
   };
 
   return (
@@ -84,13 +117,13 @@ function Week() {
             <button type="button" onClick={copy} aria-label={t("copy")} className={btn.icon}>
               <IconCopy />
             </button>
-            <Link href="/settings" aria-label={tr("nav.settings")} className={btn.icon}>
+            <Link href="/settings" data-tour="settings" aria-label={tr("nav.settings")} className={btn.icon}>
               <IconGear />
             </Link>
           </div>
         </div>
 
-        <NextBanner next={next} names={longNames} duration={duration} />
+        <NextBanner next={next} names={longNames.map(cap)} duration={duration} />
 
         <div role="tablist" aria-label={t("dayTabs")} className="grid grid-cols-7 gap-1">
           {shortNames.map((n, i) => {
@@ -124,9 +157,10 @@ function Week() {
       </div>
 
       <section id="day-panel" role="tabpanel" aria-labelledby={`day-tab-${sel}`} className="flex flex-1 flex-col gap-2.5 px-5 pb-40 pt-4">
+        <QuickAddBar />
         <div className="flex items-baseline justify-between">
-          <h2 className="m-0 font-display text-lg font-bold">{t("dayHeading", { day: longNames[sel]!, isToday: sel === here.day ? "yes" : "no" })}</h2>
-          <p className="m-0 text-[13px] text-muted">{t("count", { classes: realCount, study: list.length - realCount })}</p>
+          <h2 className="m-0 font-display text-lg font-bold">{t("dayHeading", { day: cap(longNames[sel]!), isToday: sel === here.day ? "yes" : "no" })}</h2>
+          <p className="m-0 text-[13px] text-muted">{t("count", { classes: realCount, study: studyCount })}</p>
         </div>
 
         {list.length === 0 && (
@@ -137,9 +171,28 @@ function Week() {
         )}
 
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {list.map((c) => (
-            <ClassCard key={c.id} c={c} onDelete={() => remove(c)} />
-          ))}
+          {list.map((c) => {
+            const e = exams.find((x) => x.s.id === c.id);
+            if (!e) return <ClassCard key={c.id} c={c} onDelete={() => remove(c)} advice={c.planId && planInputs ? { classes, inputs: planInputs, now, timeZone: tz } : null} />;
+            const { label, title } = examText(e.s, e.p.topics);
+            return (
+              <li key={c.id}>
+                <Link href={`/exam?id=${e.p.id}`} className="flex min-h-16 items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line-strong px-3.5 py-2.5 text-ink no-underline">
+                  <div className="w-[52px] shrink-0 text-[13px] leading-[18px]">
+                    <p className="m-0 font-semibold">{c.start}</p>
+                    <p className="m-0 text-muted">{c.end}</p>
+                  </div>
+                  <span className="h-9 w-2.5 shrink-0 rounded-[5px] bg-highlight" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <p className={cx("m-0 truncate text-[15px] font-semibold", e.s.done && "text-muted line-through")}>{title}</p>
+                    <p className="m-0 mt-0.5 truncate text-[13px] text-muted">
+                      {e.p.subject} · {label}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
 
         {gaps.length > 0 && (
@@ -169,6 +222,7 @@ function Week() {
 
       <Link
         href={`/add?day=${sel}`}
+        data-tour="add"
         aria-label={t("addClass")}
         className="fixed bottom-[92px] right-[max(20px,calc(50vw-340px))] z-20 flex h-14 w-14 items-center justify-center rounded-[18px] bg-accent text-on-accent"
       >
@@ -180,6 +234,7 @@ function Week() {
 
 function NextBanner({ next, names, duration }: { next: ReturnType<typeof nextClass>; names: string[]; duration: (m: number) => string }) {
   const t = useTranslations("week.next");
+  const className = useClassName();
   if (!next) {
     return (
       <div className="flex items-center gap-3.5 rounded-[18px] bg-inverse px-4 py-3.5 text-on-inverse">
@@ -208,27 +263,51 @@ function NextBanner({ next, names, duration }: { next: ReturnType<typeof nextCla
           {when}
           {dayOffset <= 1 && ` · ${t("in", { duration: duration(minutesUntil) })}`}
         </p>
-        <p className="m-0 mt-0.5 truncate text-[17px] font-semibold">{cls.name}</p>
+        <p className="m-0 mt-0.5 truncate text-[17px] font-semibold">{className(cls.name)}</p>
         {cls.room && <p className="m-0 truncate text-[13px] text-on-inverse-muted">{cls.room}</p>}
       </div>
     </Link>
   );
 }
 
-function ClassCard({ c, onDelete }: { c: Class; onDelete: () => void }) {
+interface AdviceInput {
+  classes: Class[];
+  inputs: PlanInputs;
+  now: number;
+  timeZone: string;
+}
+
+function ClassCard({ c, onDelete, advice }: { c: Class; onDelete: () => void; advice: AdviceInput | null }) {
   const t = useTranslations("week");
+  const tp = useTranslations("plan");
+  const name = useClassName()(c.name);
   const study = isStudy(c);
-  const sub = c.planId ? t("planSession") : study ? t("studySession") : c.room || t("noRoom");
+  const commitment = isCommitment(c);
+  // Plan sessions say how to study (§9.5); everything else shows its room.
+  const method = advice ? sessionAdvice(c, advice.classes, advice.inputs, advice).method : null;
+  const sub = method
+    ? tp(`methodShort.${method}`)
+    : c.planId
+      ? t("planSession")
+      : study
+        ? t("studySession")
+        : commitment
+          ? [t("commitment"), c.room].filter(Boolean).join(" · ")
+          : c.room || t("noRoom");
   return (
     <li
       className={cx(
         "flex items-center gap-3 rounded-2xl py-1 pl-1 pr-1",
-        study ? "border-[1.5px] border-dashed border-line-strong bg-transparent" : "border border-line bg-surface",
+        study
+          ? "border-[1.5px] border-dashed border-line-strong bg-transparent"
+          : commitment
+            ? "border border-line bg-surface-2"
+            : "border border-line bg-surface",
       )}
     >
       <Link
         href={`/add?edit=${c.id}`}
-        aria-label={t("editClass", { name: c.name, start: c.start, end: c.end })}
+        aria-label={t("editClass", { name, start: c.start, end: c.end })}
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl py-1.5 pl-2.5 text-ink no-underline"
       >
         <div className="w-[52px] shrink-0 text-[13px] leading-[18px]">
@@ -237,11 +316,11 @@ function ClassCard({ c, onDelete }: { c: Class; onDelete: () => void }) {
         </div>
         <span className="h-9 w-2.5 shrink-0 rounded-[5px] bg-subject" {...subjectProps(c.color)} aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="m-0 truncate text-[15px] font-semibold">{c.name}</p>
+          <p className="m-0 truncate text-[15px] font-semibold">{name}</p>
           <p className="m-0 mt-0.5 truncate text-[13px] text-muted">{sub}</p>
         </div>
       </Link>
-      <button type="button" onClick={onDelete} aria-label={t("deleteClass", { name: c.name })} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted">
+      <button type="button" onClick={onDelete} aria-label={t("deleteClass", { name })} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted">
         <IconTrash />
       </button>
     </li>

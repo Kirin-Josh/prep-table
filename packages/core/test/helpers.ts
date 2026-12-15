@@ -10,6 +10,7 @@ export function cls(partial: Partial<Class> & Pick<Class, "name" | "day" | "star
   return {
     id: partial.id ?? `c${++n}`,
     userId: "",
+    kind: "class",
     room: "",
     color: "#2563EB",
     planId: null,

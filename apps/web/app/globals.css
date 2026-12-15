@@ -175,6 +175,18 @@
   }
 }
 
+/* A French page is built in English: hidden until the French texts are in (components/LanguageProvider.tsx),
+   and shown after 3 s whatever happens. */
+html[data-language-wait] body {
+  visibility: hidden;
+  animation: language-show 1ms 3s forwards;
+}
+@keyframes language-show {
+  to {
+    visibility: visible;
+  }
+}
+
 /* Bottom sheet (components/ui.tsx Sheet). */
 dialog.sheet[open] {
   display: block;

@@ -213,6 +213,16 @@ export function Stepper({
   );
 }
 
+/** Titled card of settings (Settings, Profile). */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">{title}</h2>
+      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">{children}</div>
+    </section>
+  );
+}
+
 /** Destructive action: first tap arms it (label changes), second tap within 4 s confirms. No confirm() dialogs. */
 export function TwoTapButton({
   onConfirm,

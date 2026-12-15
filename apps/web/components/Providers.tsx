@@ -1,15 +1,11 @@
 "use client";
+import { THEME_KEY } from "@/lib/theme";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ToastProvider } from "./Toaster";
 import { ReminderRunner } from "./ReminderRunner";
 import { useProfile } from "@/lib/db/hooks";
 import { startSync } from "@/lib/sync";
-
-export const THEME_KEY = "theme";
-
-/** Runs before paint (inlined in <head>) so there is no flash of the wrong theme. */
-export const themeBootScript = `(function(){try{var t=localStorage.getItem("${THEME_KEY}")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}})()`;
 
 function applyTheme(pref: string) {
   const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);

@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Providers, themeBootScript } from "@/components/Providers";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { Providers } from "@/components/Providers";
+import { languageBootScript } from "@/lib/language";
+import { themeBootScript } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -16,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/manifest.webmanifest",
     applicationName: t("name"),
     appleWebApp: { capable: true, title: t("name"), statusBarStyle: "default" },
-    icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
+    icons: { icon: "/icons/preptable-icon.svg", apple: "/icons/preptable-apple-180.png" },
     formatDetection: { telephone: false },
   };
 }
@@ -33,11 +36,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale === "en" ? "en-GB" : locale} className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript + ";" + languageBootScript }} />
       </head>
       <body>
         <NextIntlClientProvider>
-          <Providers>{children}</Providers>
+          <LanguageProvider>
+            <Providers>{children}</Providers>
+          </LanguageProvider>
         </NextIntlClientProvider>
       </body>
     </html>
