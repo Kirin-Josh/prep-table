@@ -160,7 +160,7 @@ export const en = {
   },
   /** In place of the launch texts above once the free trial replaces "free during launch" (TRIAL in lib/site.ts). */
   trial: {
-    fact: "30 days of Plus free when you sign up",
+    fact: "30-day free trial after sign-up",
     badge: "30 days free",
     note: "Every new account gets Plus free for 30 days, with nothing to pay. After that, keep it by Mobile Money, or stay on Free.",
     faq: "Yes. The Free plan costs nothing, and every new account gets Plus free for 30 days. After that, Plus is paid by Mobile Money, and your timetable stays free.",
