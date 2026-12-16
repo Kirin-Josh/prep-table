@@ -2,7 +2,7 @@ import { APP_URL, type Lang } from "@/lib/site";
 import { textOf } from "@/lib/text";
 import { Icon } from "./bits";
 
-/** The limits are AI_LIMITS in packages/core/src/ai.ts. "Free during launch" is true while PLUS_FOR_ALL is on. */
+/** The limits are AI_LIMITS in packages/core/src/ai.ts. "Free during launch" is true while PLUS_FOR_ALL is on; with TRIAL, the trial's texts replace it (lib/text.ts). */
 export function Price({ lang }: { lang: Lang }) {
   const t = textOf(lang);
   const p = t.price;

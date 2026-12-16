@@ -6,7 +6,7 @@ import { samplePlan, type Level } from "../lib/samplePlan";
 const APP = "https://preptable.appwrite.network";
 
 for (const [path, t] of [["/", en], ["/fr", fr]] as const)
-  for (const width of [360, 1280])
+  for (const width of [360, 768, 1200, 1280])
     for (const colorScheme of ["light", "dark"] as const)
       test(`${path} at ${width} px, ${colorScheme}: fits, no errors, links to the app`, async ({ page }) => {
         const errors: string[] = [];
@@ -89,4 +89,47 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("link", { name: fr.try }).first()).toHaveAttribute("href", APP);
     await expect(page.locator(".sc.def")).toBeVisible();
   });
+});
+
+test("the navbar has the page's links: in a row on a computer, behind a menu button on a phone", async ({ page }) => {
+  for (const [path, t] of [["/", en], ["/fr", fr]] as const) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(path);
+    const row = page.locator("header .links");
+    await expect(row.getByRole("link")).toHaveText(t.footer.links.map(([, label]) => label));
+    for (const [href] of t.footer.links) await expect(page.locator(`section${href}`)).toHaveCount(1);
+    await expect(page.locator("header .menu")).toBeHidden();
+
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect(row).toBeHidden();
+    const menu = page.locator("header .menu");
+    await menu.locator("summary").click();
+    // Nothing in the bar is squashed: the languages stay in their box, the button on one line.
+    expect(await page.locator("header .sw").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    expect((await page.locator("header .btn").boundingBox())!.height).toBeLessThanOrEqual(45);
+    await page.screenshot({ path: `test-results/shots/menu_${path === "/fr" ? "fr" : "en"}.png` });
+    await menu.getByRole("link", { name: t.footer.links[4]![1], exact: true }).click();
+    await expect(page).toHaveURL(/#price$/);
+    await expect(menu.getByRole("link").first()).toBeHidden();
+    await expect(page.locator("#price h2")).toBeInViewport();
+    await menu.locator("summary").click();
+    await page.keyboard.press("Escape");
+    await expect(menu.getByRole("link").first()).toBeHidden();
+  }
+});
+
+test("the footer lines up with the rest of the page", async ({ page }) => {
+  for (const width of [360, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const [head, foot] = await Promise.all(["header .wrap", "footer .wrap"].map((s) => page.locator(s).boundingBox()));
+    expect(foot!.x).toBeCloseTo(head!.x, 0);
+    expect(foot!.width).toBeCloseTo(head!.width, 0);
+    await page.locator("footer").screenshot({ path: `test-results/shots/footer_${width}.png` });
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: `test-results/shots/top_${width}.png` });
+  }
+  await page.setViewportSize({ width: 1200, height: 500 });
+  await page.goto("/fr");
+  await page.screenshot({ path: "test-results/shots/top_fr_1200.png" });
 });

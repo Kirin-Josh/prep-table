@@ -6,8 +6,11 @@ export const en = {
     ogAlt: "Preptable. Snap a photo. Get a guide for your week and your exams.",
   },
   language: "Language",
+  menu: "Menu",
   try: "Try Preptable free",
   tryShort: "Try Preptable free",
+  /** The navbar's button: short, it shares a 360 px row with the logo, the languages and the menu. */
+  tryNav: "Try it free",
   hero: {
     h1a: "Snap a photo. Get a guide for ",
     h1b: "your week and your exams.",
@@ -125,7 +128,7 @@ export const en = {
       name: "Plus",
       amount: "2,000 FCFA",
       per: "a month",
-      alt: "or 500 FCFA a week",
+      alt: "or 700 FCFA a week. A month costs less than 3 weeks.",
       pass: ["Exam pass:", "2,500 FCFA for 6 weeks of Plus, to revise for an exam."],
       items: ["Everything in Free", "Exam planner", "10 quizzes a week", "60 timetable uploads a month", "300 quick adds a month"],
     },
@@ -142,6 +145,26 @@ export const en = {
   },
   cta: { title: "Take one photo tonight. Start tomorrow with a plan.", lead: "Your timetable, your notes or your syllabus: start with whatever you have." },
   contact: "Contact:",
+  footer: {
+    label: "On this page",
+    links: [
+      ["#photo", "How it works"],
+      ["#ai", "What it does"],
+      ["#planner", "Exam planner"],
+      ["#more", "Everything else"],
+      ["#price", "Price"],
+      ["#faq", "Questions"],
+    ] as [string, string][],
+    app: "Open the app",
+    rights: "All rights reserved.",
+  },
+  /** In place of the launch texts above once the free trial replaces "free during launch" (TRIAL in lib/site.ts). */
+  trial: {
+    fact: "30 days of Plus free when you sign up",
+    badge: "30 days free",
+    note: "Every new account gets Plus free for 30 days, with nothing to pay. After that, keep it by Mobile Money, or stay on Free.",
+    faq: "Yes. The Free plan costs nothing, and every new account gets Plus free for 30 days. After that, Plus is paid by Mobile Money, and your timetable stays free.",
+  },
 };
 
 export type Text = typeof en;

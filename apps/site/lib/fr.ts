@@ -8,8 +8,10 @@ export const fr: Text = {
     ogAlt: "Preptable. Une photo, et un guide pour ta semaine et tes examens.",
   },
   language: "Langue",
+  menu: "Menu",
   try: "Essayer Preptable gratuitement",
   tryShort: "Essayer gratuitement",
+  tryNav: "Essayer",
   hero: {
     h1a: "Une photo, et un guide pour ",
     h1b: "ta semaine et tes examens.",
@@ -127,7 +129,7 @@ export const fr: Text = {
       name: "Plus",
       amount: "2 000 FCFA",
       per: "par mois",
-      alt: "ou 500 FCFA par semaine",
+      alt: "ou 700 FCFA par semaine. Un mois coûte moins que 3 semaines.",
       pass: ["Pass examen :", "2 500 FCFA pour 6 semaines de Plus, pour réviser un examen."],
       items: ["Tout ce qu’il y a dans Gratuit", "Plan d’examen", "10 quiz par semaine", "60 emplois du temps lus par mois", "300 ajouts rapides par mois"],
     },
@@ -144,4 +146,23 @@ export const fr: Text = {
   },
   cta: { title: "Une photo ce soir. Un plan demain matin.", lead: "Ton emploi du temps, tes notes ou ton programme : commence avec ce que tu as." },
   contact: "Contact :",
+  footer: {
+    label: "Sur cette page",
+    links: [
+      ["#photo", "Comment ça marche"],
+      ["#ai", "Ce que fait Preptable"],
+      ["#planner", "Plan d’examen"],
+      ["#more", "Tout le reste"],
+      ["#price", "Prix"],
+      ["#faq", "Questions"],
+    ] as [string, string][],
+    app: "Ouvrir l’app",
+    rights: "Tous droits réservés.",
+  },
+  trial: {
+    fact: "30 jours de Plus offerts à l’inscription",
+    badge: "30 jours offerts",
+    note: "Chaque nouveau compte a Plus gratuitement pendant 30 jours, sans rien payer. Ensuite, garde-le en payant par Mobile Money, ou reste en Gratuit.",
+    faq: "Oui. La formule Gratuit ne coûte rien, et chaque nouveau compte a Plus gratuitement pendant 30 jours. Ensuite, Plus se paie par Mobile Money, et ton emploi du temps reste gratuit.",
+  },
 };

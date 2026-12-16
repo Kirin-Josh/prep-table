@@ -15,14 +15,35 @@ export function Closing({ lang }: { lang: Lang }) {
         </div>
       </section>
       <footer>
-        <svg role="img" aria-label="Preptable">
-          <use href="#logo" />
-        </svg>
-        {CONTACT_EMAIL && (
-          <p className="q">
-            {t.contact} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-          </p>
-        )}
+        <div className="wrap">
+          <div className="foot">
+            <svg role="img" aria-label="Preptable">
+              <use href="#logo" />
+            </svg>
+            <nav aria-label={t.footer.label}>
+              <ul>
+                {t.footer.links.map(([href, label]) => (
+                  <li key={href}>
+                    <a href={href}>{label}</a>
+                  </li>
+                ))}
+                <li>
+                  <a href={APP_URL}>{t.footer.app}</a>
+                </li>
+              </ul>
+            </nav>
+          </div>
+          <div className="foot legal">
+            <p>
+              © {new Date().getFullYear()} Preptable. {t.footer.rights}
+            </p>
+            {CONTACT_EMAIL && (
+              <p>
+                {t.contact} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+              </p>
+            )}
+          </div>
+        </div>
       </footer>
     </>
   );
