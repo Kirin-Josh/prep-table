@@ -9,12 +9,13 @@ import { disablePush, enablePush, pushSupported, usePushOn, type PushProblem } f
 import { clearAll, updateProfile } from "@/lib/db/repo";
 import { setIntroSeen } from "@/lib/intro";
 import { beep, notificationState, requestNotifications, showSystemNotification, type NotifyState } from "@/lib/reminders/inPage";
+import { resolveTheme } from "@/lib/theme";
 import { useToast } from "@/components/Toaster";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { btn, cx, ErrorText, Section, Segmented, Switch, TopBar, TwoTapButton } from "@/components/ui";
 
 const LEADS = [0, 5, 10, 15, 30] as const;
-const THEMES = ["system", "light", "dark"] as const;
+const THEMES = ["light", "dark"] as const;
 
 export default function SettingsPage() {
   const profile = useProfile();
@@ -115,7 +116,7 @@ function Settings({ profile }: { profile: Profile }) {
       <Section title={t("appearance")}>
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm font-semibold">{t("theme.label")}</p>
-          <Segmented label={t("theme.label")} value={profile.theme} onChange={(v) => save({ theme: v })} options={THEMES.map((v) => ({ value: v, label: t(`theme.${v}`) }))} />
+          <Segmented label={t("theme.label")} value={resolveTheme(profile.theme)} onChange={(v) => save({ theme: v })} options={THEMES.map((v) => ({ value: v, label: t(`theme.${v}`) }))} />
         </div>
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm font-semibold">{t("language")}</p>

@@ -43,6 +43,7 @@ export const profileSchema = z.object({
   timeZone: z.string().check(z.minLength(1)),
   leadMinutes: leadMinutesSchema,
   locale: z.enum(["en", "fr"]),
+  /** "system": not chosen yet (Settings only offers light and dark; see resolveTheme in apps/web/lib/theme.ts). */
   theme: z.enum(["system", "light", "dark"]),
   onboarded: z.boolean(),
   generator: z.nullable(generatorInputsSchema),

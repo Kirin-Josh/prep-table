@@ -346,7 +346,6 @@
     "appearance": "Appearance",
     "theme": {
       "label": "Theme",
-      "system": "System",
       "light": "Light",
       "dark": "Dark"
     },

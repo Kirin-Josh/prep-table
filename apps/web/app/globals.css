@@ -29,7 +29,7 @@
   --bar: #b9bae6;
 }
 
-/* `data-theme` is always resolved ("system" → light/dark) by the inline script in app/layout.tsx. */
+/* `data-theme` is always "light" or "dark", set by the inline script in app/layout.tsx. */
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #101125;

@@ -124,3 +124,26 @@ test("36. the logo greets new students in both themes, and every icon the app na
     expect(r.headers()["content-type"], src).toContain("image/");
   }
 });
+
+test("the theme is light or dark: it starts like the phone, then stays until the student changes it", async ({ page }) => {
+  const html = page.locator("html");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await skipSetup(page);
+  await page.goto("/settings");
+  const theme = page.getByRole("radiogroup", { name: "Theme" });
+  await expect(theme.getByRole("radio")).toHaveCount(2);
+  await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+
+  await theme.getByText("Light").click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(theme.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(html).toHaveAttribute("data-theme", "light");
+});

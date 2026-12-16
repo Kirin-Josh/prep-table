@@ -1,5 +1,5 @@
 "use client";
-import { THEME_KEY } from "@/lib/theme";
+import { resolveTheme, THEME_KEY } from "@/lib/theme";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ToastProvider } from "./Toaster";
@@ -7,26 +7,17 @@ import { ReminderRunner } from "./ReminderRunner";
 import { useProfile } from "@/lib/db/hooks";
 import { startSync } from "@/lib/sync";
 
-function applyTheme(pref: string) {
-  const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#101125" : "#f2f2f5");
-}
-
 function ThemeSync() {
   const profile = useProfile();
   const pref = profile?.theme;
   useEffect(() => {
     if (!pref) return;
+    const theme = resolveTheme(pref);
     try {
-      localStorage.setItem(THEME_KEY, pref);
+      localStorage.setItem(THEME_KEY, theme);
     } catch {}
-    applyTheme(pref);
-    if (pref !== "system") return;
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    const on = () => applyTheme("system");
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#101125" : "#f2f2f5");
   }, [pref]);
   return null;
 }

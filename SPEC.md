@@ -475,7 +475,7 @@ Lucide (`lucide-react`), 2 px stroke, 18–22 px, `currentColor`. Used: calendar
 }
 ```
 
-Set `data-theme` on `<html>` from `profile.theme` ("system" follows `prefers-color-scheme`). Load fonts with `next/font/google` as CSS variables `--font-bricolage` and `--font-inter`.
+Set `data-theme` on `<html>` from `profile.theme` (Settings offers light and dark; "system" means not chosen yet: the phone's look at the first visit, then kept). Load fonts with `next/font/google` as CSS variables `--font-bricolage` and `--font-inter`.
 
 ---
 
