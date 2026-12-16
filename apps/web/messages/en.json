@@ -805,6 +805,9 @@
   "plus": {
     "title": "Preptable Plus",
     "active": "You have Plus until {date}.",
+    "trialActive": "Your free trial of Plus runs until {date}. After that, choose a plan below to keep it.",
+    "trialSignInTitle": "Sign in for 30 days of Plus, free",
+    "trialSignIn": "Every new account gets Plus free for 30 days, with nothing to pay. Plus stays with your account, on all your devices.",
     "what": "What Plus adds",
     "features": {
       "exam": "The exam planner: your revision mapped out until exam day",
@@ -822,6 +825,7 @@
       "exam_pass": "Exam pass"
     },
     "price": "{amount} F",
+    "monthHint": "Best value: 4 weeks one at a time would cost {weeks}. You save {saved}.",
     "examPassHint": "6 weeks of Plus, to revise for an exam.",
     "noRenewal": "Paid once: nothing is taken again automatically.",
     "addsOn": "It starts when your current Plus ends, on {date}.",

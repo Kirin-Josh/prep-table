@@ -805,6 +805,9 @@
   "plus": {
     "title": "Preptable Plus",
     "active": "Tu as Plus jusqu’au {date}.",
+    "trialActive": "Ton essai gratuit de Plus dure jusqu’au {date}. Ensuite, choisis une formule ci-dessous pour le garder.",
+    "trialSignInTitle": "Connecte-toi pour 30 jours de Plus, gratuits",
+    "trialSignIn": "Chaque nouveau compte a Plus gratuitement pendant 30 jours, sans rien payer. Plus reste lié à ton compte, sur tous tes appareils.",
     "what": "Ce que Plus ajoute",
     "features": {
       "exam": "Le plan d’examen : tes révisions organisées jusqu’au jour J",
@@ -822,6 +825,7 @@
       "exam_pass": "Pass examen"
     },
     "price": "{amount} F",
+    "monthHint": "Le meilleur choix : 4 semaines une par une coûteraient {weeks}. Tu économises {saved}.",
     "examPassHint": "6 semaines de Plus, pour réviser un examen.",
     "noRenewal": "Payé une fois : rien n’est prélevé de nouveau automatiquement.",
     "addsOn": "Il commence quand ton Plus actuel se termine, le {date}.",

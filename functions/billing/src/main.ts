@@ -75,6 +75,7 @@ export default async ({ req, res, log, error }: Ctx) => {
         notch: key ? notchPay(key) : null,
         webhookSecret: process.env.NOTCHPAY_WEBHOOK_SECRET?.trim() ?? "",
         store: appwriteStore(db, databaseId),
+        trial: process.env.TRIAL?.trim() === "1" && process.env.PLUS_FOR_ALL?.trim() !== "1",
         subscriptions: appwriteSubscriptions(db, databaseId),
         now: () => Date.now(),
         log,

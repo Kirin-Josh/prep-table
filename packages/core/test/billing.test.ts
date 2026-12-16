@@ -5,7 +5,7 @@ const DAY = 86_400_000;
 
 describe("billing", () => {
   it("has the prices on the website", () => {
-    expect(PRODUCTS).toEqual({ week: { amount: 500, days: 7 }, month: { amount: 2000, days: 30 }, exam_pass: { amount: 2500, days: 42 } });
+    expect(PRODUCTS).toEqual({ week: { amount: 700, days: 7 }, month: { amount: 2000, days: 30 }, exam_pass: { amount: 2500, days: 42 } });
     expect(isProduct("month")).toBe(true);
     expect(isProduct("toString")).toBe(false);
   });

@@ -39,7 +39,7 @@ test("40. (Plus) Mobile Money checkout: choose, enter a number, approve on the p
 
   const choose = page.getByRole("radiogroup", { name: "Choose" });
   await expect(choose.getByRole("radio", { name: /1 month\s*2,000 F/ })).toHaveAttribute("aria-checked", "true");
-  await expect(choose.getByRole("radio", { name: /1 week\s*500 F/ })).toBeVisible();
+  await expect(choose.getByRole("radio", { name: /1 week\s*700 F/ })).toBeVisible();
   await expect(choose.getByRole("radio", { name: /Exam pass\s*2,500 F/ })).toBeVisible();
 
   const phone = page.getByLabel("Mobile Money number");
@@ -83,7 +83,7 @@ test("41. (Plus) a payment turned down says no money was taken; one still waitin
   await page.goto("/plus?test=1");
   await page.getByRole("radio", { name: /1 week/ }).click();
   await page.getByLabel("Mobile Money number").fill("690000000");
-  await page.getByRole("button", { name: "Pay 500 F" }).click();
+  await page.getByRole("button", { name: "Pay 700 F" }).click();
   await expect(page.getByText("Dial #150*50#")).toBeVisible();
   await page.clock.runFor(4_000);
   await expect(page.getByText("The payment didn’t go through, and no money was taken.")).toBeVisible();
@@ -92,14 +92,14 @@ test("41. (Plus) a payment turned down says no money was taken; one still waitin
   for (const [error, text] of [["network", /isn’t on the network you picked/], ["number", /can’t receive Mobile Money/], ["provider", /couldn’t start on our side/]] as const) {
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await mockBilling(page, [], { status: error === "provider" ? 502 : 400, body: { error } });
-    await page.getByRole("button", { name: "Pay 500 F" }).click();
+    await page.getByRole("button", { name: "Pay 700 F" }).click();
     await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveText(text);
   }
 
   // Leaving while waiting: back on the page, it carries on, then says so after 3 minutes.
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mockBilling(page, []);
-  await page.getByRole("button", { name: "Pay 500 F" }).click();
+  await page.getByRole("button", { name: "Pay 700 F" }).click();
   await expect(page.getByRole("heading", { name: "Approve on your phone" })).toBeVisible();
   await page.goto("/week");
   await page.goto("/plus?test=1");

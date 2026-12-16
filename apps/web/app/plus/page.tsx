@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { guessOperator, normalisePhone, PRODUCTS, type Operator, type Product } from "@timetable/core";
 import { accountsEnabled } from "@/lib/appwrite/config";
 import { useSyncStatus } from "@/lib/db/hooks";
-import { PLUS_FOR_ALL, usePlusUntil } from "@/lib/plan";
+import { PLUS_FOR_ALL, TRIAL, useOnTrial, usePlusUntil } from "@/lib/plan";
 import { dateLocale } from "@/lib/time";
 import { SignIn } from "@/components/AccountSection";
 import { btn, cx, Field, inputCls, Note, Section, Segmented, TopBar } from "@/components/ui";
@@ -24,6 +24,7 @@ export default function PlusPage() {
   const locale = useLocale();
   const status = useSyncStatus();
   const until = usePlusUntil();
+  const onTrial = useOnTrial();
   const userId = status?.account?.userId;
   // During launch, checkout is only shown for testing (/plus?test=1).
   const [testing, setTesting] = useState(false);
@@ -36,7 +37,7 @@ export default function PlusPage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-16 pt-[calc(env(safe-area-inset-top)+16px)]">
       <TopBar title={t("title")} back="/profile" backLabel={tn("back")} />
 
-      {until > Date.now() && <Note tone="info">{t("active", { date: date(until) })}</Note>}
+      {until > Date.now() && <Note tone="info">{t(onTrial ? "trialActive" : "active", { date: date(until) })}</Note>}
 
       <Section title={t("what")}>
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -58,8 +59,8 @@ export default function PlusPage() {
       ) : !status ? (
         <div aria-busy="true" className="h-40" />
       ) : !userId ? (
-        <Section title={t("signInTitle")}>
-          <p className="m-0 text-sm leading-5">{t("signIn")}</p>
+        <Section title={t(TRIAL ? "trialSignInTitle" : "signInTitle")}>
+          <p className="m-0 text-sm leading-5">{t(TRIAL ? "trialSignIn" : "signIn")}</p>
           <SignIn />
         </Section>
       ) : (
@@ -196,6 +197,11 @@ function Checkout({ userId, money, date }: { userId: string; money: (n: number) 
         />
         <p className="m-0 text-[13px] leading-[18px] text-muted">
           {product === "exam_pass" && `${t("examPassHint")} `}
+          {product === "month" &&
+            `${t("monthHint", {
+              weeks: money(4 * PRODUCTS.week.amount),
+              saved: money(4 * PRODUCTS.week.amount - PRODUCTS.month.amount),
+            })} `}
           {until > Date.now() ? t("addsOn", { date: date(until) }) : t("noRenewal")}
         </p>
       </div>

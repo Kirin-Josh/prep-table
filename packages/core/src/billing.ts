@@ -2,7 +2,7 @@
 const DAY = 86_400_000;
 
 export const PRODUCTS = {
-  week: { amount: 500, days: 7 },
+  week: { amount: 700, days: 7 },
   month: { amount: 2000, days: 30 },
   exam_pass: { amount: 2500, days: 42 },
 } as const;
@@ -43,6 +43,14 @@ export function guessOperator(phone: string): Operator | null {
 export function plusWindow(product: Product, now: number, plusUntil: number): { startsAt: number; expiresAt: number } {
   const startsAt = Math.max(now, plusUntil);
   return { startsAt, expiresAt: startsAt + PRODUCTS[product].days * DAY };
+}
+
+/** The free Plus trial: once per account, from sign-up (or from the day it is switched on, for older accounts). */
+export const TRIAL_DAYS = 30;
+/** The trial's entitlement row id: one per student, so asking twice never gives two trials. */
+export const trialId = (userId: string) => `trial_${userId}`;
+export function trialWindow(now: number): { startsAt: number; expiresAt: number } {
+  return { startsAt: now, expiresAt: now + TRIAL_DAYS * DAY };
 }
 
 /** The end of Plus from a student's entitlements (0 when none is current). Back-to-back ones count as one. */

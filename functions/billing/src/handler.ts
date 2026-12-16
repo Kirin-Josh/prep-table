@@ -3,10 +3,11 @@
  * - `start` (signed in): records the payment, then Notch Pay sends an approval prompt to the student's phone.
  * - `check` (signed in): the app asks every few seconds whether the student has approved.
  * - Notch Pay's webhook (no account, signed with the webhook secret): tells us a payment changed.
+ * - `trial` (signed in): the free Plus trial, once per account, while TRIAL=1 (and Plus isn't open to all).
  * Whatever the request, the payment's status is read back from Notch Pay before Plus is given.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { isOperator, isProduct, normalisePhone, plusUntil, plusWindow, PRODUCTS } from "@timetable/core";
+import { isOperator, isProduct, normalisePhone, plusUntil, plusWindow, PRODUCTS, trialId, trialWindow } from "@timetable/core";
 import { NotchPayError, type NotchPay, type Tx } from "./notchpay";
 import type { Payment, Store } from "./store";
 import type { PushSubscriptionRow } from "./reminders";
@@ -23,6 +24,8 @@ export interface Deps {
   subscriptions?: Subscriptions;
   webhookSecret: string;
   store: Store;
+  /** TRIAL=1 and PLUS_FOR_ALL empty: new students get the free trial. */
+  trial?: boolean;
   now: () => number;
   log: (msg: string) => void;
 }
@@ -75,10 +78,22 @@ export async function handle(req: Request, d: Deps): Promise<Answer> {
     return json(400, { error: "bad_request" });
   }
   if (body.action === "subscribe" || body.action === "unsubscribe") return subscription(req.userId, body, d);
+  if (body.action === "trial") return trial(req.userId, d);
   if (!d.notch) return json(503, { error: "not_set_up" });
   if (body.action === "start") return start(req.userId, body, d, d.notch);
   if (body.action === "check" && typeof body.reference === "string") return check(req.userId, body.reference, d, d.notch);
   return json(400, { error: "bad_request" });
+}
+
+/**
+ * The free trial, from the first time the app asks after sign-in. Asking again changes nothing: the row id is
+ * the student's (trialId), so each account gets one trial, ever. Answers when Plus ends either way.
+ */
+async function trial(userId: string, d: Deps): Promise<Answer> {
+  if (!d.trial) return json(200, { trial: "off" });
+  const now = d.now();
+  if (await d.store.createEntitlement(trialId(userId), userId, { ...trialWindow(now), source: "trial" })) d.log(`trial started for ${userId}`);
+  return json(200, { trial: "on", plusUntil: plusUntil(await d.store.entitlements(userId, now), now) });
 }
 
 async function subscription(userId: string, body: Record<string, unknown>, d: Deps): Promise<Answer> {

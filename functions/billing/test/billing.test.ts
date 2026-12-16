@@ -10,7 +10,7 @@ const SECRET = "hsk_test_secret";
 
 function memoryStore() {
   const payments = new Map<string, Payment>();
-  const ents = new Map<string, Entitlement & { userId: string }>();
+  const ents = new Map<string, Entitlement & { userId: string; source: string }>();
   const store: Store = {
     async createPayment(p) {
       payments.set(p.id, { ...p });
@@ -27,7 +27,7 @@ function memoryStore() {
     },
     async createEntitlement(id, userId, e) {
       if (ents.has(id)) return false;
-      ents.set(id, { userId, startsAt: e.startsAt, expiresAt: e.expiresAt });
+      ents.set(id, { userId, startsAt: e.startsAt, expiresAt: e.expiresAt, source: e.source });
       return true;
     },
   };
@@ -83,8 +83,8 @@ const complete = (ref: string) => np.txs.set(theirs(ref), { ...np.txs.get(theirs
 describe("billing", () => {
   it("starts a payment: the right amount and channel, the number as Notch Pay wants it", async () => {
     const ref = await startWeek();
-    expect(np.charges).toEqual([{ reference: ref, amount: 500, phone: "+237670000000", operator: "mtn", description: "Preptable Plus, 1 week" }]);
-    expect(mem.payments.get(ref)).toMatchObject({ userId: "u1", product: "week", amount: 500, status: "pending", providerRef: `trx.test_${ref.slice(3)}` });
+    expect(np.charges).toEqual([{ reference: ref, amount: 700, phone: "+237670000000", operator: "mtn", description: "Preptable Plus, 1 week" }]);
+    expect(mem.payments.get(ref)).toMatchObject({ userId: "u1", product: "week", amount: 700, status: "pending", providerRef: `trx.test_${ref.slice(3)}` });
   });
 
   it("refuses strangers, bad numbers and unknown products", async () => {
@@ -153,7 +153,7 @@ describe("billing", () => {
 
   it("the webhook gives Plus, but only with Notch Pay's signature and its confirmation", async () => {
     const ref = await startWeek();
-    const event = { id: "evt_1", type: "payment.complete", data: { reference: theirs(ref), merchant_reference: ref, trxref: ref, amount: 500, currency: "XAF", status: "complete" } };
+    const event = { id: "evt_1", type: "payment.complete", data: { reference: theirs(ref), merchant_reference: ref, trxref: ref, amount: 700, currency: "XAF", status: "complete" } };
     // A forged message: wrong signature.
     expect((await hook(event, "guess")).status).toBe(401);
     // Signed, but Notch Pay says it isn't complete: nothing.
@@ -181,5 +181,37 @@ describe("billing", () => {
   it("says so when Notch Pay keys aren't set", async () => {
     d.notch = null;
     expect((await ask("u1", { action: "start", product: "week", operator: "mtn", phone: "670000000" })).body).toEqual({ error: "not_set_up" });
+  });
+});
+
+describe("free trial", () => {
+  it("does nothing while the trial is switched off", async () => {
+    expect(await ask("u1", { action: "trial" })).toEqual({ status: 200, body: { trial: "off" } });
+    expect(mem.ents.size).toBe(0);
+  });
+
+  it("gives 30 days of Plus once per account, even when asked again later", async () => {
+    d.trial = true;
+    expect(await ask("u1", { action: "trial" })).toEqual({ status: 200, body: { trial: "on", plusUntil: NOW + 30 * DAY } });
+    now = NOW + 5 * DAY;
+    expect(await ask("u1", { action: "trial" })).toEqual({ status: 200, body: { trial: "on", plusUntil: NOW + 30 * DAY } });
+    now = NOW + 40 * DAY;
+    expect(await ask("u1", { action: "trial" })).toEqual({ status: 200, body: { trial: "on", plusUntil: 0 } });
+    expect([...mem.ents.values()]).toEqual([{ userId: "u1", startsAt: NOW, expiresAt: NOW + 30 * DAY, source: "trial" }]);
+  });
+
+  it("needs an account, and works without payment keys", async () => {
+    d.trial = true;
+    d.notch = null;
+    expect((await ask(undefined, { action: "trial" })).status).toBe(401);
+    expect((await ask("u2", { action: "trial" })).status).toBe(200);
+  });
+
+  it("a purchase during the trial starts when the trial ends", async () => {
+    d.trial = true;
+    await ask("u1", { action: "trial" });
+    const ref = await startWeek();
+    complete(ref);
+    expect(await ask("u1", { action: "check", reference: ref })).toEqual({ status: 200, body: { status: "paid", plusUntil: NOW + 37 * DAY } });
   });
 });

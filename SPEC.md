@@ -620,8 +620,8 @@ Why these: they are cheap (short text, or one image), they remove real friction 
 
 | Product | Price (to validate with students) |
 | --- | --- |
-| Plus, 1 week | 500 XAF |
-| Plus, 1 month | 2,000 XAF |
+| Plus, 1 week | 700 XAF |
+| Plus, 1 month | 2,000 XAF (4 weeks would be 2,800) |
 | Exam pass, 6 weeks | 2,500 XAF |
 
 - Payment by **MTN MoMo and Orange Money** through **Notch Pay** (Cameroonian aggregator: both networks, signed webhooks, sandbox with test numbers; 2.5 % per successful payment).

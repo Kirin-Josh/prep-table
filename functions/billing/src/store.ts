@@ -25,6 +25,9 @@ export interface Store {
   setPayment(id: string, patch: Partial<Pick<Payment, "status" | "paidAt" | "providerRef">>): Promise<void>;
   /** The student's entitlements that haven't ended. */
   entitlements(userId: string, now: number): Promise<Entitlement[]>;
-  /** One per payment, with the payment's id: false if it exists already (the payment was settled twice). */
-  createEntitlement(id: string, userId: string, e: Entitlement & { source: "purchase" }): Promise<boolean>;
+  /**
+   * One per payment, with the payment's id, or the trial's (trialId): false if it exists already (the payment
+   * was settled twice, or the student had their trial).
+   */
+  createEntitlement(id: string, userId: string, e: Entitlement & { source: "purchase" | "trial" }): Promise<boolean>;
 }

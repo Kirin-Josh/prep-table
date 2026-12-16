@@ -1,11 +1,11 @@
 /**
  * The app's side of payments (SPEC §11.5): asks the `billing` function to start a Mobile Money payment,
- * then to check it until the student has approved it on their phone. Loaded only by /plus.
+ * then to check it until the student has approved it on their phone. Loaded by /plus, and by sync for the trial.
  */
 import type { Operator, Product } from "@timetable/core";
 import { appwrite, errorInfo } from "./appwrite/client";
 import { db } from "./db/db";
-import { savePlusUntil } from "./plan";
+import { savePlusUntil, TRIAL } from "./plan";
 
 const FUNCTION_ID = "billing";
 
@@ -45,6 +45,26 @@ export async function callBilling(body: object): Promise<Record<string, unknown>
   }
   if (status !== 200) throw new PayFailure(ERRORS[String(json.error)] ?? "failed");
   return json;
+}
+
+/**
+ * The free trial (TRIAL_DAYS), asked for once per account on this device after sign-in; the function gives
+ * it only once per account, whatever the device. Older accounts get theirs the first time they sync after
+ * it is switched on.
+ */
+export interface TrialCopy {
+  userId: string;
+  /** When Plus ended when the trial was asked for: the trial's end, unless Plus was bought before. */
+  until: number;
+}
+
+export async function startTrial(userId: string): Promise<void> {
+  if (!TRIAL || ((await db.meta.get("trial"))?.value as TrialCopy | undefined)?.userId === userId) return;
+  const r = (await callBilling({ action: "trial" })) as { trial?: string; plusUntil?: number };
+  if (r.trial !== "on") return; // switched off on the function: ask again next time
+  const until = Number(r.plusUntil) || 0;
+  await savePlusUntil(userId, until);
+  await db.meta.put({ key: "trial", value: { userId, until } satisfies TrialCopy });
 }
 
 /** A payment waiting for the student's approval, kept so leaving the page doesn't lose it. */
