@@ -520,7 +520,7 @@
     "placeholder": "Paste one lesson here",
     "fromText": "Make a quiz from this text",
     "tooShort": "Add a little more: a few sentences from one lesson.",
-    "privacy": "AI services (Google’s Gemini and Groq) read your notes. Leave out names and anything private.",
+    "privacy": "Outside services (Google’s Gemini and Groq) read your notes to write the quiz. Leave out names and anything private.",
     "betaNotice": "While we’re in beta, Google may use photos and PDFs to improve its products.",
     "quota": "{left} of {limit} left this week, more on {date}.",
     "making": "Writing your questions…",
@@ -559,7 +559,7 @@
     "source": "From your notes: “{quote}”",
     "next": "Next question",
     "seeScore": "See my score",
-    "label": "Made by AI from your notes. Check before relying on it.",
+    "label": "Made automatically from your notes. Check before relying on it.",
     "score": "{right} out of {total}",
     "advice": {
       "strong": "You know this well. Come back to it in a few days to keep it.",
@@ -590,13 +590,13 @@
     "title": "Why this plan?",
     "close": "Close",
     "intro": "Get a short explanation of how your plan was made, and one tip for this week.",
-    "privacy": "An AI service reads your subjects, how you feel about them, exam dates and study times. Your name and email are not sent.",
+    "privacy": "An outside service (Google’s Gemini or Groq) reads your subjects, how you feel about them, exam dates and study times. Your name and email are not sent.",
     "needAccount": "This needs a free account, so we can keep it fair for everyone.",
     "ask": "Explain my plan",
     "asking": "Writing…",
     "again": "Try again",
     "tip": "Tip for this week",
-    "label": "Written by AI from your plan. Check before relying on it.",
+    "label": "Written automatically from your plan. Check before relying on it.",
     "errors": {
       "badInput": "We couldn’t use this plan. Change your answers and build it again.",
       "tooLarge": "This plan has too many subjects to explain.",
@@ -619,7 +619,7 @@
     "close": "Close",
     "hint": "Type it the way you’d say it, or paste a message from your class group. English and French both work.",
     "placeholder": "Maths Mon and Wed 8–10 Room A12\nLinked lists report due next Monday",
-    "privacy": "An AI service reads this. Phone numbers, emails and WhatsApp sender names are removed first; leave out anything private.",
+    "privacy": "An outside service (Google’s Gemini or Groq) reads this. Phone numbers, emails and WhatsApp sender names are removed first; leave out anything private.",
     "quota": "{left} of {limit} left this month, resets {date}.",
     "needAccount": "Quick add needs a free account, so we can keep it fair for everyone.",
     "offline": "You’re offline. Quick add needs the internet; the + and Add buttons work without it.",
@@ -709,7 +709,7 @@
     "pastePlaceholder": "e.g. Sets, Functions, Trigonometry…",
     "fromText": "Find the topics in this text",
     "typeThem": "I’ll type the topics myself",
-    "privacy": "AI services (Google’s Gemini and Groq) read what you send. Leave out names and anything private.",
+    "privacy": "Outside services (Google’s Gemini and Groq) read what you send. Leave out names and anything private.",
     "betaNotice": "While we’re in beta, Google may use photos and PDFs to improve its products.",
     "quota": "{left} of {limit} readings left this month, more on {date}.",
     "finding": "Looking for your topics…",
@@ -774,11 +774,11 @@
     },
     "quickAdd": {
       "title": "Quick add",
-      "body": "Type a class the way you’d say it, like “Maths Mon 8–10, A12”. AI fills in the details."
+      "body": "Type a class the way you’d say it, like “Maths Mon 8–10, A12”. Preptable fills in the details."
     },
     "add": {
       "title": "Upload your timetable",
-      "body": "Tap + to upload a photo, PDF or Word file of your whole timetable: AI reads it for you. You can also type a class in."
+      "body": "Tap + to upload a photo, PDF or Word file of your whole timetable: Preptable reads it and sets out your week. You can also type a class in."
     },
     "plan": {
       "title": "Study plan",
@@ -795,7 +795,7 @@
     },
     "profile": {
       "title": "Profile",
-      "body": "Sign in here to use AI and keep your timetable on all your devices."
+      "body": "Sign in here to upload files, get quizzes and keep your timetable on all your devices."
     },
     "settings": {
       "title": "Settings",
@@ -808,7 +808,7 @@
     "what": "What Plus adds",
     "features": {
       "exam": "The exam planner: your revision mapped out until exam day",
-      "quizzes": "10 AI quizzes a week instead of 1",
+      "quizzes": "10 quizzes a week instead of 1",
       "uploads": "60 timetable uploads a month instead of 3",
       "quickAdds": "300 quick adds a month instead of 30"
     },
@@ -859,11 +859,11 @@
     }
   },
   "age": {
-    "question": "Reading files and writing with AI is for students 18 and older. Are you 18 or older?",
+    "question": "Reading your files and writing for you uses outside services that are only for students 18 and older. Are you 18 or older?",
     "yes": "Yes, I’m 18 or older",
     "no": "No",
-    "switch": "I’m 18 or older (needed for AI features)",
-    "minor": "AI features are only for students 18 and older, so you can type things in yourself. Everything else in Preptable works the same.",
+    "switch": "I’m 18 or older (needed to read files and write for you)",
+    "minor": "Reading files and writing for you are only for students 18 and older, so you can type things in yourself. Everything else in Preptable works the same.",
     "failed": "We couldn’t save your answer. Check your connection and try again."
   },
   "plusEnding": {

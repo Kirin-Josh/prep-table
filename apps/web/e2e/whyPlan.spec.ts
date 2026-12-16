@@ -36,7 +36,7 @@ test("25. (AI) why this plan: explains once, then opens from the device, also of
   await sheet.getByRole("button", { name: "Explain my plan" }).click();
   await expect(sheet.getByText(WHY.explanation)).toBeVisible();
   await expect(sheet.getByText(WHY.tip)).toBeVisible();
-  await expect(sheet.getByText(/Written by AI/)).toBeVisible();
+  await expect(sheet.getByText(/Written automatically/)).toBeVisible();
   await page.screenshot({ path: "test-results/screens/why_plan.png" });
 
   expect(sent).toHaveLength(1);

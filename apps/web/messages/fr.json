@@ -520,7 +520,7 @@
     "placeholder": "Colle une leçon ici",
     "fromText": "Créer un quiz avec ce texte",
     "tooShort": "Ajoute encore un peu : quelques phrases d’une leçon.",
-    "privacy": "Des services d’IA (Gemini de Google et Groq) lisent tes notes. Laisse de côté les noms et tout ce qui est privé.",
+    "privacy": "Des services extérieurs (Gemini de Google et Groq) lisent tes notes pour écrire le quiz. Laisse de côté les noms et tout ce qui est privé.",
     "betaNotice": "Pendant la bêta, Google peut utiliser les photos et les PDF pour améliorer ses produits.",
     "quota": "Quiz restants cette semaine : {left} sur {limit} (retour le {date}).",
     "making": "Écriture de tes questions…",
@@ -559,7 +559,7 @@
     "source": "Dans tes notes : « {quote} »",
     "next": "Question suivante",
     "seeScore": "Voir mon score",
-    "label": "Créé par une IA à partir de tes notes. Vérifie avant de t’y fier.",
+    "label": "Créé automatiquement à partir de tes notes. Vérifie avant de t’y fier.",
     "score": "{right} sur {total}",
     "advice": {
       "strong": "Tu connais bien ce sujet. Reviens-y dans quelques jours pour ne pas l’oublier.",
@@ -590,13 +590,13 @@
     "title": "Pourquoi ce plan ?",
     "close": "Fermer",
     "intro": "Reçois une courte explication de ton plan, et un conseil pour cette semaine.",
-    "privacy": "Un service d’IA lit tes matières, ton aisance dans chacune, tes dates d’examen et tes heures de révision. Ton nom et ton e-mail ne sont pas envoyés.",
+    "privacy": "Un service extérieur (Gemini de Google ou Groq) lit tes matières, ton aisance dans chacune, tes dates d’examen et tes heures de révision. Ton nom et ton e-mail ne sont pas envoyés.",
     "needAccount": "Il faut un compte gratuit, pour que chacun ait sa part.",
     "ask": "Expliquer mon plan",
     "asking": "Écriture…",
     "again": "Réessayer",
     "tip": "Conseil de la semaine",
-    "label": "Écrit par une IA à partir de ton plan. Vérifie avant de t’y fier.",
+    "label": "Écrit automatiquement à partir de ton plan. Vérifie avant de t’y fier.",
     "errors": {
       "badInput": "Nous n’avons pas pu utiliser ce plan. Change tes réponses et crée-le à nouveau.",
       "tooLarge": "Ce plan a trop de matières pour être expliqué.",
@@ -619,7 +619,7 @@
     "close": "Fermer",
     "hint": "Écris comme tu parles, ou colle un message du groupe de ta classe. Le français et l’anglais marchent tous les deux.",
     "placeholder": "Maths lundi et mercredi 8h–10h salle A12\nExposé d’histoire à rendre lundi prochain",
-    "privacy": "Un service d’IA lit ce texte. Les numéros, les e-mails et les noms WhatsApp sont retirés avant ; laisse de côté tout ce qui est privé.",
+    "privacy": "Un service extérieur (Gemini de Google ou Groq) lit ce texte. Les numéros, les e-mails et les noms WhatsApp sont retirés avant ; laisse de côté tout ce qui est privé.",
     "quota": "Ajouts rapides restants ce mois-ci : {left} sur {limit} (retour le {date}).",
     "needAccount": "L’ajout rapide demande un compte gratuit, pour que chacun ait sa part.",
     "offline": "Tu es hors ligne. L’ajout rapide a besoin d’Internet ; les boutons + et Ajouter marchent sans.",
@@ -709,7 +709,7 @@
     "pastePlaceholder": "ex. Ensembles, Fonctions, Trigonométrie…",
     "fromText": "Trouver les chapitres dans ce texte",
     "typeThem": "J’écris moi-même les chapitres",
-    "privacy": "Des services d’IA (Gemini de Google et Groq) lisent ce que tu envoies. Laisse de côté les noms et tout ce qui est privé.",
+    "privacy": "Des services extérieurs (Gemini de Google et Groq) lisent ce que tu envoies. Laisse de côté les noms et tout ce qui est privé.",
     "betaNotice": "Pendant la bêta, Google peut utiliser les photos et les PDF pour améliorer ses produits.",
     "quota": "Lectures restantes ce mois-ci : {left} sur {limit} (retour le {date}).",
     "finding": "Recherche de tes chapitres…",
@@ -774,11 +774,11 @@
     },
     "quickAdd": {
       "title": "Ajout rapide",
-      "body": "Écris un cours comme tu le dirais, par exemple « Maths lundi 8h-10h, A12 ». L’IA complète les détails."
+      "body": "Écris un cours comme tu le dirais, par exemple « Maths lundi 8h-10h, A12 ». Preptable complète les détails."
     },
     "add": {
       "title": "Envoie ton emploi du temps",
-      "body": "Touche + pour envoyer une photo, un PDF ou un fichier Word de tout ton emploi du temps : l’IA le lit pour toi. Tu peux aussi écrire un cours."
+      "body": "Touche + pour envoyer une photo, un PDF ou un fichier Word de tout ton emploi du temps : Preptable le lit et organise ta semaine. Tu peux aussi écrire un cours."
     },
     "plan": {
       "title": "Révisions",
@@ -795,7 +795,7 @@
     },
     "profile": {
       "title": "Profil",
-      "body": "Connecte-toi ici pour utiliser l’IA et retrouver ton emploi du temps sur tous tes appareils."
+      "body": "Connecte-toi ici pour envoyer des fichiers, faire des quiz et retrouver ton emploi du temps sur tous tes appareils."
     },
     "settings": {
       "title": "Réglages",
@@ -808,7 +808,7 @@
     "what": "Ce que Plus ajoute",
     "features": {
       "exam": "Le plan d’examen : tes révisions organisées jusqu’au jour J",
-      "quizzes": "10 quiz de l’IA par semaine au lieu de 1",
+      "quizzes": "10 quiz par semaine au lieu de 1",
       "uploads": "60 emplois du temps lus par mois au lieu de 3",
       "quickAdds": "300 ajouts rapides par mois au lieu de 30"
     },
@@ -859,11 +859,11 @@
     }
   },
   "age": {
-    "question": "Lire des fichiers et écrire avec l’IA, c’est pour les élèves de 18 ans et plus. As-tu 18 ans ou plus ?",
+    "question": "Lire tes fichiers et écrire pour toi passe par des services extérieurs réservés aux élèves de 18 ans et plus. As-tu 18 ans ou plus ?",
     "yes": "Oui, j’ai 18 ans ou plus",
     "no": "Non",
-    "switch": "J’ai 18 ans ou plus (pour les fonctions IA)",
-    "minor": "Les fonctions IA sont réservées aux élèves de 18 ans et plus : tu peux tout saisir toi-même. Le reste de Preptable marche pareil.",
+    "switch": "J’ai 18 ans ou plus (pour lire des fichiers et écrire pour moi)",
+    "minor": "Lire des fichiers et écrire pour toi est réservé aux élèves de 18 ans et plus : tu peux tout saisir toi-même. Le reste de Preptable marche pareil.",
     "failed": "Ta réponse n’a pas pu être enregistrée. Vérifie ta connexion et réessaie."
   },
   "plusEnding": {

@@ -101,7 +101,7 @@ test("44. (AI) asks once whether the student is 18 or older; under 18, AI stays 
   await page.screenshot({ path: "test-results/screens/age_question.png" });
 
   await page.getByRole("button", { name: "No", exact: true }).click();
-  await expect(page.getByText(/AI features are only for students 18 and older/)).toBeVisible();
+  await expect(page.getByText(/so you can type things in yourself/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
   // Saved on the account, keeping its other preferences.
   expect(prefs).toEqual([{ theme: "dark", adult: false }]);
