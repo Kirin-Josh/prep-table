@@ -80,6 +80,10 @@ Before charging real money:
 4. Empty `PLUS_FOR_ALL` (gateway and billing) and `NEXT_PUBLIC_PLUS_FOR_ALL` (app), and redeploy both, so `/plus` shows checkout to everyone.
 5. Switch on the free trial: `TRIAL=1` on `billing`, `NEXT_PUBLIC_TRIAL=1` on the `preptable` site (the app); redeploy both. The website already says "30 days free". Every account, old or new, gets 30 days of Plus the next time it opens the app.
 
+## Student feedback
+
+Profile → **Send feedback** (`/feedback`) sends a problem or an idea, with up to three screenshots, straight to Appwrite. Read them in the console: **Databases → timetable → feedback** for the messages, **Storage → feedback** for the screenshots (each file's name starts with its message's row id; the row's `screenshots` column lists the file ids). `userId` is the student's id under **Auth**, where their email is, to answer them. Students can't read any of it back, not even their own.
+
 ## Hosting
 
 Both functions (`ai-gateway`, `billing`) build on Appwrite from the GitHub branch: each one installs the workspace with pnpm and bundles itself (its entrypoint is `functions/<name>/dist/main.js`). A push doesn't redeploy them; start a new deployment from the branch.

@@ -124,6 +124,14 @@ function ProfileScreen({ profile }: { profile: Profile }) {
         <span className="text-sm text-muted">{plusUntil > Date.now() ? t("plusUntil", { date: new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: "long" }).format(plusUntil) }) : PLUS_FOR_ALL ? "" : t("plusFree")} ›</span>
       </Link>
 
+      <Link href="/feedback" className="flex min-h-14 items-center justify-between gap-3 rounded-[20px] border border-line bg-surface px-[18px] py-3 text-ink no-underline">
+        <span className="flex flex-col">
+          <span className="font-display text-lg font-bold">{t("feedback")}</span>
+          <span className="text-[13px] leading-[18px] text-muted">{t("feedbackHint")}</span>
+        </span>
+        <span aria-hidden="true" className="text-sm text-muted">›</span>
+      </Link>
+
       <Section title={t("account")}>
         <AccountSection />
         {account && <AgeSwitch userId={account.userId} />}

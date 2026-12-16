@@ -1012,6 +1012,85 @@
                     ]
                 }
             ]
+        },
+        {
+            "$id": "feedback",
+            "$permissions": [
+                "create(\"users\")"
+            ],
+            "databaseId": "timetable",
+            "name": "feedback",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                {
+                    "key": "userId",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 36,
+                    "default": null
+                },
+                {
+                    "key": "kind",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 10,
+                    "default": null
+                },
+                {
+                    "key": "message",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 2000,
+                    "default": null
+                },
+                {
+                    "key": "screenshots",
+                    "type": "string",
+                    "required": false,
+                    "array": true,
+                    "size": 36,
+                    "default": null
+                },
+                {
+                    "key": "locale",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 5,
+                    "default": null
+                },
+                {
+                    "key": "device",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 400,
+                    "default": null
+                }
+            ],
+            "indexes": []
+        }
+    ],
+    "buckets": [
+        {
+            "$id": "feedback",
+            "$permissions": [
+                "create(\"users\")"
+            ],
+            "name": "feedback",
+            "enabled": true,
+            "fileSecurity": true,
+            "maximumFileSize": 2000000,
+            "allowedFileExtensions": [
+                "jpg"
+            ],
+            "compression": "none",
+            "encryption": true,
+            "antivirus": true
         }
     ],
     "functions": [

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { generate, liveClasses, skipSetup, WED_0900 } from "./helpers";
 
-const ROUTES = ["/week", "/add", "/plan", "/plan/edit", "/exam", "/exam/new", "/deadlines", "/settings", "/profile", "/notes", "/setup"];
+const ROUTES = ["/week", "/add", "/plan", "/plan/edit", "/exam", "/exam/new", "/deadlines", "/settings", "/profile", "/notes", "/setup", "/feedback"];
 
 for (const scheme of ["light", "dark"] as const) {
   test(`10. ${scheme}: every screen fits 360 px without sideways scrolling`, async ({ page }) => {

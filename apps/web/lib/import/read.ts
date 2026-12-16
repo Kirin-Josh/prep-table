@@ -3,6 +3,7 @@
  * Loaded only by the import screen, so it never weighs on first load.
  */
 import { AiError, callGateway, type Quota } from "../ai/gateway";
+import { toJpeg } from "../image";
 import { readWord } from "./docx";
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -49,26 +50,7 @@ export async function prepareFile(file: File): Promise<PreparedFile> {
 }
 
 async function prepareImage(file: Blob): Promise<PreparedFile> {
-  let bitmap: ImageBitmap;
-  try {
-    // HEIC opens only where the browser can decode it (Safari); elsewhere this throws.
-    bitmap = await createImageBitmap(file);
-  } catch {
-    throw new AiError("badInput");
-  }
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-  const w = Math.max(1, Math.round(bitmap.width * scale));
-  const h = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const g = canvas.getContext("2d");
-  if (!g) throw new AiError("badInput");
-  g.fillStyle = "#fff"; // transparent PNGs would turn black as JPEG
-  g.fillRect(0, 0, w, h);
-  g.drawImage(bitmap, 0, 0, w, h);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.8));
+  const blob = await toJpeg(file, MAX_EDGE);
   if (!blob) throw new AiError("badInput");
   return { mediaType: "image/jpeg", data: await toBase64(blob) };
 }

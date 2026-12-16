@@ -377,7 +377,9 @@
     "saved": "Enregistré.",
     "plus": "Preptable Plus",
     "plusUntil": "Jusqu’au {date}",
-    "plusFree": "Formule gratuite"
+    "plusFree": "Formule gratuite",
+    "feedback": "Donner mon avis",
+    "feedbackHint": "Quelque chose te dérange ? Une idée ? Dis-le-nous."
   },
   "account": {
     "body": "Tu peux utiliser l’application sans compte. Te connecter sauvegarde ton emploi du temps et garde tes appareils à jour.",
@@ -869,6 +871,46 @@
     "switch": "J’ai 18 ans ou plus (pour lire des fichiers et écrire pour moi)",
     "minor": "Lire des fichiers et écrire pour toi est réservé aux élèves de 18 ans et plus : tu peux tout saisir toi-même. Le reste de Preptable marche pareil.",
     "failed": "Ta réponse n’a pas pu être enregistrée. Vérifie ta connexion et réessaie."
+  },
+  "feedback": {
+    "title": "Donner mon avis",
+    "intro": "Dis-nous ce qui te dérange dans Preptable, ou ce qui la rendrait meilleure. Nous lisons tous les messages.",
+    "kind": "C’est à propos de quoi ?",
+    "kinds": {
+      "problem": "Quelque chose me dérange",
+      "idea": "J’ai une idée"
+    },
+    "ask": {
+      "problem": "Qu’est-ce qui ne va pas ?",
+      "idea": "Qu’est-ce que tu aimerais ?"
+    },
+    "example": {
+      "problem": "Que faisais-tu, et que s’est-il passé ?",
+      "idea": "Par exemple : voir mes examens sur la semaine"
+    },
+    "empty": "Écris d’abord quelques mots.",
+    "shots": "Captures d’écran",
+    "shotsHint": "(facultatif, {max} au plus)",
+    "addShot": "Ajouter",
+    "shotAlt": "Capture {n}",
+    "removeShot": "Retirer la capture {n}",
+    "badImage": "Cette image n’a pas pu être ouverte. Essaie une capture d’écran, ou une image JPG ou PNG.",
+    "privacy": "Seule l’équipe de Preptable voit ce message. Il est envoyé avec ton compte, pour pouvoir te répondre par e-mail, et avec le navigateur et la taille d’écran de ton téléphone. Cache ce qui est privé dans tes captures.",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "sentTitle": "Merci !",
+    "sentBody": "Ton message nous est bien parvenu. S’il nous faut plus de détails, nous écrirons à l’e-mail de ton compte.",
+    "done": "Retour au profil",
+    "another": "Envoyer autre chose",
+    "signInTitle": "Connecte-toi pour donner ton avis",
+    "signIn": "En te connectant, tu peux ajouter des captures d’écran et nous pouvons te répondre.",
+    "email": "Tu ne peux pas te connecter, ou tu préfères l’e-mail ? Écris à",
+    "errors": {
+      "offline": "Tu es hors ligne. Ton message est toujours là : connecte-toi à internet et renvoie-le.",
+      "notSignedIn": "Ta session est terminée. Reconnecte-toi depuis le profil pour l’envoyer.",
+      "tooMany": "Trop d’essais à la suite. Attends une minute, puis renvoie-le.",
+      "failed": "L’envoi n’a pas marché. Ton message est toujours là : réessaie."
+    }
   },
   "plusEnding": {
     "ends": "Ton Plus se termine {date}.",

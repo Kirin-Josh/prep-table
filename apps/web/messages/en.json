@@ -377,7 +377,9 @@
     "saved": "Saved.",
     "plus": "Preptable Plus",
     "plusUntil": "Until {date}",
-    "plusFree": "Free plan"
+    "plusFree": "Free plan",
+    "feedback": "Send feedback",
+    "feedbackHint": "Something bothers you? An idea? Tell us."
   },
   "account": {
     "body": "Use the app without an account. Signing in backs up your timetable and keeps your devices in sync.",
@@ -869,6 +871,46 @@
     "switch": "I’m 18 or older (needed to read files and write for you)",
     "minor": "Reading files and writing for you are only for students 18 and older, so you can type things in yourself. Everything else in Preptable works the same.",
     "failed": "We couldn’t save your answer. Check your connection and try again."
+  },
+  "feedback": {
+    "title": "Send feedback",
+    "intro": "Tell us what bothers you in Preptable, or what would make it better. We read every message.",
+    "kind": "What is it about?",
+    "kinds": {
+      "problem": "Something bothers me",
+      "idea": "I have an idea"
+    },
+    "ask": {
+      "problem": "What’s wrong?",
+      "idea": "What would you like?"
+    },
+    "example": {
+      "problem": "What were you doing, and what happened?",
+      "idea": "For example: I’d like to see my exams on the week"
+    },
+    "empty": "Write a few words first.",
+    "shots": "Screenshots",
+    "shotsHint": "(optional, up to {max})",
+    "addShot": "Add",
+    "shotAlt": "Screenshot {n}",
+    "removeShot": "Remove screenshot {n}",
+    "badImage": "That picture couldn’t be opened. Try a screenshot, or a JPG or PNG picture.",
+    "privacy": "Only the Preptable team sees this. It’s sent with your account, so we can email you back, and with your phone’s browser and screen size. Hide anything private in your screenshots.",
+    "send": "Send",
+    "sending": "Sending…",
+    "sentTitle": "Thank you!",
+    "sentBody": "Your message has reached us. If we need to know more, we’ll write to your account’s email.",
+    "done": "Back to Profile",
+    "another": "Send something else",
+    "signInTitle": "Sign in to send feedback",
+    "signIn": "Signing in lets you add screenshots, and lets us answer you.",
+    "email": "Can’t sign in, or prefer email? Write to",
+    "errors": {
+      "offline": "You’re offline. Your message is still here: connect to the internet and send it again.",
+      "notSignedIn": "Your session has ended. Sign in again from Profile to send this.",
+      "tooMany": "Too many tries in a row. Wait a minute, then send it again.",
+      "failed": "It couldn’t be sent. Your message is still here: try again."
+    }
   },
   "plusEnding": {
     "ends": "Your Plus ends {date}.",
