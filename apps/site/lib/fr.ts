@@ -160,7 +160,7 @@ export const fr: Text = {
     rights: "Tous droits réservés.",
   },
   trial: {
-    fact: "30 jours de Plus offerts à l’inscription",
+    fact: "30 jours d’essai après inscription",
     badge: "30 jours offerts",
     note: "Chaque nouveau compte a Plus gratuitement pendant 30 jours, sans rien payer. Ensuite, garde-le en payant par Mobile Money, ou reste en Gratuit.",
     faq: "Oui. La formule Gratuit ne coûte rien, et chaque nouveau compte a Plus gratuitement pendant 30 jours. Ensuite, Plus se paie par Mobile Money, et ton emploi du temps reste gratuit.",
