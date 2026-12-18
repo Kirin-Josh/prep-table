@@ -82,7 +82,7 @@ test("12. accounts: optional; Profile offers sign-in (or says it isn't set up), 
   // Built with an Appwrite project (.env.local): sign-in options. Without one: a plain note.
   await expect(account.getByRole("button", { name: "Continue with Google" }).or(account.getByText("Sign-in isn’t set up for this copy of the app."))).toBeVisible();
   if (await account.getByRole("button", { name: "Continue with Google" }).isVisible()) {
-    await account.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await account.getByRole("button", { name: "Email me a sign-in code" }).click();
     await expect(account.getByRole("alert").filter({ hasText: "Enter an email address like name@example.com." })).toBeVisible();
   }
 

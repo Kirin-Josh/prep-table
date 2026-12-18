@@ -58,6 +58,14 @@ pnpm e2e          # checks the built site: 360 and 1280 px, both languages and t
 
 The footer's contact address is `CONTACT_EMAIL` in `lib/site.ts`. The price section says Plus is free during launch: change it when `PLUS_FOR_ALL` is turned off.
 
+## Email sign-in codes (`functions/billing`)
+
+Appwrite's own sign-in emails come from a shared mail server and often land in spam or never arrive, and its own mail settings (SMTP) need a paid plan. So "Email me a sign-in code" asks the `billing` function, which emails a 6-digit code from getpreptable@gmail.com through Gmail. The student types it in the app; the function checks it and gives a one-minute Appwrite token, which `/auth/callback` turns into a session, as for Google. A new address gets an account the first time.
+
+- Needs `GMAIL_APP_PASSWORD`: a Google App password for that Gmail account (myaccount.google.com → Security → 2-Step Verification → App passwords), saved as a **Secret** variable, in **Project settings → Variables** or **Functions → billing → Settings → Environment variables**. Then redeploy `billing`. `GMAIL_USER` changes the sending address. Without the password, asking for a code says sign-in isn't working, and Google still works.
+- The function's key needs the `users.read` and `users.write` scopes (in `appwrite.json`), and the table `signin_codes` (no permissions: only the function reads it).
+- A code works for 10 minutes and once; 5 wrong tries end it. One code a minute and 5 a day per address, 400 a day in all (Gmail sends about 500). Codes are stored only as hashes.
+
 ## Payments (`functions/billing`)
 
 Plus is paid by Mobile Money through [Notch Pay](https://notchpay.co). The function needs two variables (see `functions/billing/.env.example`): `NOTCHPAY_PUBLIC_KEY` and `NOTCHPAY_WEBHOOK_SECRET`. They are set once for the project in **Project settings → Variables** (mark them **Secret**), and the function reads them only from its next deployment: redeploy it after changing one. A `pk_test` key means the sandbox, whatever else is set. Use the sandbox keys until Plus is on sale; Notch Pay's test numbers are 670000000 (MTN, approves), 670000002 (MTN, fails) and 690000000 (Orange, approves).
@@ -164,7 +172,7 @@ apps/web          Next.js App Router
   lib/db          Dexie schema (§4.3), repositories (validate → write → outbox), live hooks
   lib/reminders   in-page reminders: 20 s timer, toast, beep, local reminder log
   lib/sync        sync triggers, engine (pull → push, last write wins), record ⇄ row mapping
-  lib/appwrite    lazy SDK client, auth (Google, magic link), the Appwrite Remote
+  lib/appwrite    lazy SDK client, auth (Google, emailed code), the Appwrite Remote
   sw.ts           Serwist service worker: precache, offline fallback, push + notificationclick
 ```
 

@@ -3,13 +3,16 @@
  * Anyone may call it (Notch Pay's webhook has no account); start, check and (un)subscribe need a signed-in
  * student, the webhook needs Notch Pay's signature. Appwrite's schedule (every minute) sends reminders (§10.2).
  */
-import { Client, TablesDB } from "node-appwrite";
+import { Client, TablesDB, Users } from "node-appwrite";
+import nodemailer from "nodemailer";
 import webpush from "web-push";
 import { appwriteReminderStore, appwriteSubscriptions } from "./appwriteReminders";
+import { appwriteCodes, appwriteUsers } from "./appwriteSignin";
 import { appwriteStore } from "./appwriteStore";
 import { cronOk, handle } from "./handler";
 import { notchPay } from "./notchpay";
 import { sendReminders } from "./reminders";
+import { sendCode, verifyCode } from "./signin";
 
 interface Ctx {
   req: { headers: Record<string, string | undefined>; bodyText?: string; method: string };
@@ -19,12 +22,11 @@ interface Ctx {
 }
 
 export default async ({ req, res, log, error }: Ctx) => {
-  const db = new TablesDB(
-    new Client()
-      .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT ?? "")
-      .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID ?? "")
-      .setKey(req.headers["x-appwrite-key"] ?? ""),
-  );
+  const client = new Client()
+    .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT ?? "")
+    .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID ?? "")
+    .setKey(req.headers["x-appwrite-key"] ?? "");
+  const db = new TablesDB(client);
   const databaseId = process.env.APPWRITE_DATABASE_ID || "timetable";
 
   // Appwrite's own schedule (paid plans), or the outside timer with its secret.
@@ -67,6 +69,32 @@ export default async ({ req, res, log, error }: Ctx) => {
   }
 
   if (req.method !== "POST") return res.json({ error: "bad_request" }, 405);
+
+  // Sign-in by emailed code: before sign-in, so no account is needed.
+  const action = signinAction(req.bodyText ?? "");
+  if (action) {
+    const user = process.env.GMAIL_USER?.trim() || "getpreptable@gmail.com";
+    const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+    if (!pass) return res.json({ error: "not_set_up" }, 503);
+    try {
+      const mailer = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+      const deps = {
+        codes: appwriteCodes(db, databaseId),
+        users: appwriteUsers(new Users(client)),
+        mail: async (to: string, subject: string, text: string) => {
+          await mailer.sendMail({ from: `Preptable <${user}>`, to, subject, text });
+        },
+        now: () => Date.now(),
+        log,
+      };
+      const answer = await (action.action === "sendCode" ? sendCode : verifyCode)(action, deps);
+      return res.json(answer.body, answer.status);
+    } catch (e) {
+      error(`sign-in crashed: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+      return res.json({ error: "failed" }, 500);
+    }
+  }
+
   const key = process.env.NOTCHPAY_PUBLIC_KEY?.trim();
   try {
     const answer = await handle(
@@ -94,4 +122,15 @@ function vapidDetails(): { subject: string; publicKey: string; privateKey: strin
   const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
   const subject = process.env.VAPID_SUBJECT?.trim();
   return publicKey && privateKey && subject ? { subject, publicKey, privateKey } : null;
+}
+
+/** The body of a sign-in request (sendCode, verifyCode), or null for anything else. */
+function signinAction(bodyText: string): Record<string, unknown> | null {
+  if (!bodyText.includes("Code")) return null;
+  try {
+    const b = JSON.parse(bodyText) as Record<string, unknown>;
+    return b && (b.action === "sendCode" || b.action === "verifyCode") ? b : null;
+  } catch {
+    return null;
+  }
 }

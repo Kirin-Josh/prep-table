@@ -73,7 +73,7 @@ function Setup({ profile }: { profile: Profile }) {
 
   useEffect(() => setNotify(notificationState()), []);
   useEffect(() => {
-    // Back from sign-in (Google or magic link): return to the upload step.
+    // Back from sign-in (Google or an emailed code): return to the upload step.
     db.meta.get(RESUME_KEY).then(async (m) => {
       if (m?.value !== "upload") return;
       await db.meta.delete(RESUME_KEY);

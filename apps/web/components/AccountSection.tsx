@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import type { CodeFailure } from "@/lib/appwrite/auth";
 import { useLocale, useTranslations } from "next-intl";
 import { accountsEnabled } from "@/lib/appwrite/config";
 import { useSyncStatus } from "@/lib/db/hooks";
@@ -33,7 +34,30 @@ export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const locale = useLocale();
+  const router = useRouter();
+
+  const explain = (e: unknown) => {
+    const f = e as Partial<CodeFailure>;
+    switch (f.code) {
+      case "email":
+        return t("badEmail");
+      case "wait":
+        return t("codeWait", { seconds: f.n ?? 60 });
+      case "tooMany":
+        return t("codeTooMany");
+      case "busy":
+        return t("codeBusy");
+      case "wrong":
+        return t("codeWrong", { left: f.n ?? 0 });
+      case "expired":
+        return t("codeExpired");
+      default:
+        return navigator.onLine ? t("failed") : t("offline");
+    }
+  };
 
   const google = async () => {
     setBusy(true);
@@ -47,20 +71,38 @@ export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void
     }
   };
 
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    const value = email.trim();
+  const send = async (e?: FormEvent) => {
+    e?.preventDefault();
+    const value = sentTo ?? email.trim();
     if (!EMAIL.test(value)) return setError(t("badEmail"));
     setBusy(true);
     setError(null);
     try {
-      await onBeforeSignIn?.();
-      const { sendMagicLink } = await import("@/lib/appwrite/auth");
-      await sendMagicLink(value);
+      const { sendSignInCode } = await import("@/lib/appwrite/auth");
+      await sendSignInCode(value, locale);
       setSentTo(value);
-    } catch {
-      setError(navigator.onLine ? t("failed") : t("offline"));
+      setCode("");
+    } catch (e) {
+      setError(explain(e));
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const check = async (e: FormEvent) => {
+    e.preventDefault();
+    const digits = code.replace(/\D/g, "");
+    if (digits.length !== 6 || !sentTo) return setError(t("codeSix"));
+    setBusy(true);
+    setError(null);
+    try {
+      const { checkSignInCode } = await import("@/lib/appwrite/auth");
+      const { userId, secret } = await checkSignInCode(sentTo, digits);
+      await onBeforeSignIn?.();
+      // The same page Google returns to: makes the session, asks "merge or use account data?" if needed.
+      router.push(`/auth/callback?userId=${encodeURIComponent(userId)}&secret=${encodeURIComponent(secret)}`);
+    } catch (err) {
+      setError(explain(err));
       setBusy(false);
     }
   };
@@ -78,13 +120,46 @@ export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void
         <span className="h-px flex-1 bg-line" />
       </div>
       {sentTo ? (
-        <div role="status" className="flex flex-col gap-1 rounded-xl bg-accent-soft px-3.5 py-3 text-accent-soft-ink">
-          <p className="m-0 text-sm font-semibold">{t("sentTitle")}</p>
-          <p className="m-0 text-[13px] leading-[18px]">{t("sentBody", { email: sentTo })}</p>
-          <button type="button" onClick={() => setSentTo(null)} className="mt-1 self-start text-[13px] font-semibold underline underline-offset-2">
-            {t("useAnother")}
+        <form onSubmit={check} noValidate className="flex flex-col gap-2">
+          <div role="status" className="flex flex-col gap-1 rounded-xl bg-accent-soft px-3.5 py-3 text-accent-soft-ink">
+            <p className="m-0 text-sm font-semibold">{t("sentTitle")}</p>
+            <p className="m-0 text-[13px] leading-[18px]">{t("sentBody", { email: sentTo })}</p>
+          </div>
+          <label htmlFor="acc-code" className="text-sm font-semibold">
+            {t("code")}
+          </label>
+          <input
+            id="acc-code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={7}
+            className={cx(inputCls, "bg-bg text-center font-display text-xl tracking-[0.3em]")}
+            placeholder="123456"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            aria-invalid={!!error}
+            aria-describedby={error ? "acc-error" : undefined}
+          />
+          <button type="submit" disabled={busy} className={cx(btn.primary, "h-12 w-full text-[15px]")}>
+            {t("signInWithCode")}
           </button>
-        </div>
+          <div className="flex flex-wrap justify-between gap-2">
+            <button type="button" disabled={busy} onClick={() => void send()} className="text-[13px] font-semibold text-accent underline underline-offset-2">
+              {t("sendAgain")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSentTo(null);
+                setError(null);
+              }}
+              className="text-[13px] font-semibold text-muted underline underline-offset-2"
+            >
+              {t("useAnother")}
+            </button>
+          </div>
+        </form>
       ) : (
         <form onSubmit={send} noValidate className="flex flex-col gap-2">
           <label htmlFor="acc-email" className="text-sm font-semibold">
@@ -103,7 +178,7 @@ export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void
             aria-describedby={error ? "acc-error" : undefined}
           />
           <button type="submit" disabled={busy} className={cx(btn.primary, "h-12 w-full text-[15px]")}>
-            {t("sendLink")}
+            {t("sendCode")}
           </button>
         </form>
       )}

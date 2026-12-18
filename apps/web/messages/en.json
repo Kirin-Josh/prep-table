@@ -391,12 +391,11 @@
     "or": "or",
     "email": "Email",
     "emailPlaceholder": "you@example.com",
-    "sendLink": "Email me a sign-in link",
     "badEmail": "Enter an email address like name@example.com.",
     "failed": "Couldn’t reach the sign-in service. Try again in a moment.",
     "offline": "You’re offline. Connect to the internet to sign in.",
     "sentTitle": "Check your inbox",
-    "sentBody": "We sent a sign-in link to {email}. It works for 1 hour.",
+    "sentBody": "We sent a 6-digit code to {email}. It works for 10 minutes. Not there? Look in Spam.",
     "useAnother": "Use a different email",
     "signedInAs": "Signed in as",
     "statusSynced": "All changes saved to your account. Last sync {when}.",
@@ -422,11 +421,21 @@
     "useAccountHint": "Replace what’s on this device with the account’s timetable.",
     "errorTitle": "Couldn’t sign you in",
     "error": {
-      "link": "This sign-in link has expired or was already used. Ask for a new one.",
+      "link": "This sign-in has expired or was already used. Ask for a new code.",
       "offline": "You’re offline. Connect to the internet and open the link again.",
-      "google": "Google sign-in was cancelled or didn’t work. Try again, or use an email link."
+      "google": "Google sign-in was cancelled or didn’t work. Try again, or use a code by email."
     },
-    "backToProfile": "Back to my profile"
+    "backToProfile": "Back to my profile",
+    "sendCode": "Email me a sign-in code",
+    "code": "Code from the email",
+    "signInWithCode": "Sign in",
+    "sendAgain": "Send a new code",
+    "codeSix": "Type the 6 digits from the email.",
+    "codeWrong": "That code isn’t right. {left, plural, one {# try left.} other {# tries left.}}",
+    "codeExpired": "This code has expired or was used too many times. Send a new code.",
+    "codeWait": "Wait {seconds} seconds before asking for another code.",
+    "codeTooMany": "Too many codes for this address today. Try again tomorrow, or continue with Google.",
+    "codeBusy": "We can’t send more codes today. Try again tomorrow, or continue with Google."
   },
   "reminder": {
     "classTitle": "{name} in {n} min",

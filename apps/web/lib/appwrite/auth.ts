@@ -1,8 +1,8 @@
 /**
- * Sign-in (§11): Google and email magic link, both as Appwrite *tokens* that come back to
- * /auth/callback, where they become a session. Optional: the app works fully signed out.
+ * Sign-in (§11): Google, or a 6-digit code emailed by the `billing` function. Both end as Appwrite *tokens*
+ * that /auth/callback turns into a session. Optional: the app works fully signed out.
  */
-import { account, errorInfo } from "./client";
+import { account, appwrite, errorInfo } from "./client";
 import { callbackUrl } from "./config";
 import { appwriteRemote } from "./remote";
 import { setAccount, signOutLocal, type Account } from "../sync/engine";
@@ -26,10 +26,55 @@ export async function startGoogleSignIn(): Promise<void> {
   acc.createOAuth2Token({ provider: mod.OAuthProvider.Google, success: url, failure: `${url}?error=google` });
 }
 
-/** Emails a sign-in link (valid 1 hour). A new address creates the account. */
-export async function sendMagicLink(email: string): Promise<void> {
-  const { mod, account: acc } = await account();
-  await acc.createMagicURLToken({ userId: mod.ID.unique(), email, url: callbackUrl() });
+export type CodeError = "email" | "wait" | "tooMany" | "busy" | "wrong" | "expired" | "offline" | "failed";
+export class CodeFailure extends Error {
+  constructor(
+    readonly code: CodeError,
+    /** Tries left after a wrong code; seconds to wait before another code. */
+    readonly n?: number,
+  ) {
+    super(code);
+  }
+}
+
+/** Asks the `billing` function, which sends codes from Preptable's Gmail (Appwrite's own emails often don't arrive). */
+async function codeRequest(body: object): Promise<Record<string, unknown>> {
+  if (!navigator.onLine) throw new CodeFailure("offline");
+  const { mod, client } = await appwrite();
+  let ex;
+  try {
+    ex = await new mod.Functions(client).createExecution({
+      functionId: "billing",
+      body: JSON.stringify(body),
+      async: false,
+      method: mod.ExecutionMethod.POST,
+      headers: { "content-type": "application/json" },
+    });
+  } catch {
+    throw new CodeFailure(navigator.onLine ? "failed" : "offline");
+  }
+  let json: Record<string, unknown> = {};
+  try {
+    json = JSON.parse(ex.responseBody) as Record<string, unknown>;
+  } catch {
+    // "failed" below
+  }
+  if (ex.responseStatusCode === 200) return json;
+  const known: CodeError[] = ["email", "wait", "tooMany", "busy", "wrong", "expired"];
+  const code = known.find((k) => k === json.error) ?? "failed";
+  throw new CodeFailure(code, typeof json.left === "number" ? json.left : typeof json.seconds === "number" ? json.seconds : undefined);
+}
+
+/** Emails a 6-digit sign-in code (valid 10 minutes). A new address gets an account when the code is used. */
+export async function sendSignInCode(email: string, locale: string): Promise<void> {
+  await codeRequest({ action: "sendCode", email, locale });
+}
+
+/** The address and code typed: a token for /auth/callback, which makes the session. */
+export async function checkSignInCode(email: string, code: string): Promise<{ userId: string; secret: string }> {
+  const r = await codeRequest({ action: "verifyCode", email, code });
+  if (typeof r.userId !== "string" || typeof r.secret !== "string") throw new CodeFailure("failed");
+  return { userId: r.userId, secret: r.secret };
 }
 
 /** Turns the callback's token into a session and remembers who is signed in. */

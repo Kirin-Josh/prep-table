@@ -391,12 +391,11 @@
     "or": "ou",
     "email": "E-mail",
     "emailPlaceholder": "toi@example.com",
-    "sendLink": "M’envoyer un lien de connexion",
     "badEmail": "Écris une adresse e-mail comme nom@example.com.",
     "failed": "Le service de connexion ne répond pas. Réessaie dans un instant.",
     "offline": "Tu es hors ligne. Il faut Internet pour te connecter à ton compte.",
-    "sentTitle": "Regarde tes e-mails",
-    "sentBody": "Nous avons envoyé un lien de connexion à {email}. Il marche pendant 1 heure.",
+    "sentTitle": "Regarde ta boîte mail",
+    "sentBody": "Nous avons envoyé un code à 6 chiffres à {email}. Il marche pendant 10 minutes. Pas reçu ? Regarde dans les spams.",
     "useAnother": "Utiliser une autre adresse",
     "signedInAs": "Compte connecté",
     "statusSynced": "Tout est enregistré dans ton compte. Dernière synchronisation : {when}",
@@ -422,11 +421,21 @@
     "useAccountHint": "Remplacer ce qui est sur cet appareil par l’emploi du temps du compte.",
     "errorTitle": "Connexion impossible",
     "error": {
-      "link": "Ce lien de connexion a expiré ou a déjà servi. Demandes-en un nouveau.",
+      "link": "Cette connexion a expiré ou a déjà servi. Demande un nouveau code.",
       "offline": "Tu es hors ligne. Connecte-toi à Internet et ouvre le lien à nouveau.",
-      "google": "La connexion avec Google a été annulée ou n’a pas marché. Réessaie, ou utilise un lien par e-mail."
+      "google": "La connexion avec Google a été annulée ou n’a pas marché. Réessaie, ou reçois un code par e-mail."
     },
-    "backToProfile": "Retour à mon profil"
+    "backToProfile": "Retour à mon profil",
+    "sendCode": "Recevoir un code par e-mail",
+    "code": "Code reçu par e-mail",
+    "signInWithCode": "Se connecter",
+    "sendAgain": "Envoyer un nouveau code",
+    "codeSix": "Saisis les 6 chiffres de l’e-mail.",
+    "codeWrong": "Ce code n’est pas bon. {left, plural, one {Encore # essai.} other {Encore # essais.}}",
+    "codeExpired": "Ce code a expiré ou a été essayé trop de fois. Demande un nouveau code.",
+    "codeWait": "Attends {seconds} secondes avant de demander un autre code.",
+    "codeTooMany": "Trop de codes pour cette adresse aujourd’hui. Réessaie demain, ou continue avec Google.",
+    "codeBusy": "Nous ne pouvons plus envoyer de codes aujourd’hui. Réessaie demain, ou continue avec Google."
   },
   "reminder": {
     "classTitle": "{name} dans {n} min",

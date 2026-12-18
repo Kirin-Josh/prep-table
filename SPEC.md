@@ -699,7 +699,7 @@ Activation (timetable created), sign-up rate, taster usage per feature, upsell v
 ## 12. Auth
 
 - Optional. The app is fully usable signed out.
-- Methods: Google OAuth and email magic link (Appwrite). Phone OTP later.
+- Methods: Google OAuth, and a 6-digit code emailed from Preptable's Gmail by the `billing` function (Appwrite's shared mail server often doesn't deliver; its own SMTP needs a paid plan). Phone OTP later.
 - Signed-in state: Appwrite session; the client SDK only from the browser. No secrets in the web app.
 - AI features and Plus need an account (anonymous use keeps all non-AI features).
 - Server-side work (reminders, cleanup, AI, billing) runs in Appwrite Functions with an API key scoped to the `timetable` database.
@@ -810,7 +810,7 @@ Each milestone ends deployed to Vercel with its acceptance checks passing.
 - **Done when:** v1 test checklist items 1–10 pass in Playwright at 360 px, and data survives reload and offline mode.
 
 ### M2: Accounts + sync
-- Appwrite project from `appwrite.json`, Google + magic link, sync queue (§5), merge on first sign-in.
+- Appwrite project from `appwrite.json`, Google + emailed code, sync queue (§5), merge on first sign-in.
 - **Done when:** edits on phone appear on laptop within one sync; offline edits upload when back online; one user cannot read another's records (tested with two accounts).
 
 ### M3: Background reminders
