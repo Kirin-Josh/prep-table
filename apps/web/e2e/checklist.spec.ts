@@ -235,3 +235,44 @@ test("43. study plan in the parts of the day the student picked: only those, and
   await expect(page).toHaveURL(/\/plan$/);
   await expect(page.getByText("Mine")).toHaveCount(0);
 });
+
+test("48. Week: the student says when they're free; free time and the study plan follow, also on days without classes", async ({ page }) => {
+  await page.clock.install({ time: WED_0900 });
+  await skipSetup(page);
+  await generate(page, "Maths, 3\nPhysics, 3\nEnglish, 2");
+  await expect(page).toHaveURL(/\/week$/);
+
+  const free = page.getByRole("group", { name: "When are you free on Wednesday?" });
+  const part = (p: string) => free.getByRole("button", { name: new RegExp(`^${p}`) });
+  // Not said yet: the whole day counts, 08:00–20:00 between classes.
+  for (const p of ["Morning", "Afternoon", "Evening"]) await expect(part(p)).toHaveAttribute("aria-pressed", "true");
+  const gaps = page.getByRole("button", { name: /^Add a study block at/ });
+  const before = await gaps.count();
+  expect(before).toBeGreaterThan(0);
+
+  // Busy in the morning and afternoon: only the evening is left, up to 21:30.
+  await part("Morning").click();
+  await part("Afternoon").click();
+  await expect(part("Morning")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("strong", { hasText: "17:00–21:30" })).toBeVisible();
+  for (const name of await gaps.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""))) {
+    expect(Number(name.slice(-5, -3))).toBeGreaterThanOrEqual(17);
+  }
+  await page.screenshot({ path: "test-results/screens/week_free_time.png", fullPage: true });
+
+  // Sunday has no classes: free time is still offered, and nothing chosen means none.
+  await page.getByRole("tab", { name: /^Sunday/ }).click();
+  const sunday = page.getByRole("group", { name: "When are you free on Sunday?" });
+  await expect(sunday.getByRole("button", { name: /^Afternoon/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(gaps.first()).toBeVisible();
+  for (const p of ["Morning", "Afternoon", "Evening"]) await sunday.getByRole("button", { name: new RegExp(`^${p}`) }).click();
+  await expect(gaps).toHaveCount(0);
+
+  // The study plan's questions start from the same choice.
+  await page.goto("/plan/edit");
+  await expect(page.getByRole("radio", { name: /I’ll choose/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("button", { name: "Wednesday: Evening" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Wednesday: Morning" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Sunday: Morning" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Monday: Afternoon" })).toHaveAttribute("aria-pressed", "true");
+});

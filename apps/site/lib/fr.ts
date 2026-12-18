@@ -130,7 +130,7 @@ export const fr: Text = {
       amount: "2 000 FCFA",
       per: "par mois",
       alt: "ou 700 FCFA par semaine. Un mois coûte moins que 3 semaines.",
-      pass: ["Pass examen :", "2 500 FCFA pour 6 semaines de Plus, pour réviser un examen."],
+      pass: ["Pass examen :", "2 500 FCFA pour 6 semaines d’abonnement Plus, pour réviser un examen."],
       items: ["Tout ce qu’il y a dans Gratuit", "Plan d’examen", "10 quiz par semaine", "60 emplois du temps lus par mois", "300 ajouts rapides par mois"],
     },
   },

@@ -13,6 +13,9 @@ export type DayPart = Focus;
 export const DAY_PARTS: DayPart[] = ["morning", "afternoon", "evening"];
 type FreeDay = NonNullable<PlanInputs["freeTime"]>[number];
 
+/** Every part of every day: where a student's own choice starts from, so nothing is taken away until they say so. */
+export const ALL_PARTS = (): DayPart[][] => Array.from({ length: 7 }, () => [...DAY_PARTS]);
+
 /** A day of `freeTime` as a list of windows. */
 export function dayWindows(day: FreeDay | undefined): FreeWindow[] {
   return !day ? [] : Array.isArray(day) ? day : [day];

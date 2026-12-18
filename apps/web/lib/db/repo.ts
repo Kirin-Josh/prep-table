@@ -3,13 +3,18 @@
  * Every write: validate with Zod → write Dexie → append to the outbox (§5), in one transaction.
  */
 import {
+  ALL_PARTS,
   classSchema,
+  DAY_PARTS,
+  partsToWindows,
+  windowsToParts,
   pickColor,
   planInputsSchema,
   planSchema,
   profileSchema,
   taskSchema,
   type Class,
+  type DayPart,
   type Plan,
   type PlanInputs,
   type Profile,
@@ -237,6 +242,24 @@ export async function savePlan(inputs: PlanInputs, plan: Omit<Plan, "userId" | "
     const fresh = sessions.map((s) => classSchema.parse({ ...s, userId, updatedAt: now }));
     await db.classes.bulkAdd(fresh);
     await enqueue("classes", fresh.map((c) => c.id), now);
+  });
+}
+
+/**
+ * The parts of each day the student is usually free (Week → Free time), kept with the study plan's answers so
+ * the plan uses them next time it is built. The first time, the other days start with every part chosen.
+ */
+export async function setFreeParts(day: number, parts: DayPart[]): Promise<void> {
+  await db.transaction("rw", [db.planInputs, db.outbox, db.profile, db.meta], async () => {
+    const now = Date.now();
+    const userId = await currentUserId();
+    const saved = await db.planInputs.orderBy("updatedAt").last();
+    const all = saved?.freeTime ? saved.freeTime.map(windowsToParts) : ALL_PARTS();
+    all[day] = DAY_PARTS.filter((p) => parts.includes(p));
+    const base: PlanInputs = saved ?? { id: newId(), userId, levels: {}, exams: {}, focus: "evening", hoursPerWeek: 6, weekends: false, sessionMinutes: 60, updatedAt: now };
+    const pi = planInputsSchema.parse({ ...base, userId, freeTime: all.map(partsToWindows), updatedAt: now });
+    await db.planInputs.put(pi);
+    await enqueue("planInputs", [pi.id], now);
   });
 }
 

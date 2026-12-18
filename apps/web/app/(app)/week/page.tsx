@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  freeTime,
+  dayWindows,
+  DAY_PARTS,
+  freeTimeIn,
+  windowsToParts,
   isCommitment,
   isLesson,
   isStudy,
@@ -18,10 +21,11 @@ import {
   weekAsText,
   type Class,
   type Day,
+  type DayPart,
   type PlanInputs,
 } from "@timetable/core";
 import { useClasses, useExamPlans, usePlanInputs, useProfile, useTasks } from "@/lib/db/hooks";
-import { addClass, removeClass, restoreClass } from "@/lib/db/repo";
+import { addClass, removeClass, restoreClass, setFreeParts } from "@/lib/db/repo";
 import { cap, dayNames, shortDate, weekDates } from "@/lib/time";
 import { useClassName } from "@/lib/useClassName";
 import { useExamText } from "@/lib/useExamText";
@@ -81,7 +85,11 @@ function Week() {
   const list = sortClasses([...classes.filter((c) => c.day === sel && !exams.some((e) => replacedBy(c, e.p.subject, e.s))), ...exams.map((e) => e.c)]);
   const realCount = list.filter(isLesson).length;
   const studyCount = list.filter(isStudy).length;
-  const gaps = list.length ? freeTime(list) : [];
+  // The parts of this day the student said they're free (shared with the study plan), or all of it.
+  const chosen = planInputs?.freeTime ?? null;
+  const freeParts: DayPart[] = chosen ? windowsToParts(chosen[sel]) : [...DAY_PARTS];
+  const gaps = freeTimeIn(list, chosen ? dayWindows(chosen[sel] ?? undefined) : null);
+  const toggleFree = (p: DayPart) => void setFreeParts(sel, freeParts.includes(p) ? freeParts.filter((x) => x !== p) : [...freeParts, p]);
   const next = nextClass(classes, here);
 
   const copy = async () => {
@@ -197,10 +205,28 @@ function Week() {
           })}
         </ul>
 
-        {gaps.length > 0 && (
-          <div className="mt-2 flex flex-col gap-2">
-            <h3 className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">{t("freeTime")}</h3>
-            {gaps.map((g) => (
+        <div className="mt-2 flex flex-col gap-2">
+          <h3 className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">{t("freeTime")}</h3>
+          <div role="group" aria-label={t("freeWhen", { day: longNames[sel]! })} className="grid grid-cols-3 gap-2">
+            {DAY_PARTS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={freeParts.includes(p)}
+                onClick={() => toggleFree(p)}
+                className={cx(
+                  "flex min-h-11 flex-col items-center justify-center rounded-xl border px-1 py-1.5 text-[13px] font-semibold",
+                  freeParts.includes(p) ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink",
+                )}
+              >
+                {tr(`planEdit.focus.${p}`)}
+                <span className="text-[11px] font-medium opacity-80">{tr(`planEdit.focusHint.${p}`)}</span>
+              </button>
+            ))}
+          </div>
+          <p className="m-0 text-[13px] leading-[18px] text-muted">{chosen ? t("freeHint") : t("freeHintFirst")}</p>
+          {gaps.length === 0 && freeParts.length > 0 && <p className="m-0 text-sm text-muted">{t("freeFull")}</p>}
+          {gaps.map((g) => (
               <div key={g.start} className="flex items-center justify-between gap-3 rounded-[14px] bg-surface-2 py-1 pl-3.5 pr-1">
                 <p className="m-0 text-sm">
                   <strong className="font-semibold">
@@ -217,9 +243,8 @@ function Week() {
                   {t("addStudyBlock")}
                 </button>
               </div>
-            ))}
-          </div>
-        )}
+          ))}
+        </div>
       </section>
 
       <Link

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findOverlaps, freeTime, localNow, nextClass, studyBlock, weekAsText, workload } from "../src";
+import { findOverlaps, freeTime, freeTimeIn, localNow, nextClass, studyBlock, weekAsText, workload } from "../src";
 import { at, cls, task } from "./helpers";
 
 const mon = [
@@ -99,5 +99,17 @@ describe("zonedToEpoch", () => {
     expect(t).toBe(Date.UTC(2026, 11, 17, 7, 0));
     expect(localNow(t, "Africa/Douala")).toEqual({ day: 3, minutes: 480, date: "2026-12-17" });
     expect(zonedToEpoch("2026-07-01", "09:30", "Europe/Paris")).toBe(Date.UTC(2026, 6, 1, 7, 30));
+  });
+
+  it("keeps free time inside the parts of the day the student chose", () => {
+    const day = [cls({ name: "x", day: 0, start: "07:30", end: "09:30" }), cls({ name: "y", day: 0, start: "14:00", end: "16:00" })];
+    // Morning and evening: 09:30–12:00, then 17:00–21:30 (past the usual 20:00 end).
+    expect(freeTimeIn(day, [{ from: "06:00", to: "12:00" }, { from: "17:00", to: "21:30" }])).toEqual([
+      { start: "06:00", end: "07:30", minutes: 90 },
+      { start: "09:30", end: "12:00", minutes: 150 },
+      { start: "17:00", end: "21:30", minutes: 270 },
+    ]);
+    expect(freeTimeIn(day, null)).toEqual(freeTime(day));
+    expect(freeTimeIn([], [])).toEqual([]);
   });
 });

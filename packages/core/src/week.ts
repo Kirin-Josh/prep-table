@@ -35,6 +35,15 @@ export function freeTime(
   return gaps;
 }
 
+/**
+ * The day's free gaps inside the windows the student said they are free (chosen parts of the day), or
+ * between 08:00 and 20:00 when they haven't said.
+ */
+export function freeTimeIn(classesOfDay: Class[], windows: { from: string; to: string }[] | null, min = 30): Gap[] {
+  if (!windows) return freeTime(classesOfDay, { min });
+  return windows.flatMap((w) => freeTime(classesOfDay, { from: w.from, to: w.to, min }));
+}
+
 /** A study block of up to 60 minutes at the start of `gap`, named after the nearest pending task. */
 export function studyBlock(gap: Gap, tasks: Task[], now: number): { start: string; end: string; name: string } {
   const next = live(tasks)
