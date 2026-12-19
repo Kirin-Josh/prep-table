@@ -227,6 +227,17 @@ describe("ask: routing between providers", () => {
     expect(gem).toHaveBeenCalledTimes(2);
   });
 
+  it("asks a rate-limited provider once more when the other one fails too, if there is time", async () => {
+    const gem = vi.fn<Complete>(async () => Promise.reject(new ProviderError("server", "x")));
+    const groq = () => vi.fn<Complete>().mockRejectedValueOnce(new ProviderError("rate", "x")).mockResolvedValueOnce(done("groq"));
+    const again = groq();
+    expect((await ask(q, setup(gem, { groq: again }).d)).text).toBe("groq");
+    expect(again).toHaveBeenCalledTimes(2);
+    const late = groq();
+    await expect(ask(q, { ...setup(gem, { groq: late }).d, deadline: NOW + 30_000 })).rejects.toThrow(ProviderError);
+    expect(late).toHaveBeenCalledTimes(1);
+  });
+
   it("asks an overloaded provider again when there is no other, but not a rate-limited one or with little time left", async () => {
     const overloaded = new ProviderError("server", "x");
     const model = vi.fn<Complete>().mockRejectedValueOnce(overloaded).mockRejectedValueOnce(overloaded).mockResolvedValueOnce(done(good));

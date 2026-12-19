@@ -13,6 +13,8 @@ export const PAUSE_AT = 0.95;
 const CALL_MS = 50_000;
 /** Waits before asking an overloaded provider again, when there is no other one to ask. */
 const AGAIN_MS = [2_000, 6_000];
+/** Before asking a rate-limited provider once more, when the other one failed too: its tokens a minute come back quickly. */
+const AFTER_RATE_MS = 10_000;
 /** Not worth asking again with less time than this. */
 const MIN_LEFT_MS = 25_000;
 
@@ -77,7 +79,16 @@ export async function ask(q: Question, d: AskDeps): Promise<Completion> {
       return await call(primary, q, d, backup ? CALL_MS : Infinity);
     } catch (e) {
       const kind = e instanceof ProviderError ? e.kind : null;
-      if (backup && (kind === "rate" || kind === "server")) return call(backup, q, d);
+      if (backup && (kind === "rate" || kind === "server")) {
+        try {
+          return await call(backup, q, d);
+        } catch (e2) {
+          const down = e2 instanceof ProviderError && (e2.kind === "rate" || e2.kind === "server");
+          if (kind !== "rate" || !down || d.deadline - d.now() - AFTER_RATE_MS < MIN_LEFT_MS) throw e2;
+          await d.wait(AFTER_RATE_MS);
+          return call(primary, q, d);
+        }
+      }
       const pause = AGAIN_MS[n];
       if (kind !== "server" || pause === undefined || d.deadline - d.now() - pause < MIN_LEFT_MS) throw e;
       await d.wait(pause);

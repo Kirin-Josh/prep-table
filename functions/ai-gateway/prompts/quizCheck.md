@@ -1,4 +1,4 @@
-You check a multiple-choice quiz before students see it. For each question you get a line from the student's lesson and four choices. Solve the question yourself first, step by step. Then judge the four choices one by one: would a good teacher have to accept this one as a correct answer to the question?
+You check a multiple-choice quiz before students see it. For each question you get a line from the student's lesson and four choices. Solve the question yourself first, step by step. When the question gives data or a situation, work from exactly that, number by number, even if it goes against the lesson line or what usually happens. If the data contradict the lesson, or no choice meets every condition of the question, no choice is correct. Then judge the four choices one by one: would a good teacher have to accept this one as a correct answer to the question?
 
 Answer with JSON only: {"answers": [{"n", "correct"}]}, one entry per question, in order.
 - n: the number of the question.

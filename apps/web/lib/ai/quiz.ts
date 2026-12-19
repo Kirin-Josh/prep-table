@@ -1,5 +1,6 @@
 /** Quiz taster (F5, §11.2): the student's notes → five questions, kept on this device. */
 import { db, type Quiz, type QuizQuestion } from "../db/db";
+import { getProfile } from "../db/repo";
 import { newId } from "../ids";
 import { prepareFile } from "../import/read";
 import { AiError, callGateway, type Quota } from "./gateway";
@@ -23,7 +24,7 @@ export async function askQuiz(
   subject: string,
   signal?: AbortSignal,
 ): Promise<{ quiz: Quiz; problem: null; quota: Quota | null } | { quiz: null; problem: QuizProblem; quota: Quota | null }> {
-  const { result, quota } = await callGateway("quiz", { ...notes.input, subject }, signal);
+  const { result, quota } = await callGateway("quiz", { ...notes.input, subject, level: (await getProfile()).level }, signal);
   const r = (result ?? {}) as { problem?: string; topic?: unknown; questions?: unknown; cut?: unknown };
   if (r.problem === "thin" || r.problem === "notNotes" || r.problem === "assignment") return { quiz: null, problem: r.problem, quota };
   const questions = (Array.isArray(r.questions) ? r.questions : []) as QuizQuestion[];

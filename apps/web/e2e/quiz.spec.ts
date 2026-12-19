@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { cachedElsewhere, fulfilGateway, generate, readStore, signIn, skipSetup, WED_0900, limitOf } from "./helpers";
 
 const question = (n: number, kind: string) => ({ kind, q: `Question number ${n}?`, choices: [`wrong ${n}a`, `right ${n}`, `wrong ${n}b`, `wrong ${n}c`], answer: 1, why: `Reason ${n}.`, source: `line ${n} of the notes` });
-const QUIZ = { problem: "none", topic: "Photosynthesis", cut: false, questions: [question(1, "recall"), question(2, "understand"), question(3, "understand"), question(4, "apply"), question(5, "mistake")] };
+const QUIZ = { problem: "none", topic: "Photosynthesis", cut: false, questions: [question(1, "apply"), question(2, "multiStep"), question(3, "analyse"), question(4, "evaluate"), question(5, "mistake")] };
 const QUOTA = { limit: 1, remaining: 0, resetsOn: "2026-12-14" };
 const NOTES = "Photosynthesis is how green plants make glucose from carbon dioxide and water with light. Oxygen is released. Guard cells close the stomata at night.";
 
@@ -43,7 +43,7 @@ test("27. (AI) quiz: notes become questions, answers are explained, the score is
   await sheet.getByRole("button", { name: "Make a quiz from this text" }).click();
 
   await expect(page.getByText("Question 1 of 5")).toBeVisible();
-  expect(sent).toEqual([{ feature: "quiz", input: { text: NOTES, subject: "Biology" } }]);
+  expect(sent).toEqual([{ feature: "quiz", input: { text: NOTES, subject: "Biology", level: "secondary" } }]);
   expect(await cachedElsewhere(page)).toEqual([]);
   // One wrong, four right.
   await page.getByRole("button", { name: "wrong 1a" }).click();

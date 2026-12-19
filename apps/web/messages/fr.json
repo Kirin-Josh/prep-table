@@ -561,6 +561,9 @@
       "recall": "Se souvenir",
       "understand": "Comprendre",
       "apply": "Appliquer",
+      "multiStep": "Plusieurs étapes",
+      "analyse": "Analyser",
+      "evaluate": "Juger",
       "mistake": "Trouver l’erreur"
     },
     "cut": "Ton fichier était long : ce quiz porte sur la première partie.",

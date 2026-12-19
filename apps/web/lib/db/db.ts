@@ -27,7 +27,8 @@ export interface Quiz {
 }
 
 export interface QuizQuestion {
-  kind: "recall" | "understand" | "apply" | "mistake";
+  /** "recall" and "understand" are only in quizzes made before 2026-12-19. */
+  kind: "recall" | "understand" | "apply" | "multiStep" | "analyse" | "evaluate" | "mistake";
   q: string;
   choices: string[];
   answer: number;

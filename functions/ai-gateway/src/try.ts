@@ -2,7 +2,7 @@
  * Try the AI on real input without deploying:
  *   pnpm try path/to/photo.jpg [classes|commitments] [en|fr]
  *   pnpm try path/to/word-file.txt   (the text the app takes out of a Word file)
- *   pnpm try quiz path/to/notes.txt      (or a photo or PDF of notes)
+ *   pnpm try quiz path/to/notes.txt [secondary|university]   (or a photo or PDF of notes)
  *   pnpm try topics path/to/syllabus.pdf [subject]   (or a photo or .txt)
  *   pnpm try plan [en|fr]                (explains a made-up study plan)
  *   pnpm try "Maths lundi et mercredi 8h-10h salle A12"
@@ -52,7 +52,7 @@ async function main() {
   }
 
   const body = asked && mediaType
-    ? { feature: asked, input: { subject: asked === "examTopics" ? (process.argv[4] ?? "") : "", ...(mediaType === "text/plain" ? { text: readFileSync(what, "utf8") } : { mediaType, data: readFileSync(what).toString("base64") }) } }
+    ? { feature: asked, input: { ...(asked === "examTopics" ? { subject: process.argv[4] ?? "" } : { subject: "", level: process.argv[4] }), ...(mediaType === "text/plain" ? { text: readFileSync(what, "utf8") } : { mediaType, data: readFileSync(what).toString("base64") }) } }
     : what === "plan"
     ? { feature: "whyPlan", input: { facts: PLAN, locale: process.argv[3] } }
     : mediaType

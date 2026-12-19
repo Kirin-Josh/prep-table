@@ -51,7 +51,7 @@ export function QuizPlay({ quiz, onClose }: { quiz: Quiz; onClose: () => void })
             <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
               {missed.map((x) => (
                 <li key={x.q} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4">
-                  <p className="m-0 text-[15px] font-semibold leading-[22px]">{x.q}</p>
+                  <p className="m-0 whitespace-pre-line text-[15px] font-semibold leading-[22px]">{x.q}</p>
                   <p className="m-0 text-sm leading-5">{t("rightIs", { answer: x.choices[x.answer]! })}</p>
                   <p className="m-0 text-sm leading-5 text-muted">{x.why}</p>
                 </li>
@@ -84,7 +84,7 @@ export function QuizPlay({ quiz, onClose }: { quiz: Quiz; onClose: () => void })
         </span>
       </div>
       {at === 0 && quiz.cut && <Note tone="info">{t("cut")}</Note>}
-      <h2 ref={title} tabIndex={-1} id="quiz-question" className="m-0 break-words font-display text-xl font-bold leading-7 outline-none">
+      <h2 ref={title} tabIndex={-1} id="quiz-question" className="m-0 whitespace-pre-line break-words font-display text-xl font-bold leading-7 outline-none">
         {x.q}
       </h2>
       <div role="group" aria-labelledby="quiz-question" className="flex flex-col gap-2.5">

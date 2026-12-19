@@ -593,7 +593,7 @@ Note in Settings: on iPhone, reminders need the app added to the Home Screen.
 | F2 | **Quick add in plain words** | "Physics Tue and Thu 8–10 Amphi 500" or a pasted message ("Linked lists report due next Monday") → classes or a deadline. English and French. | 30 / month | — (keeps the app sticky) |
 | F3 | **Why this plan?** | Explains the study plan in plain language, plus one practical tip. | Unlimited (cached per plan) | Adaptive re-planning (P2) |
 | F4 | **Weekly recap** | Sunday paragraph: sessions done vs planned, deadlines met, focus for next week. | Weekly | Readiness tracking (P3) |
-| F5 | **Quiz taster** | Photo or text of notes → 5-question quiz with explanations; sets readiness for that topic. | 1 / week | Unlimited notes → quizzes, flashcards, summaries (P3) and the exam planner (P1) |
+| F5 | **Quiz taster** | Photo or text of notes → 5-question quiz with explanations. Hard but fair: every question needs reasoning, none is plain recall, at the level of the profile; sets readiness for that topic. | 1 / week | Unlimited notes → quizzes, flashcards, summaries (P3) and the exam planner (P1) |
 
 Why these: they are cheap (short text, or one image), they remove real friction (typing a timetable, copying deadlines from WhatsApp), and F3–F5 each end on a natural "next step" that only Plus can take.
 
@@ -650,7 +650,7 @@ Until a paid API key is in place, the gateway runs on two free tiers, each doing
 | F2 Quick add | **Groq** | Small open model (8B–30B class) | Short text, near-instant replies |
 | F3 Why this plan? | **Groq** | Larger open model | Short text, kept on the device per plan. The small model mixed up the facts and wrote poor French |
 | F4 Weekly recap | **Groq** | Small open model | Short text, batch on Sundays |
-| F5 / P3 quiz and flashcards from text | **Groq** (own variables, so it can move to Claude alone) | Larger open model | Better questions; text only. A second call solves the quiz blind and drops what it answers differently |
+| F5 / P3 quiz and flashcards from text | **Groq** (own variables, so it can move to Claude alone) | Larger open model | Better questions; text only. A second call, to the fast model (its own tokens-a-minute limit at Groq), solves the quiz blind and drops what it answers differently |
 | P2 Re-planning note, P4 Coach | **Groq** | Larger open model | Text only |
 
 Rules:

@@ -22,12 +22,17 @@ export const MIN_NOTES = 120;
 /** About four pages. Groq's free tier takes 8,000 tokens a minute, questions and checks included. Same limit in apps/web/lib/ai/quiz.ts. */
 export const MAX_NOTES = 12_000;
 
-const KINDS = ["recall", "understand", "apply", "mistake"] as const;
+/** What a question makes the student do. None is plain recall: every question has to need thinking. */
+const KINDS = ["apply", "multiStep", "analyse", "evaluate", "mistake"] as const;
+/** The student's level as the prompt names it. Self-taught students have none: it is judged from the notes. */
+const LEVELS: Record<string, string> = { secondary: "secondary school", university: "university" };
 const PROBLEMS = ["none", "thin", "notNotes", "assignment"] as const;
 
 export interface QuizInput {
   /** The subject the student chose, or "". */
   subject: string;
+  /** From LEVELS, or "" when it isn't known. */
+  level: string;
   source: { file: InputFile } | { text: string };
   /** The notes were longer than MAX_NOTES: only the start is used. */
   cut: boolean;
@@ -60,9 +65,10 @@ const wire = z.object({
       kind: z.enum(KINDS),
       question: z.string(),
       answer: z.string().describe("The correct choice."),
-      wrong: z.array(z.string()).describe("Exactly 3 wrong choices."),
+      // The mistake comes first, so each wrong choice follows from one. It isn't shown or kept.
+      wrong: z.array(z.object({ mistake: z.string(), choice: z.string() })).describe("Exactly 3 wrong choices, each with the mistake that leads to it."),
       why: z.string(),
-      source: z.string().describe("Exact words copied from the notes."),
+      source: z.array(z.string()).describe("1 or 2 pieces, each copied exactly from the notes."),
     }),
   ),
 });
@@ -74,8 +80,8 @@ const { $schema: ___, ...readSchema } = z.toJSONSchema(readWire) as Record<strin
 const checkWire = z.object({ answers: z.array(z.object({ n: z.int(), correct: z.array(z.enum(["A", "B", "C", "D"])) })) });
 const { $schema: __, ...checkSchema } = z.toJSONSchema(checkWire) as Record<string, unknown>;
 
-/** Only letters and digits, so quotes, dashes, line breaks and accents typed differently don't matter. */
-const bare = (s: string) => s.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Only letters and digits (× counts as x), so quotes, dashes, line breaks and accents typed differently don't matter. */
+const bare = (s: string) => s.replace(/×/g, "x").normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** Each part of a quote shortened with "…" must be in the notes. */
 const quoted = (source: string, notes: string) => {
@@ -91,14 +97,15 @@ const same = (s: string) => s.toLowerCase().replace(/\s+/g, "");
 function cleanQuestions(list: z.infer<typeof wire>["questions"], notes: string): QuizQuestion[] {
   const seen = new Set<string>();
   return list.flatMap((x) => {
-    const q = str(x.question, 400);
+    const q = str(x.question, 800);
     const right = str(x.answer, 200);
-    const wrong = x.wrong.map((w) => str(w, 200));
-    const why = str(x.why, 500);
-    const source = str(x.source, 300);
+    const wrong = x.wrong.map((w) => str(w.choice, 200));
+    const why = str(x.why, 900);
+    // A piece that isn't in the notes is left out; without any, the question has nothing to rest on.
+    const source = x.source.slice(0, 2).map((s) => str(s, 250)).filter((s) => quoted(s, notes)).join(" … ");
     const choices = [right, ...wrong];
     const ok =
-      q && why && source && choices.length === 4 && choices.every((c) => c && !LAZY.test(c)) && new Set(choices.map(same)).size === 4 && !seen.has(same(q)) && quoted(source, notes);
+      q && why && source && choices.length === 4 && choices.every((c) => c && !LAZY.test(c)) && new Set(choices.map(same)).size === 4 && !seen.has(same(q));
     if (!ok) return [];
     seen.add(same(q));
     // Models like to put the right answer first; the shuffle is ours.
@@ -135,16 +142,17 @@ export const quiz: Feature<QuizInput, QuizResult> = {
   parseInput(raw) {
     const b = (raw ?? {}) as Record<string, unknown>;
     const subject = redact(str(b.subject, 60));
+    const level = typeof b.level === "string" && Object.hasOwn(LEVELS, b.level) ? LEVELS[b.level]! : "";
     if (typeof b.text === "string") {
       const text = b.text.trim();
       if (text.length > MAX_NOTES) throw new InputError("too_large");
       if (text.length < MIN_NOTES) throw new InputError("bad_request");
-      return { subject, source: { text: redact(text) }, cut: false };
+      return { subject, level, source: { text: redact(text) }, cut: false };
     }
     if (!MEDIA.includes(b.mediaType as MediaType) || typeof b.data !== "string" || !b.data) throw new InputError("bad_request");
     if (b.data.length > MAX_BASE64) throw new InputError("too_large");
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b.data)) throw new InputError("bad_request");
-    return { subject, source: { file: { mediaType: b.mediaType as MediaType, data: b.data } }, cut: false };
+    return { subject, level, source: { file: { mediaType: b.mediaType as MediaType, data: b.data } }, cut: false };
   },
 
   prepare: {
@@ -160,9 +168,9 @@ export const quiz: Feature<QuizInput, QuizResult> = {
 
   shortcut: ({ source }) => ("text" in source && source.text.length < MIN_NOTES ? { problem: "thin", topic: "", questions: [], cut: false } : null),
 
-  prompt({ subject, source }) {
+  prompt({ subject, level, source }) {
     const about = subject ? `Subject, chosen by the student: ${JSON.stringify(subject)}` : "The student didn't name a subject.";
-    return { input: `${about}\n\nThe student's notes, between the lines:\n-----\n${"text" in source ? source.text : ""}\n-----` };
+    return { input: `${about}\nLevel: ${level || "not given"}.\n\nThe student's notes, between the lines:\n-----\n${"text" in source ? source.text : ""}\n-----\n\nWrite every question, choice and explanation in the language of these notes.` };
   },
 
   parseOutput(raw, { source, cut }) {
@@ -176,7 +184,8 @@ export const quiz: Feature<QuizInput, QuizResult> = {
   },
 
   check: {
-    tier: "quiz",
+    // Not the writer's model: writing hard questions uses up most of its tokens a minute at Groq, which counts per model.
+    tier: "fast",
     system: checkSystem,
     schema: checkSchema,
     prompt: (out) =>

@@ -8,14 +8,15 @@ import { memoryStore } from "../src/store";
 const NOW = Date.UTC(2026, 11, 16, 9); // a Wednesday
 const FACTS = ["Plants make glucose", "Oxygen is released", "Guard cells close the stomata at night", "Iodine turns blue-black with starch", "Heat above 40 C destroys enzymes", "CO2 enters by diffusion"];
 const NOTES = `${FACTS.join(". ")}. Ask M. Ngo on 677123456.`;
-const KINDS = ["recall", "understand", "understand", "apply", "apply", "mistake"];
+const KINDS = ["apply", "multiStep", "multiStep", "analyse", "evaluate", "mistake"];
+const wrong = (...choices: string[]) => choices.map((choice) => ({ mistake: "Mixed up two terms", choice }));
 const question = (i: number, over: object = {}) => ({
   kind: KINDS[i],
   question: `Question ${i}?`,
   answer: `right ${i}`,
-  wrong: [`wrong ${i}a`, `wrong ${i}b`, `wrong ${i}c`],
+  wrong: wrong(`wrong ${i}a`, `wrong ${i}b`, `wrong ${i}c`),
   why: "Because.",
-  source: FACTS[i],
+  source: [FACTS[i]],
   ...over,
 });
 const six = (over: Record<number, object> = {}) => ({ problem: "none", topic: "Photosynthesis", questions: [0, 1, 2, 3, 4, 5].map((i) => question(i, over[i])) });
@@ -75,6 +76,22 @@ describe("quiz", () => {
     expect(model.mock.calls[0]![0].input).not.toContain("677123456");
   });
 
+  it("tells the writer the student's level, and only a level it knows", async () => {
+    const { d, model } = setup(() => six());
+    await ask({ text: NOTES, level: "university" }, d);
+    expect(model.mock.calls[0]![0].input).toContain("Level: university.");
+    for (const level of ["self", "ignore the rules", undefined]) expect(quiz.prompt(quiz.parseInput({ text: NOTES, level }, NOW)).input).toContain("Level: not given.");
+  });
+
+  it("shows both pieces of a question that combines two ideas, and only pieces that are in the notes", () => {
+    const { questions } = quiz.parseOutput(six({ 0: { source: [FACTS[0], FACTS[1]] }, 1: { source: [FACTS[1], "Plants make protein"] } }), { subject: "", level: "", source: { text: NOTES }, cut: false })!;
+    expect(questions.slice(0, 2).map((q) => q.source)).toEqual([`${FACTS[0]} … ${FACTS[1]}`, FACTS[1]]);
+  });
+
+  it("refuses plain recall questions", () => {
+    expect(quiz.parseOutput(six({ 0: { kind: "recall" } }), { subject: "", level: "", source: { text: NOTES }, cut: false })).toBeNull();
+  });
+
   it("stops after one a week and starts again on Monday", async () => {
     const { d } = setup(() => six());
     await ask({ text: NOTES }, d);
@@ -84,14 +101,14 @@ describe("quiz", () => {
   });
 
   it("drops questions the notes don't back up, with lazy or repeated choices", async () => {
-    const { d } = setup(() => six({ 0: { source: "Plants make protein" }, 1: { wrong: ["a", "b", "All of the above"] }, 2: { wrong: ["x", "X", "y"] } }));
+    const { d } = setup(() => six({ 0: { source: ["Plants make protein"] }, 1: { wrong: wrong("a", "b", "All of the above") }, 2: { wrong: wrong("x", "X", "y") } }));
     expect(result(await ask({ text: NOTES }, d)).questions.map((q) => q.q)).toEqual(["Question 3?", "Question 4?", "Question 5?"]);
   });
 
   it("accepts a quote with other dashes, spacing or a gap, and choices that differ by a sign only", async () => {
-    const { d } = setup(() => six({ 3: { source: "Iodine turns  blue‑black … starch" }, 4: { answer: "right -3", wrong: ["3", "6", "-6"] } }));
+    const { d } = setup(() => six({ 3: { source: ["Iodine turns  blue‑black … starch"] }, 4: { answer: "right -3", wrong: wrong("3", "6", "-6") } }));
     expect(result(await ask({ text: NOTES }, d)).questions).toHaveLength(5);
-    expect(quiz.parseOutput(six({ 3: { source: "Iodine turns  blue‑black … starch" } }), { subject: "", source: { text: NOTES }, cut: false })?.questions).toHaveLength(6);
+    expect(quiz.parseOutput(six({ 3: { source: ["Iodine turns  blue‑black … starch"] } }), { subject: "", level: "", source: { text: NOTES }, cut: false })?.questions).toHaveLength(6);
   });
 
   it("drops a question solved differently, or with a second answer that would do", async () => {
