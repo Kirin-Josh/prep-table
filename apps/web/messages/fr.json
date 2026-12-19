@@ -380,9 +380,7 @@
     "saved": "Enregistré.",
     "plus": "Preptable Plus",
     "plusUntil": "Jusqu’au {date}",
-    "plusFree": "Formule gratuite",
-    "feedback": "Donner mon avis",
-    "feedbackHint": "Quelque chose te dérange ? Une idée ? Dis-le-nous."
+    "plusFree": "Formule gratuite"
   },
   "account": {
     "body": "Tu peux utiliser l’application sans compte. Te connecter sauvegarde ton emploi du temps et garde tes appareils à jour.",
@@ -912,7 +910,7 @@
     "sending": "Envoi…",
     "sentTitle": "Merci !",
     "sentBody": "Ton message nous est bien parvenu. S’il nous faut plus de détails, nous écrirons à l’e-mail de ton compte.",
-    "done": "Retour au profil",
+    "close": "Fermer",
     "another": "Envoyer autre chose",
     "signInTitle": "Connecte-toi pour donner ton avis",
     "signIn": "En te connectant, tu peux ajouter des captures d’écran et nous pouvons te répondre.",

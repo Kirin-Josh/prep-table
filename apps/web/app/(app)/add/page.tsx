@@ -50,7 +50,7 @@ function Add() {
   const editing = editId ? classes.find((c) => c.id === editId) : undefined;
 
   return (
-    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-5 px-5 pb-32">
+    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-5 px-5 pb-40">
       <TopBar title={editId ? t("editTitle") : t("title")} back="/week" backLabel={tn("back")} />
       {editId && !editing ? (
         <Note>{t("notFound")}</Note>

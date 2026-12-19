@@ -67,7 +67,7 @@ function Settings({ profile }: { profile: Profile }) {
   };
 
   return (
-    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-16">
+    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-40">
       <TopBar title={t("title")} back="/week" backLabel={tn("back")} />
 
       <Link href="/profile" className={cx(btn.secondary, "h-12 w-full text-[15px] no-underline")}>

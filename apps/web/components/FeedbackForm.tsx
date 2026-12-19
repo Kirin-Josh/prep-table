@@ -1,7 +1,6 @@
 "use client";
-/** /feedback, opened from Profile: tell us what bothers you or what to improve, with screenshots (lib/feedback.ts). */
+/** Inside the chat bubble (FeedbackBubble): tell us what bothers you or what to improve, with screenshots (lib/feedback.ts). */
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { accountsEnabled } from "@/lib/appwrite/config";
 import { useSyncStatus } from "@/lib/db/hooks";
@@ -10,39 +9,39 @@ import { newId } from "@/lib/ids";
 import { toJpeg } from "@/lib/image";
 import { SignIn } from "@/components/AccountSection";
 import { IconPlus, IconX } from "@/components/icons";
-import { btn, cx, ErrorText, Field, inputCls, Section, Segmented, TopBar } from "@/components/ui";
+import { btn, cx, ErrorText, Field, inputCls, Segmented } from "@/components/ui";
 
 const EMAIL = "getpreptable@gmail.com";
 
-export default function FeedbackPage() {
+/** `onSent`: it has gone. `onDone`: close. `onAnother`: start a new, empty one. */
+interface Props {
+  onSent: () => void;
+  onDone: () => void;
+  onAnother: () => void;
+}
+
+export function Feedback(props: Props) {
   const t = useTranslations("feedback");
-  const tn = useTranslations("nav");
   const status = useSyncStatus();
   const userId = status?.account?.userId;
+  if (!status) return <div aria-busy="true" className="h-40" />;
+  if (userId) return <FeedbackForm userId={userId} {...props} />;
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-16 pt-[calc(env(safe-area-inset-top)+16px)]">
-      <TopBar title={t("title")} back="/profile" backLabel={tn("back")} />
-      {!status ? (
-        <div aria-busy="true" className="h-40" />
-      ) : userId ? (
-        <FeedbackForm userId={userId} />
-      ) : (
-        accountsEnabled && (
-          <Section title={t("signInTitle")}>
-            <p className="m-0 text-sm leading-5">{t("signIn")}</p>
-            <SignIn />
-          </Section>
-        )
+    <>
+      {accountsEnabled && (
+        <section className="flex flex-col gap-3">
+          <h3 className="m-0 font-display text-lg font-bold">{t("signInTitle")}</h3>
+          <p className="m-0 text-sm leading-5">{t("signIn")}</p>
+          <SignIn />
+        </section>
       )}
-      {status && !userId && (
-        <p className="m-0 text-sm leading-5 text-muted">
-          {t("email")}{" "}
-          <a href={`mailto:${EMAIL}`} className="font-semibold text-ink">
-            {EMAIL}
-          </a>
-        </p>
-      )}
-    </main>
+      <p className="m-0 text-sm leading-5 text-muted">
+        {t("email")}{" "}
+        <a href={`mailto:${EMAIL}`} className="font-semibold text-ink">
+          {EMAIL}
+        </a>
+      </p>
+    </>
   );
 }
 
@@ -52,10 +51,10 @@ interface Shot {
   url: string;
 }
 
-function FeedbackForm({ userId }: { userId: string }) {
+function FeedbackForm({ userId, onSent, onDone, onAnother }: Props & { userId: string }) {
   const t = useTranslations("feedback");
   const locale = useLocale();
-  const [id, setId] = useState(newId);
+  const [id] = useState(newId);
   const [kind, setKind] = useState<Kind>("problem");
   const [message, setMessage] = useState("");
   const [shots, setShots] = useState<Shot[]>([]);
@@ -70,6 +69,7 @@ function FeedbackForm({ userId }: { userId: string }) {
   // Let go of the previews' memory when leaving.
   const urls = useRef<string[]>([]);
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  useEffect(() => document.getElementById("fb-message")?.focus(), []);
   useEffect(() => {
     if (sent) thanks.current?.focus();
   }, [sent]);
@@ -99,28 +99,20 @@ function FeedbackForm({ userId }: { userId: string }) {
     setBusy(false);
     if (failed) return setProblem(failed);
     setSent(true);
+    onSent();
   };
 
   if (sent)
     return (
       <section className="flex flex-col gap-4">
-        <h2 ref={thanks} tabIndex={-1} className="m-0 font-display text-2xl font-bold outline-none">
+        <h3 ref={thanks} tabIndex={-1} className="m-0 font-display text-2xl font-bold outline-none">
           {t("sentTitle")}
-        </h2>
+        </h3>
         <p className="m-0 text-[15px] leading-[22px]">{t("sentBody")}</p>
-        <Link href="/profile" className={cx(btn.primary, "no-underline")}>
-          {t("done")}
-        </Link>
-        <button
-          type="button"
-          className={btn.secondary}
-          onClick={() => {
-            setId(newId());
-            setMessage("");
-            setShots([]);
-            setSent(false);
-          }}
-        >
+        <button type="button" onClick={onDone} className={btn.primary}>
+          {t("close")}
+        </button>
+        <button type="button" className={btn.secondary} onClick={onAnother}>
           {t("another")}
         </button>
       </section>

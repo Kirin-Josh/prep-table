@@ -31,7 +31,7 @@ export default function DeadlinesPage() {
   const subjects = [...new Set(classes.filter(isLesson).map((c) => c.name))];
 
   return (
-    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-28">
+    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-40">
       <div className="flex items-end justify-between gap-2">
         <div>
           <p className="m-0 text-[13px] text-muted">{t("pending", { count: pending })}</p>

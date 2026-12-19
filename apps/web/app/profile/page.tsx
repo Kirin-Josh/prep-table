@@ -63,7 +63,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
   ];
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-28 pt-[calc(env(safe-area-inset-top)+16px)]">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-40 pt-[calc(env(safe-area-inset-top)+16px)]">
       <div className="flex items-center justify-between gap-2">
         <h1 className="m-0 font-display text-[30px] font-bold leading-9 tracking-tight">{t("title")}</h1>
         <Link href="/settings" aria-label={tn("settings")} className={btn.icon}>
@@ -122,14 +122,6 @@ function ProfileScreen({ profile }: { profile: Profile }) {
       <Link href="/plus" className="flex min-h-14 items-center justify-between gap-3 rounded-[20px] border border-line bg-surface px-[18px] py-3 text-ink no-underline">
         <span className="font-display text-lg font-bold">{t("plus")}</span>
         <span className="text-sm text-muted">{plusUntil > Date.now() ? t("plusUntil", { date: new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: "long" }).format(plusUntil) }) : PLUS_FOR_ALL ? "" : t("plusFree")} ›</span>
-      </Link>
-
-      <Link href="/feedback" className="flex min-h-14 items-center justify-between gap-3 rounded-[20px] border border-line bg-surface px-[18px] py-3 text-ink no-underline">
-        <span className="flex flex-col">
-          <span className="font-display text-lg font-bold">{t("feedback")}</span>
-          <span className="text-[13px] leading-[18px] text-muted">{t("feedbackHint")}</span>
-        </span>
-        <span aria-hidden="true" className="text-sm text-muted">›</span>
       </Link>
 
       <Section title={t("account")}>

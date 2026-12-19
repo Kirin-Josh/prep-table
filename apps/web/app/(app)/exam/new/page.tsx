@@ -106,7 +106,7 @@ function Wizard({
   const step = !exam ? 1 : !topics ? 2 : 3;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-5 px-5 pb-12 pt-[calc(env(safe-area-inset-top)+16px)]">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-5 px-5 pb-40 pt-[calc(env(safe-area-inset-top)+16px)]">
       <TopBar title={t("title")} back={edit ? `/exam?id=${edit.id}` : "/plan"} backLabel={tn("back")} />
       {!edit && <p className="m-0 -mb-2 text-[13px] text-muted">{t("step", { n: step, total: 3 })}</p>}
       {!exam ? (

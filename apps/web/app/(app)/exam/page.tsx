@@ -34,7 +34,7 @@ function Exam() {
   if (!plans || !classes || !profile) return <div className="min-h-dvh" aria-busy="true" />;
   const plan = plans.find((p) => p.id === id);
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-12 pt-[calc(env(safe-area-inset-top)+16px)]">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-40 pt-[calc(env(safe-area-inset-top)+16px)]">
       <TopBar title={plan?.subject ?? t("title")} back="/plan" backLabel={tn("back")} />
       {plan ? <PlanView plan={plan} plans={plans} classes={classes} profile={profile} /> : <Note tone="info">{t("gone")}</Note>}
     </main>

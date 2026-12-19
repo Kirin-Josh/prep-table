@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { signIn, skipSetup, WED_0900 } from "./helpers";
+import { generate, signIn, skipSetup, WED_0900 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: WED_0900 });
 });
 
-test("46. feedback: from Profile, with screenshots; a failed send keeps the message and doesn't send it twice", async ({ page }) => {
+test("46. feedback: from the chat bubble, with screenshots; a failed send keeps the message and doesn't send it twice", async ({ page }) => {
   const files: string[] = [];
   const rows: { rowId: string; data: Record<string, unknown>; permissions: string[] }[] = [];
   let down = true;
@@ -31,8 +31,10 @@ test("46. feedback: from Profile, with screenshots; a failed send keeps the mess
   await skipSetup(page);
   await signIn(page);
   await page.goto("/profile");
-  await page.getByRole("link", { name: /Send feedback/ }).click();
-  await expect(page).toHaveURL(/\/feedback$/);
+  const bubble = page.getByRole("button", { name: "Send feedback" });
+  const sheet = page.getByRole("dialog", { name: "Send feedback" });
+  await bubble.click();
+  await expect(page.getByLabel("What’s wrong?")).toBeFocused();
 
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Write a few words first.")).toBeVisible();
@@ -49,6 +51,14 @@ test("46. feedback: from Profile, with screenshots; a failed send keeps the mess
   await page.getByRole("button", { name: "Remove screenshot 3" }).click();
   await expect(page.getByRole("img", { name: /^Screenshot/ })).toHaveCount(2);
   await page.screenshot({ path: "test-results/screens/feedback.png", fullPage: true });
+
+  // Closed, then opened on another screen: the draft is still there.
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await page.getByRole("link", { name: "Study plan" }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await bubble.click();
+  await expect(page.getByRole("img", { name: /^Screenshot/ })).toHaveCount(2);
 
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText(/It couldn’t be sent/)).toBeVisible();
@@ -68,7 +78,52 @@ test("46. feedback: from Profile, with screenshots; a failed send keeps the mess
 
 test("47. feedback: signed out, offers to sign in or to write an email", async ({ page }) => {
   await skipSetup(page);
-  await page.goto("/feedback");
+  await page.goto("/profile"); // has its own sign-in form too
+  await page.getByRole("button", { name: "Send feedback" }).click();
+  const sheet = page.getByRole("dialog", { name: "Send feedback" });
+  await sheet.getByText("Email", { exact: true }).click();
+  await expect(sheet.getByRole("textbox", { name: "Email" })).toBeFocused();
   await expect(page.getByRole("heading", { name: "Sign in to send feedback" })).toBeVisible();
   await expect(page.getByRole("link", { name: "getpreptable@gmail.com" })).toHaveAttribute("href", "mailto:getpreptable@gmail.com");
+});
+
+test("49. the chat bubble is on every screen, and scrolling to the end leaves every button clear of it", async ({ page }) => {
+  await page.goto("/setup");
+  const bubble = page.getByRole("button", { name: "Send feedback" });
+  await expect(bubble).toBeVisible();
+  await skipSetup(page);
+  await generate(page, "Maths, 3\nPhysics, 3\nEnglish, 2");
+  await expect(page).toHaveURL(/\/week$/);
+  for (const route of ["/week", "/add", "/plan", "/plan/edit", "/exam/new", "/deadlines", "/settings", "/profile", "/notes", "/plus", "/setup"]) {
+    await page.goto(route);
+    await expect(page.locator("main")).toBeVisible();
+    await expect(bubble).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const covered = await bubble.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return [...document.querySelectorAll<HTMLElement>("a, button, input, select, textarea")]
+        .filter((e) => e !== b && !e.closest("dialog"))
+        .filter((e) => {
+          const x = e.getBoundingClientRect();
+          return x.width > 1 && x.left < r.right && x.right > r.left && x.top < r.bottom && x.bottom > r.top;
+        })
+        .map((e) => e.getAttribute("aria-label") ?? e.textContent);
+    });
+    expect(covered, route).toEqual([]);
+  }
+});
+
+test("50. setup: the subject field is ready to type in, also after adding one or forgetting them", async ({ page }) => {
+  await page.goto("/setup");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: /Answer a few questions/ }).click();
+  const subject = (n: number) => page.getByRole("textbox", { name: `Subject ${n}` });
+  await expect(subject(1)).toBeFocused();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Add at least one subject.")).toBeVisible();
+  await expect(subject(1)).toBeFocused();
+  await page.screenshot({ path: "test-results/screens/setup_subjects.png" });
+  await page.keyboard.type("Maths");
+  await page.getByRole("button", { name: "+ Add a subject" }).click();
+  await expect(subject(2)).toBeFocused();
 });

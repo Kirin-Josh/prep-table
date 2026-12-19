@@ -25,7 +25,7 @@ export default function NotesPage() {
 
   if (!quizzes || !classes) return <div className="min-h-dvh" aria-busy="true" />;
   const open = quizzes.find((q) => q.id === openId);
-  const shell = "pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-28";
+  const shell = "pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-40";
 
   if (open) {
     return (

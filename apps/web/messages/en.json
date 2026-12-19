@@ -380,9 +380,7 @@
     "saved": "Saved.",
     "plus": "Preptable Plus",
     "plusUntil": "Until {date}",
-    "plusFree": "Free plan",
-    "feedback": "Send feedback",
-    "feedbackHint": "Something bothers you? An idea? Tell us."
+    "plusFree": "Free plan"
   },
   "account": {
     "body": "Use the app without an account. Signing in backs up your timetable and keeps your devices in sync.",
@@ -912,7 +910,7 @@
     "sending": "Sending…",
     "sentTitle": "Thank you!",
     "sentBody": "Your message has reached us. If we need to know more, we’ll write to your account’s email.",
-    "done": "Back to Profile",
+    "close": "Close",
     "another": "Send something else",
     "signInTitle": "Sign in to send feedback",
     "signIn": "Signing in lets you add screenshots, and lets us answer you.",

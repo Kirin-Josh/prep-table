@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { CodeFailure } from "@/lib/appwrite/auth";
 import { useLocale, useTranslations } from "next-intl";
@@ -31,6 +31,7 @@ export function AccountSection() {
 
 export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void> } = {}) {
   const t = useTranslations("account");
+  const uid = useId(); // Profile and the feedback bubble can both show this
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -125,11 +126,11 @@ export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void
             <p className="m-0 text-sm font-semibold">{t("sentTitle")}</p>
             <p className="m-0 text-[13px] leading-[18px]">{t("sentBody", { email: sentTo })}</p>
           </div>
-          <label htmlFor="acc-code" className="text-sm font-semibold">
+          <label htmlFor={`${uid}-code`} className="text-sm font-semibold">
             {t("code")}
           </label>
           <input
-            id="acc-code"
+            id={`${uid}-code`}
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -139,7 +140,7 @@ export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void
             value={code}
             onChange={(e) => setCode(e.target.value)}
             aria-invalid={!!error}
-            aria-describedby={error ? "acc-error" : undefined}
+            aria-describedby={error ? `${uid}-error` : undefined}
           />
           <button type="submit" disabled={busy} className={cx(btn.primary, "h-12 w-full text-[15px]")}>
             {t("signInWithCode")}
@@ -162,11 +163,11 @@ export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void
         </form>
       ) : (
         <form onSubmit={send} noValidate className="flex flex-col gap-2">
-          <label htmlFor="acc-email" className="text-sm font-semibold">
+          <label htmlFor={`${uid}-email`} className="text-sm font-semibold">
             {t("email")}
           </label>
           <input
-            id="acc-email"
+            id={`${uid}-email`}
             type="email"
             inputMode="email"
             autoComplete="email"
@@ -175,14 +176,14 @@ export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={!!error}
-            aria-describedby={error ? "acc-error" : undefined}
+            aria-describedby={error ? `${uid}-error` : undefined}
           />
           <button type="submit" disabled={busy} className={cx(btn.primary, "h-12 w-full text-[15px]")}>
             {t("sendCode")}
           </button>
         </form>
       )}
-      <ErrorText id="acc-error">{error}</ErrorText>
+      <ErrorText id={`${uid}-error`}>{error}</ErrorText>
     </>
   );
 }

@@ -40,7 +40,7 @@ export default function PlanPage() {
 
   if (!hasReal || !plan) {
     return (
-      <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-28">
+      <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-40">
         {header}
         <div className="flex flex-col gap-3 rounded-[20px] bg-inverse p-5 text-on-inverse">
           <p className="m-0 font-display text-xl font-bold">{hasReal ? t("introTitle") : t("needClasses")}</p>
@@ -87,7 +87,7 @@ export default function PlanPage() {
     : plan.summary;
 
   return (
-    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-28">
+    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-4 px-5 pb-40">
       {header}
 
       <section aria-label={t("title")} className="on-inverse flex flex-col gap-3.5 rounded-[20px] bg-inverse p-[18px] text-on-inverse">

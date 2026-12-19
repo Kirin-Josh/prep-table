@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -34,6 +35,13 @@ const FLOW: Record<Mode, Step[]> = {
   upload: ["about", "start", "upload", "commitments", "reminders"],
   questions: ["about", "start", "subjects", "times", "commitments", "reminders"],
 };
+
+/** Puts the cursor in the first subject without a name; false if they all have one. */
+function focusEmptySubject(): boolean {
+  const input = [...document.querySelectorAll<HTMLInputElement>("[data-subject]")].find((x) => !x.value.trim());
+  input?.focus();
+  return !!input;
+}
 
 export default function SetupPage() {
   const profile = useProfile();
@@ -83,12 +91,19 @@ function Setup({ profile }: { profile: Profile }) {
   }, []);
   useEffect(() => {
     setError(null);
-    document.getElementById("step-title")?.focus();
+    // Subjects: straight to typing the first one that's empty.
+    if (step !== "subjects" || !focusEmptySubject()) document.getElementById("step-title")?.focus();
   }, [step]);
 
   const pickLevel = (l: Level) => {
     setLevel(l);
     if (!g) setTimes(LEVEL_DEFAULTS[l]);
+  };
+
+  const addSubject = () => {
+    flushSync(() => setSubjects([...subjects, { name: "", perWeek: 2 }]));
+    // Within the tap, or phones don't open the keyboard.
+    [...document.querySelectorAll<HTMLInputElement>("[data-subject]")].at(-1)?.focus();
   };
 
   const cleanSubjects = subjects.map((s) => ({ ...s, name: s.name.trim() })).filter((s) => s.name);
@@ -111,7 +126,10 @@ function Setup({ profile }: { profile: Profile }) {
 
   const next = async () => {
     setError(null);
-    if (step === "subjects" && cleanSubjects.length === 0) return setError(te("noSubjects"));
+    if (step === "subjects" && cleanSubjects.length === 0) {
+      focusEmptySubject();
+      return setError(te("noSubjects"));
+    }
     if (step === "times") {
       if (!days.some(Boolean)) return setError(te("noDays"));
       if (!/^\d\d:\d\d$/.test(times.dayStart) || !/^\d\d:\d\d$/.test(times.dayEnd) || toMinutes(times.dayEnd) <= toMinutes(times.dayStart))
@@ -147,7 +165,7 @@ function Setup({ profile }: { profile: Profile }) {
   const stepLabel = t("stepOf", { step: index + 1, total: flow.length });
 
   return (
-    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-36">
+    <main className="pt-[calc(env(safe-area-inset-top)+16px)] mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-40">
       <div className="flex h-11 items-center justify-between">
         <div className="flex gap-1.5" role="img" aria-label={stepLabel}>
           {flow.map((s, i) => (
@@ -252,12 +270,13 @@ function Setup({ profile }: { profile: Profile }) {
             return (
               <div key={i} className="flex items-center gap-2 rounded-2xl border border-line bg-surface p-2 pl-3">
                 <input
+                  data-subject
                   aria-label={t("subjectN", { n: i + 1 })}
                   value={s.name}
                   onChange={(e) => setSubjects(subjects.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
                   maxLength={60}
                   placeholder={t("subjectN", { n: i + 1 })}
-                  className="h-11 min-w-0 flex-1 bg-transparent text-base font-medium outline-offset-4"
+                  className="h-11 min-w-0 flex-1 scroll-mb-40 bg-transparent text-base font-medium outline-offset-4"
                 />
                 <Stepper
                   value={s.perWeek}
@@ -281,7 +300,7 @@ function Setup({ profile }: { profile: Profile }) {
             );
           })}
           <p className="m-0 text-[13px] text-muted">{t("perWeek")}: 1–7</p>
-          <button type="button" onClick={() => setSubjects([...subjects, { name: "", perWeek: 2 }])} className={cx(btn.secondary, "h-12 border-dashed")}>
+          <button type="button" onClick={addSubject} className={cx(btn.secondary, "h-12 border-dashed")}>
             {t("addSubject")}
           </button>
         </div>

@@ -2,6 +2,7 @@
 import { resolveTheme, THEME_KEY } from "@/lib/theme";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { FeedbackBubble } from "./FeedbackBubble";
 import { ToastProvider } from "./Toaster";
 import { ReminderRunner } from "./ReminderRunner";
 import { useProfile } from "@/lib/db/hooks";
@@ -50,6 +51,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ThemeSync />
       <OfflineBanner />
       {children}
+      <FeedbackBubble />
       <ReminderRunner />
     </ToastProvider>
   );

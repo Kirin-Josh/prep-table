@@ -90,7 +90,7 @@ Before charging real money:
 
 ## Student feedback
 
-Profile → **Send feedback** (`/feedback`) sends a problem or an idea, with up to three screenshots, straight to Appwrite. Read them in the console: **Databases → timetable → feedback** for the messages, **Storage → feedback** for the screenshots (each file's name starts with its message's row id; the row's `screenshots` column lists the file ids). `userId` is the student's id under **Auth**, where their email is, to answer them. Students can't read any of it back, not even their own.
+The chat bubble on every screen of the app (**Send feedback**, `components/FeedbackBubble.tsx`) sends a problem or an idea, with up to three screenshots, straight to Appwrite. Read them in the console: **Databases → timetable → feedback** for the messages, **Storage → feedback** for the screenshots (each file's name starts with its message's row id; the row's `screenshots` column lists the file ids). `userId` is the student's id under **Auth**, where their email is, to answer them. Students can't read any of it back, not even their own.
 
 ## Hosting
 

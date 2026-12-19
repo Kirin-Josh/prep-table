@@ -107,7 +107,7 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
       <div className="px-5 pb-3 pt-4">
         <TopBar title={t("title")} back="/plan" backLabel={tn("back")} />
       </div>
-      <div className="flex flex-col gap-6 px-5 pb-32 pt-1">
+      <div className="flex flex-col gap-6 px-5 pb-40 pt-1">
         <section className="flex flex-col gap-2.5">
           <h2 className="m-0 text-[15px] font-semibold">{t("q1")}</h2>
           {subjects.map((s) => {

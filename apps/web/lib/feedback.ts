@@ -1,5 +1,5 @@
 /**
- * "Send feedback" (/feedback): what bothers a student or what they'd improve, with screenshots. Goes straight to the
+ * "Send feedback" (the chat bubble): what bothers a student or what they'd improve, with screenshots. Goes straight to the
  * `feedback` table and bucket in Appwrite. Neither gives anyone read access, so only the project's owner sees it,
  * in the Appwrite console.
  */

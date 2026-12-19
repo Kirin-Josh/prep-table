@@ -261,7 +261,7 @@ db.version(1).stores({   // AI tables can arrive as version(2) in M6
 - Storage bucket `uploads`: images and PDFs ≤ 10 MB, owner-only, originals deleted after 30 days (extracted text is kept in `Note.text`).
 - Row/document-level security ON. Each record created with read/update/delete for `Role.user(userId)` only.
 - `push_subscriptions`, `reminder_log`, `entitlements`, `ai_usage`, `payments`, `referrals`: readable by the owner, written only by functions (API key). `ai_cache` and `upsells`: functions only, except answers on their way to a student (§11.6).
-- `feedback` (table and storage bucket, "Send feedback" in Profile): any signed-in student can add, nobody can read back; the owner reads them in the Appwrite console.
+- `feedback` (table and storage bucket, "Send feedback", the chat bubble on every screen): any signed-in student can add, nobody can read back; the owner reads them in the Appwrite console.
 - Indexes: `classes(userId, updatedAt)`, `tasks(userId, updatedAt)`, `tasks(done, dueAt)`, `reminder_log` unique `(userId, refId, kind, occurrence)`.
 - Define everything in `appwrite.json` and deploy with the Appwrite CLI. No hand-made console changes.
 

@@ -34,7 +34,7 @@ export default function PlusPage() {
   const money = (n: number) => t("price", { amount: new Intl.NumberFormat(dateLocale(locale)).format(n) });
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-16 pt-[calc(env(safe-area-inset-top)+16px)]">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col gap-6 px-5 pb-40 pt-[calc(env(safe-area-inset-top)+16px)]">
       <TopBar title={t("title")} back="/profile" backLabel={tn("back")} />
 
       {until > Date.now() && <Note tone="info">{t(onTrial ? "trialActive" : "active", { date: date(until) })}</Note>}

@@ -291,9 +291,9 @@ export function Screen({ children, className }: { children: ReactNode; className
 
 /**
  * Bottom sheet (§8.7 Deadlines). A modal <dialog>: focus is trapped, Escape closes it and the page behind is inert.
- * Tapping the dimmed backdrop also closes it.
+ * Tapping the dimmed backdrop also closes it. `keep`: what was typed stays while it is closed.
  */
-export function Sheet({ open, onClose, title, closeLabel, children }: { open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode }) {
+export function Sheet({ open, keep, onClose, title, closeLabel, children }: { open: boolean; keep?: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -302,7 +302,7 @@ export function Sheet({ open, onClose, title, closeLabel, children }: { open: bo
     if (open && !d.open) {
       d.showModal();
       // showModal() focuses the first focusable (the close button); start on the first field instead.
-      d.querySelector<HTMLElement>("input, textarea, select")?.focus();
+      d.querySelector<HTMLElement>("input:not([type=file]), textarea, select")?.focus();
     }
     if (!open && d.open) d.close();
   }, [open]);
@@ -316,7 +316,7 @@ export function Sheet({ open, onClose, title, closeLabel, children }: { open: bo
       }}
       className="sheet m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[20px] border-0 bg-surface p-0 text-ink"
     >
-      {open && (
+      {(open || keep) && (
         <div className="pb-[calc(env(safe-area-inset-bottom)+24px)] mx-auto flex max-w-[720px] flex-col gap-4 px-5 pt-3">
           <span className="mx-auto h-1 w-10 rounded-full bg-line-strong" aria-hidden="true" />
           <div className="flex items-center justify-between gap-2">
