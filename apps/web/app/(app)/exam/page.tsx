@@ -132,7 +132,7 @@ function PlanView({ plan, plans, classes, profile }: { plan: ExamPlan & { exam: 
       {days(coming)}
       {earlier.length > 0 && (
         <details open={coming.length === 0}>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent">{t("earlier", { count: earlier.length })}</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent-soft-ink">{t("earlier", { count: earlier.length })}</summary>
           <div className="flex flex-col gap-4 pt-2">{days(earlier)}</div>
         </details>
       )}

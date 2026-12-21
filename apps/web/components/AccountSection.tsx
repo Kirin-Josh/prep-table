@@ -146,7 +146,7 @@ export function SignIn({ onBeforeSignIn }: { onBeforeSignIn?: () => Promise<void
             {t("signInWithCode")}
           </button>
           <div className="flex flex-wrap justify-between gap-2">
-            <button type="button" disabled={busy} onClick={() => void send()} className="text-[13px] font-semibold text-accent underline underline-offset-2">
+            <button type="button" disabled={busy} onClick={() => void send()} className="text-[13px] font-semibold text-accent-soft-ink underline underline-offset-2">
               {t("sendAgain")}
             </button>
             <button

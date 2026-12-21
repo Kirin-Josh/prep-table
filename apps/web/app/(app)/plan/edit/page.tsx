@@ -142,7 +142,7 @@ function PlanEdit({ classes, saved, profile }: { classes: Class[]; saved: PlanIn
                       </button>
                     </span>
                   ) : (
-                    <button type="button" onClick={() => setOpenExam(s.name)} className="h-11 rounded-xl px-2.5 text-xs font-semibold text-accent" aria-label={t("examDate", { name: s.name })}>
+                    <button type="button" onClick={() => setOpenExam(s.name)} className="h-11 rounded-xl px-2.5 text-xs font-semibold text-accent-soft-ink" aria-label={t("examDate", { name: s.name })}>
                       {t("addExam")}
                     </button>
                   )}

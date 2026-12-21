@@ -101,7 +101,7 @@ function Settings({ profile }: { profile: Profile }) {
           ) : (
             <p className="m-0 text-[13px] leading-[18px] text-muted">
               {t("pushSignIn")}{" "}
-              <Link href="/profile" className="font-semibold text-accent">
+              <Link href="/profile" className="font-semibold text-accent-soft-ink">
                 {t("pushSignInLink")}
               </Link>
             </p>

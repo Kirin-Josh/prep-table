@@ -87,7 +87,7 @@ export default function NotesPage() {
                     <span className="block truncate text-[15px] font-semibold">{q.topic}</span>
                     <span className="block truncate text-[13px] text-muted">{[q.subject, t("count", { count: q.questions.length })].filter(Boolean).join(" · ")}</span>
                   </span>
-                  <span className={cx("shrink-0 text-right text-[13px] font-semibold", q.score === null ? "text-accent" : "text-ink")}>
+                  <span className={cx("shrink-0 text-right text-[13px] font-semibold", q.score === null ? "text-accent-soft-ink" : "text-ink")}>
                     {q.score === null ? (
                       t("start")
                     ) : (

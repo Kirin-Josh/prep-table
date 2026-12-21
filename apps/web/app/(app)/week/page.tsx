@@ -238,7 +238,7 @@ function Week() {
                   type="button"
                   onClick={() => addBlock(g)}
                   aria-label={t("addStudyBlockLabel", { start: g.start })}
-                  className="h-11 shrink-0 rounded-xl bg-surface px-3 text-[13px] font-semibold text-accent"
+                  className="h-11 shrink-0 rounded-xl bg-surface px-3 text-[13px] font-semibold text-accent-soft-ink"
                 >
                   {t("addStudyBlock")}
                 </button>

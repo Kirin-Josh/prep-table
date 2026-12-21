@@ -180,7 +180,7 @@ function Setup({ profile }: { profile: Profile }) {
       {step === "about" && <Logo className="h-10 w-auto self-start" />}
 
       <div className="flex flex-col gap-2">
-        <p className="m-0 text-[13px] font-semibold text-accent">{stepLabel}</p>
+        <p className="m-0 text-[13px] font-semibold text-accent-soft-ink">{stepLabel}</p>
         <h1 id="step-title" tabIndex={-1} className="m-0 font-display text-[32px] font-bold leading-[38px] tracking-tight outline-none">
           {step === "start" && name.trim() ? `${t("hello", { name: name.trim() })} ` : ""}
           {titles[step][0]}
@@ -204,9 +204,9 @@ function Setup({ profile }: { profile: Profile }) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => pickLevel(l)}
-                  className={cx("flex items-center gap-3.5 rounded-2xl border-2 p-4 text-left text-ink", on ? "border-accent bg-accent-soft" : "border-line bg-surface")}
+                  className={cx("flex items-center gap-3.5 rounded-2xl border-2 p-4 text-left text-ink", on ? "border-accent-soft-ink bg-accent-soft" : "border-line bg-surface")}
                 >
-                  <span className={cx("flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2", on ? "border-accent" : "border-line-strong")}>
+                  <span className={cx("flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2", on ? "border-accent-soft-ink" : "border-line-strong")}>
                     <span className={cx("h-2.5 w-2.5 rounded-full", on && "bg-accent")} />
                   </span>
                   <span className="flex-1">

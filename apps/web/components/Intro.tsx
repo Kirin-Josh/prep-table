@@ -75,7 +75,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
             className="fixed inset-x-4 mx-auto flex max-w-[420px] flex-col gap-2 rounded-[20px] border border-line bg-surface p-5"
             style={below ? { top: box.bottom + PAD + GAP } : { bottom: window.innerHeight - box.top + PAD + GAP }}
           >
-            <p className="m-0 text-[13px] font-semibold text-accent">{t("stepOf", { step: i + 1, total: steps.length })}</p>
+            <p className="m-0 text-[13px] font-semibold text-accent-soft-ink">{t("stepOf", { step: i + 1, total: steps.length })}</p>
             <h2 id="intro-title" ref={title} tabIndex={-1} className="m-0 font-display text-xl font-bold leading-7 outline-none">
               {t(`${step}.title`)}
             </h2>

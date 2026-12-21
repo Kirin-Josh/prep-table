@@ -32,24 +32,25 @@
 /* `data-theme` is always "light" or "dark", set by the inline script in app/layout.tsx. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101125;
-  --surface: #191a33;
-  --surface-2: #23244a;
-  --border: #2d2e55;
-  --border-strong: #4a4b78;
-  --ink: #ededf7;
-  --muted: #a9aac8;
-  --subtle: #7f80a3;
-  --accent: #8f91ff;
-  --on-accent: #101125;
-  --accent-soft: #25265a;
-  --accent-soft-ink: #c3c4ff;
-  --inverse: #25265a;
-  --on-inverse: #ededf7;
-  --on-inverse-muted: #b9bae6;
-  /* Not in the spec for dark: chosen to sit between --inverse and the subject bars. */
-  --inverse-track: #3a3c7a;
-  --bar: #4a4b78;
+  /* Kaba in the dark: deep indigo surfaces, the same indigo buttons and market orange as light. */
+  --bg: #12132c;
+  --surface: #191a3a;
+  --surface-2: #23244e;
+  --border: #2c2d5c;
+  --border-strong: #4a4b85;
+  --ink: #f0f0f3;
+  --muted: #b0b1cc;
+  --subtle: #8587a8;
+  --accent: #2e2f8f;
+  --on-accent: #ffffff;
+  --accent-soft: #262770;
+  /* Indigo text on the dark surfaces would be unreadable: words and icons in the accent use this lighter indigo. */
+  --accent-soft-ink: #c9caf7;
+  --inverse: #2e2f8f;
+  --on-inverse: #ffffff;
+  --on-inverse-muted: #cdcef2;
+  --inverse-track: #4547a6;
+  --bar: #4a4b85;
   --warn-bg: #33200f;
   --warn-border: #7a3d12;
   --warn-ink: #ffb27a;

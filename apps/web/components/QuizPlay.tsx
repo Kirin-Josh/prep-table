@@ -99,7 +99,7 @@ export function QuizPlay({ quiz, onClose }: { quiz: Quiz; onClose: () => void })
               onClick={() => !answered && setAnswers([...answers, i])}
               className={cx(
                 "flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left text-[15px] font-medium leading-[22px]",
-                good ? "border-accent bg-accent-soft text-accent-soft-ink" : bad ? "border-warn-line bg-warn-bg text-warn-ink" : "border-line bg-surface text-ink",
+                good ? "border-accent-soft-ink bg-accent-soft text-accent-soft-ink" : bad ? "border-warn-line bg-warn-bg text-warn-ink" : "border-line bg-surface text-ink",
                 answered && !good && !bad && "text-muted",
               )}
             >

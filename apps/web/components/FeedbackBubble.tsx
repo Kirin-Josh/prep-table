@@ -42,7 +42,7 @@ export function FeedbackBubble() {
           setUsed(true);
           setOpen(true);
         }}
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+100px)] left-[max(12px,calc(50vw-340px))] z-20 flex h-11 w-11 items-center justify-center rounded-full rounded-bl-md border border-line-strong bg-surface text-accent shadow-[0_2px_10px_rgb(16_17_37/0.18)]"
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+100px)] left-[max(12px,calc(50vw-340px))] z-20 flex h-11 w-11 items-center justify-center rounded-full rounded-bl-md border border-line-strong bg-surface text-accent-soft-ink shadow-[0_2px_10px_rgb(16_17_37/0.18)]"
       >
         <IconChat />
       </button>

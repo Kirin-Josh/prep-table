@@ -299,7 +299,7 @@ function CheckTopics({
           ))}
         </ol>
         {topics.length < MAX_TOPICS && (
-          <button type="button" onClick={() => setTopics([...topics, blank()])} className="flex h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-accent">
+          <button type="button" onClick={() => setTopics([...topics, blank()])} className="flex h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-accent-soft-ink">
             <IconPlus size={16} />
             {t("addTopic")}
           </button>

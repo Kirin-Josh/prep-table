@@ -3,7 +3,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="36 4 1240 234" role="img" aria-label="Preptable" className={className}>
       <path
-        className="fill-accent"
+        className="fill-accent-soft-ink"
         d="M38.00 222V108A90.0 90.0 0 1 1 104.71 194.93A18.0 18.0 0 0 1 114.02 160.16A54.0 54.0 0 1 0 74.00 108V222A18.0 18.0 0 0 1 38.00 222Z"
       />
       <circle cx="128" cy="108" r="20" className="fill-highlight" />

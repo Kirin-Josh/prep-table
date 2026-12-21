@@ -135,7 +135,7 @@ function TaskRow({ task, now, timeZone, examPlanId }: { task: Task; now: number;
           <Link
             href={examPlanId ? `/exam?id=${examPlanId}` : `/exam/new?task=${task.id}`}
             aria-label={`${te(examPlanId ? "deadlineOpen" : "deadlineNew")}: ${task.title}`}
-            className="-mb-2 inline-flex h-11 items-center self-start text-[13px] font-semibold text-accent no-underline"
+            className="-mb-2 inline-flex h-11 items-center self-start text-[13px] font-semibold text-accent-soft-ink no-underline"
           >
             {te(examPlanId ? "deadlineOpen" : "deadlineNew")}
           </Link>

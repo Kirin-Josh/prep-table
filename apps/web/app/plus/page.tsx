@@ -43,7 +43,7 @@ export default function PlusPage() {
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
           {FEATURES.map((f) => (
             <li key={f} className="flex gap-2.5 text-[15px] leading-[22px]">
-              <span aria-hidden="true" className="font-bold text-accent">
+              <span aria-hidden="true" className="font-bold text-accent-soft-ink">
                 ✓
               </span>
               {t(`features.${f}`)}

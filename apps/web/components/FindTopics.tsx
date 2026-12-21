@@ -122,7 +122,7 @@ export function FindTopics({ subject, onTopics, onType }: { subject: string; onT
       <button type="submit" disabled={off || !text.trim()} className={cx(btn.secondary, "w-full")}>
         {t("fromText")}
       </button>
-      <button type="button" onClick={onType} className="h-11 text-sm font-semibold text-accent">
+      <button type="button" onClick={onType} className="h-11 text-sm font-semibold text-accent-soft-ink">
         {t("typeThem")}
       </button>
       <p className="m-0 text-[13px] leading-[18px] text-muted">

@@ -184,7 +184,7 @@ export function ImportFlow({
             <div
               className={cx(
                 "flex flex-col gap-3 rounded-2xl border-2 border-dashed p-4 transition-colors motion-reduce:transition-none",
-                dropping ? "border-accent bg-accent/10" : "border-line-strong",
+                dropping ? "border-accent-soft-ink bg-accent/10" : "border-line-strong",
               )}
             >
               <button type="button" disabled={blocked !== null} onClick={() => fileRef.current?.click()} className={cx(btn.primary, "w-full")}>
