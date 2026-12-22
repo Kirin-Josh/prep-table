@@ -18,7 +18,7 @@ function ThemeSync() {
       localStorage.setItem(THEME_KEY, theme);
     } catch {}
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#101125" : "#f2f2f5");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#12132c" : "#f2f2f5");
   }, [pref]);
   return null;
 }

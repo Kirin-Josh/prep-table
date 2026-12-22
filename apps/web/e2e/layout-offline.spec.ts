@@ -5,9 +5,13 @@ const ROUTES = ["/week", "/add", "/plan", "/plan/edit", "/exam", "/exam/new", "/
 
 for (const scheme of ["light", "dark"] as const) {
   test(`10. ${scheme}: every screen fits 360 px without sideways scrolling`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
     await page.clock.install({ time: WED_0900 });
     await skipSetup(page);
+    // Light is the default; dark only when chosen in Settings.
+    if (scheme === "dark") {
+      await page.goto("/settings");
+      await page.getByRole("radiogroup", { name: "Theme" }).getByText("Dark").click();
+    }
     await generate(page, "Mathematics, 3\nPhysics and Chemistry, 3\nEnglish, 2");
     await expect(page).toHaveURL(/\/week$/);
     for (const route of ROUTES) {

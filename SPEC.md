@@ -35,7 +35,7 @@ Version 2 keeps every v1 behaviour, adds accounts, sync and background reminders
 | Layer | Choice | Notes |
 | --- | --- | --- |
 | Framework | Next.js (App Router), TypeScript strict | Latest stable at init |
-| UI | Tailwind CSS v4 + CSS variable tokens (§8.8), Lucide icons | Light and dark via `prefers-color-scheme` plus manual toggle |
+| UI | Tailwind CSS v4 + CSS variable tokens (§8.8), Lucide icons | Light by default; dark when chosen in Settings. The website is light only |
 | Fonts | Bricolage Grotesque (headings), Inter (body) | via `next/font`, system fallback |
 | Local data | IndexedDB through **Dexie** (+ `dexie-react-hooks`) | Source of truth on the device |
 | Backend | **Appwrite Cloud** (Auth, Databases, Functions) | Self-hostable later |
@@ -475,7 +475,7 @@ Lucide (`lucide-react`), 2 px stroke, 18–22 px, `currentColor`. Used: calendar
 }
 ```
 
-Set `data-theme` on `<html>` from `profile.theme` (Settings offers light and dark; "system" means not chosen yet: the phone's look at the first visit, then kept). Load fonts with `next/font/google` as CSS variables `--font-bricolage` and `--font-inter`.
+Set `data-theme` on `<html>` from `profile.theme` (Settings offers light and dark; "system" means not chosen yet and is light, whatever the phone's look). Load fonts with `next/font/google` as CSS variables `--font-bricolage` and `--font-inter`.
 
 ---
 

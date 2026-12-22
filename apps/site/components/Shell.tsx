@@ -15,10 +15,7 @@ const toFrench = `(function(){var l=null;try{l=localStorage.getItem("${LANG_KEY}
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F2F2F5" },
-    { media: "(prefers-color-scheme: dark)", color: "#101125" },
-  ],
+  themeColor: "#F2F2F5",
 };
 
 export function metadataOf(lang: Lang): Metadata {

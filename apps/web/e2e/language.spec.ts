@@ -98,7 +98,8 @@ test("35. the start-up scripts set theme and language before the app loads, with
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route(/\/_next\/static\/.*\.js/, (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
   await page.goto("/week");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  // Light by default, even on a phone set to dark.
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.locator("html")).toHaveAttribute("data-language-wait", "");
   expect(errors).toEqual([]);
@@ -107,7 +108,7 @@ test("35. the start-up scripts set theme and language before the app loads, with
 
 test("36. the logo greets new students in both themes, and every icon the app names exists", async ({ page, request }) => {
   for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme });
+    await page.addInitScript((t) => localStorage.setItem("theme", t), colorScheme);
     await page.goto("/setup");
     await expect(page.getByRole("img", { name: "Preptable" })).toBeVisible();
     await page.screenshot({ path: `test-results/screens/logo_${colorScheme}.png` });
@@ -125,16 +126,18 @@ test("36. the logo greets new students in both themes, and every icon the app na
   }
 });
 
-test("the theme is light or dark: it starts like the phone, then stays until the student changes it", async ({ page }) => {
+test("the theme is light or dark: it starts light, even on a dark phone, then stays until the student changes it", async ({ page }) => {
   const html = page.locator("html");
   await page.emulateMedia({ colorScheme: "dark" });
   await skipSetup(page);
   await page.goto("/settings");
   const theme = page.getByRole("radiogroup", { name: "Theme" });
   await expect(theme.getByRole("radio")).toHaveCount(2);
-  await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
-  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(theme.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(html).toHaveAttribute("data-theme", "light");
 
+  await theme.getByText("Dark").click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
