@@ -3,7 +3,7 @@ import { en } from "../lib/en";
 import { fr } from "../lib/fr";
 import { samplePlan, type Level } from "../lib/samplePlan";
 
-const APP = "https://preptable.appwrite.network";
+const APP = "https://app.preptablo.com";
 
 for (const [path, t] of [["/", en], ["/fr", fr]] as const)
   for (const width of [360, 768, 1200, 1280])

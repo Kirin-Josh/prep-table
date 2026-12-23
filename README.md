@@ -96,7 +96,9 @@ The chat bubble on every screen of the app (**Send feedback**, `components/Feedb
 
 Both functions (`ai-gateway`, `billing`) build on Appwrite from the GitHub branch: each one installs the workspace with pnpm and bundles itself (its entrypoint is `functions/<name>/dist/main.js`). A push doesn't redeploy them; start a new deployment from the branch.
 
-The app runs at https://preptable.appwrite.network on Appwrite Sites (site `preptable`), built from the `m6-free-ai` branch with `STATIC_EXPORT=1`, which writes plain files to `apps/web/out`. It isn't linked to GitHub: a push doesn't update it, so start a new deployment each time.
+The website runs at https://preptablo.com (site `getpreptable`; www.preptablo.com forwards there) and the app at https://app.preptablo.com (site `preptable`). The domain's DNS is managed in Appwrite (Organization > Domains); it was bought at LWS with its nameservers set to `ns1.appwrite.zone` and `ns2.appwrite.zone`. The old addresses, https://getpreptable.appwrite.network and https://preptable.appwrite.network, still work: students who never signed in keep their timetable in the browser at the address they used. Sign-in is allowed from localhost, preptable.appwrite.network and app.preptablo.com (Appwrite's free plan allows three web platforms).
+
+The app is built from the `m6-free-ai` branch with `STATIC_EXPORT=1`, which writes plain files to `apps/web/out`. It isn't linked to GitHub: a push doesn't update it, so start a new deployment each time.
 
 ## Connect Appwrite (M2)
 

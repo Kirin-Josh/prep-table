@@ -1,4 +1,4 @@
-export const APP_URL = "https://preptable.appwrite.network";
+export const APP_URL = "https://app.preptablo.com";
 /** Where this site itself is hosted; used in sharing images and language links. Set it when building for the web. */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001";
 /** Shown in the footer once it is filled in. */
