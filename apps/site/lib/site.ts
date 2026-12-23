@@ -1,4 +1,6 @@
 export const APP_URL = "https://app.preptablo.com";
+/** The website moved from getpreptable.appwrite.network to preptablo.com: the old address sends each page to the same page there. */
+export const movedScript = `(function(){if(location.hostname==="getpreptable.appwrite.network")location.replace("https://preptablo.com"+location.pathname+location.search+location.hash)})()`;
 /** Where this site itself is hosted; used in sharing images and language links. Set it when building for the web. */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001";
 /** Shown in the footer once it is filled in. */

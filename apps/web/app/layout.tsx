@@ -6,6 +6,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { Providers } from "@/components/Providers";
 import { languageBootScript } from "@/lib/language";
 import { themeBootScript } from "@/lib/theme";
+import { movedBootScript } from "@/lib/moved";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -36,7 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale === "en" ? "en-GB" : locale} className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript + ";" + languageBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: movedBootScript + ";" + themeBootScript + ";" + languageBootScript }} />
       </head>
       <body>
         <NextIntlClientProvider>
