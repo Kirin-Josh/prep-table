@@ -83,7 +83,7 @@ const complete = (ref: string) => np.txs.set(theirs(ref), { ...np.txs.get(theirs
 describe("billing", () => {
   it("starts a payment: the right amount and channel, the number as Notch Pay wants it", async () => {
     const ref = await startWeek();
-    expect(np.charges).toEqual([{ reference: ref, amount: 700, phone: "+237670000000", operator: "mtn", description: "Preptable Plus, 1 week" }]);
+    expect(np.charges).toEqual([{ reference: ref, amount: 700, phone: "+237670000000", operator: "mtn", description: "Preptablo Plus, 1 week" }]);
     expect(mem.payments.get(ref)).toMatchObject({ userId: "u1", product: "week", amount: 700, status: "pending", providerRef: `trx.test_${ref.slice(3)}` });
   });
 

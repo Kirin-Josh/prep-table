@@ -41,7 +41,7 @@ describe("sign-in by emailed code", () => {
     const t = setup();
     expect((await sendCode({ email: " Ama@Example.com ", locale: "fr" }, t.d)).status).toBe(200);
     expect(t.mails[0]!.to).toBe("ama@example.com");
-    expect(t.mails[0]!.subject).toBe("Ton code Preptable : 123456");
+    expect(t.mails[0]!.subject).toBe("Ton code Preptablo : 123456");
     expect(t.mails[0]!.text).toContain("123456");
     // The code isn't stored as it is.
     expect(JSON.stringify([...t.rows.values()])).not.toContain("123456");

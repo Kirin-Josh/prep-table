@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/manifest.webmanifest",
     applicationName: t("name"),
     appleWebApp: { capable: true, title: t("name"), statusBarStyle: "default" },
-    icons: { icon: "/icons/preptable-icon.svg", apple: "/icons/preptable-apple-180.png" },
+    icons: { icon: "/icons/preptablo-icon.svg", apple: "/icons/preptablo-apple-180.png" },
     formatDetection: { telephone: false },
   };
 }

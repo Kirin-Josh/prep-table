@@ -1,6 +1,6 @@
 /**
  * Sign-in by emailed code. Appwrite's own sign-in emails come from a shared server and often don't arrive, and
- * its custom sender needs a paid plan, so this function sends a 6-digit code from Preptable's Gmail instead.
+ * its custom sender needs a paid plan, so this function sends a 6-digit code from Preptablo's Gmail instead.
  * - `sendCode` {email, locale}: emails a code that works for 10 minutes.
  * - `verifyCode` {email, code}: the right code gives a one-minute Appwrite token, which the app turns into a session.
  * Limits: one code a minute and 5 a day per address, CODES_PER_DAY for everyone, 5 tries per code.
@@ -56,12 +56,12 @@ function emailOf(v: unknown): string | null {
 
 const TEXT = {
   en: (code: string) => ({
-    subject: `Your Preptable code: ${code}`,
-    text: `Your Preptable sign-in code is ${code}.\n\nType it in the app within ${CODE_MINUTES} minutes. If you didn't ask for it, ignore this email: nobody can sign in without the code.\n\nPreptable`,
+    subject: `Your Preptablo code: ${code}`,
+    text: `Your Preptablo sign-in code is ${code}.\n\nType it in the app within ${CODE_MINUTES} minutes. If you didn't ask for it, ignore this email: nobody can sign in without the code.\n\nPreptablo`,
   }),
   fr: (code: string) => ({
-    subject: `Ton code Preptable : ${code}`,
-    text: `Ton code de connexion Preptable est ${code}.\n\nSaisis-le dans l’app dans les ${CODE_MINUTES} minutes. Si tu ne l’as pas demandé, ignore cet e-mail : personne ne peut se connecter sans le code.\n\nPreptable`,
+    subject: `Ton code Preptablo : ${code}`,
+    text: `Ton code de connexion Preptablo est ${code}.\n\nSaisis-le dans l’app dans les ${CODE_MINUTES} minutes. Si tu ne l’as pas demandé, ignore cet e-mail : personne ne peut se connecter sans le code.\n\nPreptablo`,
   }),
 };
 

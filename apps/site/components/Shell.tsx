@@ -26,7 +26,7 @@ export function metadataOf(lang: Lang): Metadata {
     title,
     description,
     alternates: { canonical: pathOf(lang), languages: { en: "/", fr: "/fr", "x-default": "/" } },
-    openGraph: { type: "website", siteName: "Preptable", title, description, url: pathOf(lang), locale: lang === "fr" ? "fr_FR" : "en_GB", images },
+    openGraph: { type: "website", siteName: "Preptablo", title, description, url: pathOf(lang), locale: lang === "fr" ? "fr_FR" : "en_GB", images },
     twitter: { card: "summary_large_image", title, description, images },
     icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
   };

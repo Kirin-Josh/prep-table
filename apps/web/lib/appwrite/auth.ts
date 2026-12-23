@@ -37,7 +37,7 @@ export class CodeFailure extends Error {
   }
 }
 
-/** Asks the `billing` function, which sends codes from Preptable's Gmail (Appwrite's own emails often don't arrive). */
+/** Asks the `billing` function, which sends codes from Preptablo's Gmail (Appwrite's own emails often don't arrive). */
 async function codeRequest(body: object): Promise<Record<string, unknown>> {
   if (!navigator.onLine) throw new CodeFailure("offline");
   const { mod, client } = await appwrite();

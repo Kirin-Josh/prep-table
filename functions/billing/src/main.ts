@@ -82,7 +82,7 @@ export default async ({ req, res, log, error }: Ctx) => {
         codes: appwriteCodes(db, databaseId),
         users: appwriteUsers(new Users(client)),
         mail: async (to: string, subject: string, text: string) => {
-          await mailer.sendMail({ from: `Preptable <${user}>`, to, subject, text });
+          await mailer.sendMail({ from: `Preptablo <${user}>`, to, subject, text });
         },
         now: () => Date.now(),
         log,

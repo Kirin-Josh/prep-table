@@ -8,7 +8,7 @@ export function Header({ lang }: { lang: Lang }) {
   return (
     <header>
       <div className="wrap">
-        <a href="#top" aria-label="Preptable">
+        <a href="#top" aria-label="Preptablo">
           <svg className="lg-full" aria-hidden="true">
             <use href="#logo" />
           </svg>

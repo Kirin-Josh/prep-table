@@ -41,7 +41,7 @@ export interface Answer {
 }
 
 const json = (status: number, body: object): Answer => ({ status, body });
-const DESCRIPTION = { week: "Preptable Plus, 1 week", month: "Preptable Plus, 1 month", exam_pass: "Preptable exam pass, 6 weeks" } as const;
+const DESCRIPTION = { week: "Preptablo Plus, 1 week", month: "Preptablo Plus, 1 month", exam_pass: "Preptablo exam pass, 6 weeks" } as const;
 
 export const newReference = () => `pt_${randomBytes(16).toString("hex")}`;
 

@@ -1,4 +1,4 @@
-# Preptable (Student Timetable App): Build Specification
+# Preptablo (Student Timetable App): Build Specification
 
 Version 2.1 (full-stack web, PWA, with AI features and a paid plan). Supersedes the v1.0 single-file prototype spec.
 Status: ready to build. Owner: Kirin.
@@ -699,7 +699,7 @@ Activation (timetable created), sign-up rate, taster usage per feature, upsell v
 ## 12. Auth
 
 - Optional. The app is fully usable signed out.
-- Methods: Google OAuth, and a 6-digit code emailed from Preptable's Gmail by the `billing` function (Appwrite's shared mail server often doesn't deliver; its own SMTP needs a paid plan). Phone OTP later.
+- Methods: Google OAuth, and a 6-digit code emailed from Preptablo's Gmail by the `billing` function (Appwrite's shared mail server often doesn't deliver; its own SMTP needs a paid plan). Phone OTP later.
 - Signed-in state: Appwrite session; the client SDK only from the browser. No secrets in the web app.
 - AI features and Plus need an account (anonymous use keeps all non-AI features).
 - Server-side work (reminders, cleanup, AI, billing) runs in Appwrite Functions with an API key scoped to the `timetable` database.

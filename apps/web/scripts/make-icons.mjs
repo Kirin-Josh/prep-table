@@ -1,4 +1,4 @@
-// Makes every app icon from the logo, public/icons/preptable-horizontal.svg: node scripts/make-icons.mjs
+// Makes every app icon from the logo, public/icons/preptablo-horizontal.svg: node scripts/make-icons.mjs
 // Draws them in a browser (Playwright; set PW_CHANNEL=chrome to use installed Chrome).
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const icons = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "icons");
-const logo = readFileSync(join(icons, "preptable-horizontal.svg"), "utf8");
+const logo = readFileSync(join(icons, "preptablo-horizontal.svg"), "utf8");
 const mark = /<path fill="#2E2F8F" d="([^"]+)"\/><circle cx="(\d+)" cy="(\d+)" r="(\d+)" fill="(#\w+)"\/>/.exec(logo);
-if (!mark) throw new Error("The symbol wasn't found in preptable-horizontal.svg");
+if (!mark) throw new Error("The symbol wasn't found in preptablo-horizontal.svg");
 const [, d, cx, cy, r, orange] = mark;
 
 /** The symbol is 180 × 222 around (128, 129). `height` is its share of the icon's height. */
@@ -22,16 +22,16 @@ function svg({ height, radius = 0, tile = "#FFFFFF", ink = "#2E2F8F", dot = oran
 }
 
 const rounded = svg({ height: 0.68, radius: 22 });
-writeFileSync(join(icons, "preptable-icon.svg"), rounded);
+writeFileSync(join(icons, "preptablo-icon.svg"), rounded);
 
 const files = [
-  ["preptable-192.png", 192, rounded],
-  ["preptable-512.png", 512, rounded],
+  ["preptablo-192.png", 192, rounded],
+  ["preptablo-512.png", 512, rounded],
   // Android cuts this to a circle or other shape: the symbol stays inside the middle 80 %.
-  ["preptable-maskable-512.png", 512, svg({ height: 0.56 })],
-  ["preptable-apple-180.png", 180, svg({ height: 0.64 })],
+  ["preptablo-maskable-512.png", 512, svg({ height: 0.56 })],
+  ["preptablo-apple-180.png", 180, svg({ height: 0.64 })],
   // Android's status bar only uses the shape, in one colour.
-  ["preptable-badge-96.png", 96, svg({ height: 0.88, tile: null, ink: "#FFFFFF", dot: "#FFFFFF" })],
+  ["preptablo-badge-96.png", 96, svg({ height: 0.88, tile: null, ink: "#FFFFFF", dot: "#FFFFFF" })],
 ];
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined });

@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Preptable",
+    "name": "Preptablo",
     "description": "Build your weekly class timetable, get reminders and plan your study time."
   },
   "nav": {
@@ -378,7 +378,7 @@
     "timeZone": "Time zone",
     "account": "Account",
     "saved": "Saved.",
-    "plus": "Preptable Plus",
+    "plus": "Preptablo Plus",
     "plusUntil": "Until {date}",
     "plusFree": "Free plan"
   },
@@ -789,11 +789,11 @@
     },
     "quickAdd": {
       "title": "Quick add",
-      "body": "Type a class the way you’d say it, like “Maths Mon 8–10, A12”. Preptable fills in the details."
+      "body": "Type a class the way you’d say it, like “Maths Mon 8–10, A12”. Preptablo fills in the details."
     },
     "add": {
       "title": "Upload your timetable",
-      "body": "Tap + to upload a photo, PDF or Word file of your whole timetable: Preptable reads it and sets out your week. You can also type a class in."
+      "body": "Tap + to upload a photo, PDF or Word file of your whole timetable: Preptablo reads it and sets out your week. You can also type a class in."
     },
     "plan": {
       "title": "Study plan",
@@ -818,7 +818,7 @@
     }
   },
   "plus": {
-    "title": "Preptable Plus",
+    "title": "Preptablo Plus",
     "active": "You have Plus until {date}.",
     "trialActive": "Your free trial of Plus runs until {date}. After that, choose a plan below to keep it.",
     "trialSignInTitle": "Sign in for 30 days of Plus, free",
@@ -853,7 +853,7 @@
     },
     "pay": "Pay {amount}",
     "sending": "Sending…",
-    "privacy": "Payments go through Notch Pay. Preptable doesn’t keep your number.",
+    "privacy": "Payments go through Notch Pay. Preptablo doesn’t keep your number.",
     "waitingTitle": "Approve on your phone",
     "waitingBody": "Your phone will ask you to approve {amount}. Enter your Mobile Money PIN to accept.",
     "noPrompt": {
@@ -882,12 +882,12 @@
     "yes": "Yes, I’m 18 or older",
     "no": "No",
     "switch": "I’m 18 or older (needed to read files and write for you)",
-    "minor": "Reading files and writing for you are only for students 18 and older, so you can type things in yourself. Everything else in Preptable works the same.",
+    "minor": "Reading files and writing for you are only for students 18 and older, so you can type things in yourself. Everything else in Preptablo works the same.",
     "failed": "We couldn’t save your answer. Check your connection and try again."
   },
   "feedback": {
     "title": "Send feedback",
-    "intro": "Tell us what bothers you in Preptable, or what would make it better. We read every message.",
+    "intro": "Tell us what bothers you in Preptablo, or what would make it better. We read every message.",
     "kind": "What is it about?",
     "kinds": {
       "problem": "Something bothers me",
@@ -908,7 +908,7 @@
     "shotAlt": "Screenshot {n}",
     "removeShot": "Remove screenshot {n}",
     "badImage": "That picture couldn’t be opened. Try a screenshot, or a JPG or PNG picture.",
-    "privacy": "Only the Preptable team sees this. It’s sent with your account, so we can email you back, and with your phone’s browser and screen size. Hide anything private in your screenshots.",
+    "privacy": "Only the Preptablo team sees this. It’s sent with your account, so we can email you back, and with your phone’s browser and screen size. Hide anything private in your screenshots.",
     "send": "Send",
     "sending": "Sending…",
     "sentTitle": "Thank you!",

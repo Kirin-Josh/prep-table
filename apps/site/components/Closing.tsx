@@ -17,7 +17,7 @@ export function Closing({ lang }: { lang: Lang }) {
       <footer>
         <div className="wrap">
           <div className="foot">
-            <svg role="img" aria-label="Preptable">
+            <svg role="img" aria-label="Preptablo">
               <use href="#logo" />
             </svg>
             <nav aria-label={t.footer.label}>
@@ -35,7 +35,7 @@ export function Closing({ lang }: { lang: Lang }) {
           </div>
           <div className="foot legal">
             <p>
-              © {new Date().getFullYear()} Preptable. {t.footer.rights}
+              © {new Date().getFullYear()} Preptablo. {t.footer.rights}
             </p>
             {CONTACT_EMAIL && (
               <p>

@@ -110,16 +110,16 @@ test("36. the logo greets new students in both themes, and every icon the app na
   for (const colorScheme of ["light", "dark"] as const) {
     await page.addInitScript((t) => localStorage.setItem("theme", t), colorScheme);
     await page.goto("/setup");
-    await expect(page.getByRole("img", { name: "Preptable" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Preptablo" })).toBeVisible();
     await page.screenshot({ path: `test-results/screens/logo_${colorScheme}.png` });
   }
   const manifest = await (await request.get("/manifest.webmanifest")).json();
   const linked = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((l) => l.map((x) => x.getAttribute("href")!));
   const icons = [...manifest.icons, ...manifest.shortcuts.flatMap((s: { icons: object[] }) => s.icons)].map((i: { src: string }) => i.src);
   expect(linked.length).toBeGreaterThanOrEqual(2);
-  expect(manifest.short_name).toBe("Preptable");
-  await expect(page).toHaveTitle(/Preptable/);
-  for (const src of new Set([...icons, ...linked, "/icons/preptable-badge-96.png"])) {
+  expect(manifest.short_name).toBe("Preptablo");
+  await expect(page).toHaveTitle(/Preptablo/);
+  for (const src of new Set([...icons, ...linked, "/icons/preptablo-badge-96.png"])) {
     const r = await request.get(src);
     expect(r.status(), src).toBe(200);
     expect(r.headers()["content-type"], src).toContain("image/");

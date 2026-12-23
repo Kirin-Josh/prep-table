@@ -1,4 +1,4 @@
-# Preptable
+# Preptablo
 
 Mobile-first PWA for students: weekly timetable, reminders, deadlines and a study plan. See [SPEC.md](SPEC.md).
 
@@ -40,7 +40,7 @@ pnpm e2e                 # §16 checklist at 360 px against the production serve
                          # The exam planner tests need a build with NEXT_PUBLIC_PLUS_FOR_ALL=1; the others run on either plan.
                          # (set PW_CHANNEL=chrome to use installed Chrome instead of Playwright's Chromium)
 node scripts/js-budget.mjs http://localhost:3000/week   # gzipped first-load JS vs the 170 KB budget
-node scripts/make-icons.mjs                             # remake every app icon from public/icons/preptable-horizontal.svg
+node scripts/make-icons.mjs                             # remake every app icon from public/icons/preptablo-horizontal.svg
 ```
 
 ## Website (`apps/site`)

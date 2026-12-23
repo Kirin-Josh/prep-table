@@ -35,7 +35,7 @@ test("40. (Plus) Mobile Money checkout: choose, enter a number, approve on the p
   await page.goto("/plus");
   await expect(page.getByText("During launch, every student has Plus for free")).toBeVisible();
   await page.goto("/plus?test=1");
-  await expect(page.getByRole("heading", { name: "Preptable Plus" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preptablo Plus" })).toBeVisible();
 
   const choose = page.getByRole("radiogroup", { name: "Choose" });
   await expect(choose.getByRole("radio", { name: /1 month\s*2,000 F/ })).toHaveAttribute("aria-checked", "true");
@@ -73,7 +73,7 @@ test("40. (Plus) Mobile Money checkout: choose, enter a number, approve on the p
   await page.screenshot({ path: "test-results/screens/plus_paid.png" });
 
   await page.goto("/profile");
-  await expect(page.getByRole("link", { name: /Preptable Plus\s*Until 8 January/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Preptablo Plus\s*Until 8 January/ })).toBeVisible();
 });
 
 test("41. (Plus) a payment turned down says no money was taken; one still waiting is picked up again later", async ({ page }) => {

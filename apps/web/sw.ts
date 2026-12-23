@@ -60,7 +60,7 @@ interface PushPayload {
 }
 
 self.addEventListener("push", (event) => {
-  let data: PushPayload = { title: "Preptable" };
+  let data: PushPayload = { title: "Preptablo" };
   try {
     data = { ...data, ...(event.data?.json() as PushPayload) };
   } catch {
@@ -71,8 +71,8 @@ self.addEventListener("push", (event) => {
       body: data.body,
       tag: data.tag,
       data: { url: data.url ?? "/week" },
-      icon: "/icons/preptable-192.png",
-      badge: "/icons/preptable-badge-96.png",
+      icon: "/icons/preptablo-192.png",
+      badge: "/icons/preptablo-badge-96.png",
     }),
   );
 });
