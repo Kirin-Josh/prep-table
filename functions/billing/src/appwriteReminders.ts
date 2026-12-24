@@ -1,12 +1,13 @@
-/** `push_subscriptions` and `reminder_log`, and what a student's reminders need, in Appwrite (SPEC §10.2). */
+/** `push_subscriptions`, `reminder_queue` and `reminder_log`, and what a student's reminders need, in Appwrite (SPEC §10.2). */
 import { createHash } from "node:crypto";
 import { Permission, Query, Role, type TablesDB } from "node-appwrite";
 import { classSchema, profileSchema, taskSchema, type Class, type Task } from "@timetable/core";
 import type { Subscriptions } from "./handler";
-import type { PushSubscriptionRow, ReminderStore } from "./reminders";
+import type { PushSubscriptionRow, QueuedReminder, ReminderStore } from "./reminders";
 
 const SUBS = "push_subscriptions";
 const LOG = "reminder_log";
+const QUEUE = "reminder_queue";
 const code = (e: unknown) => (e as { code?: number }).code;
 const PAGE = 500;
 
@@ -26,6 +27,21 @@ async function all(db: TablesDB, databaseId: string, tableId: string, queries: s
     cursor = (res.rows[res.rows.length - 1] as Row).$id;
   }
 }
+
+/** The log row's id for a reminder: a second try at the same one is a 409. */
+export const logId = (userId: string, key: string) => `rl_${createHash("sha256").update(`${userId}|${key}`).digest("hex").slice(0, 33)}`;
+/** The queue row's id for a reminder: planning it again finds the same row. */
+export const queueId = (userId: string, key: string) => `rq_${createHash("sha256").update(`${userId}|${key}`).digest("hex").slice(0, 33)}`;
+
+const toQueued = (r: Row): QueuedReminder => ({
+  id: r.$id,
+  userId: String(r.userId),
+  sendAt: Number(r.sendAt),
+  tag: String(r.tag),
+  title: String(r.title),
+  body: String(r.body),
+  url: String(r.url),
+});
 
 const fields = (r: Row) => Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith("$")));
 
@@ -54,8 +70,8 @@ export function appwriteSubscriptions(db: TablesDB, databaseId: string): Subscri
 
 export function appwriteReminderStore(db: TablesDB, databaseId: string): ReminderStore {
   return {
-    async subscriptions() {
-      return (await all(db, databaseId, SUBS, [])).map((r) => ({
+    async subscriptions(userId) {
+      return (await all(db, databaseId, SUBS, userId ? [Query.equal("userId", userId)] : [])).map((r) => ({
         id: r.$id,
         userId: String(r.userId),
         endpoint: String(r.endpoint),
@@ -96,7 +112,7 @@ export function appwriteReminderStore(db: TablesDB, databaseId: string): Reminde
     },
     async logOnce(userId, key, now) {
       // One row per reminder; its id comes from the reminder, so a second try is a 409.
-      const rowId = `rl_${createHash("sha256").update(`${userId}|${key}`).digest("hex").slice(0, 33)}`;
+      const rowId = logId(userId, key);
       try {
         // The key is "kind:refId:occurrence" (reminderKey), or "plusEnd:<when Plus ends>".
         const [kind = "", refId = "", ...rest] = key.split(":");
@@ -107,6 +123,31 @@ export function appwriteReminderStore(db: TablesDB, databaseId: string): Reminde
         if (code(e) === 409) return false;
         throw e;
       }
+    },
+    async sent(userId, tags) {
+      const ids = new Map(tags.map((t) => [logId(userId, t), t]));
+      const out = new Set<string>();
+      const list = [...ids.keys()];
+      for (let i = 0; i < list.length; i += 100) {
+        for (const r of await all(db, databaseId, LOG, [Query.equal("$id", list.slice(i, i + 100)), Query.select(["$id"])])) out.add(ids.get(r.$id)!);
+      }
+      return out;
+    },
+    async queued(userId) {
+      return (await all(db, databaseId, QUEUE, userId ? [Query.equal("userId", userId)] : [])).map(toQueued);
+    },
+    async due(until) {
+      const res = await db.listRows({ databaseId, tableId: QUEUE, queries: [Query.lessThanEqual("sendAt", until), Query.orderAsc("sendAt"), Query.limit(PAGE)], total: false });
+      return (res.rows as unknown as Row[]).map(toQueued);
+    },
+    async putQueued(q) {
+      const { id, ...data } = q;
+      await db.upsertRow({ databaseId, tableId: QUEUE, rowId: id, data, permissions: [] });
+    },
+    async deleteQueued(id) {
+      await db.deleteRow({ databaseId, tableId: QUEUE, rowId: id }).catch((e: unknown) => {
+        if (code(e) !== 404) throw e;
+      });
     },
     async pruneLog(before) {
       for (const r of await all(db, databaseId, LOG, [Query.lessThan("sentAt", before)])) {

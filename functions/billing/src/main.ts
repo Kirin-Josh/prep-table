@@ -1,17 +1,17 @@
 /**
  * Appwrite Function entry point: `billing` (SPEC §11.5). Variables: see .env.example.
  * Anyone may call it (Notch Pay's webhook has no account); start, check and (un)subscribe need a signed-in
- * student, the webhook needs Notch Pay's signature. Appwrite's schedule (every minute) sends reminders (§10.2).
+ * student, the webhook needs Notch Pay's signature. The timer (every minute) sends reminders (§10.2).
  */
 import { Client, TablesDB, Users } from "node-appwrite";
 import nodemailer from "nodemailer";
 import webpush from "web-push";
-import { appwriteReminderStore, appwriteSubscriptions } from "./appwriteReminders";
+import { appwriteReminderStore, appwriteSubscriptions, queueId } from "./appwriteReminders";
 import { appwriteCodes, appwriteUsers } from "./appwriteSignin";
 import { appwriteStore } from "./appwriteStore";
 import { cronOk, handle } from "./handler";
 import { notchPay } from "./notchpay";
-import { sendReminders } from "./reminders";
+import { planReminders, reminderTick, type ReminderDeps } from "./reminders";
 import { sendCode, verifyCode } from "./signin";
 
 interface Ctx {
@@ -37,30 +37,10 @@ export default async ({ req, res, log, error }: Ctx) => {
     return res.json({ error: "cron_secret" }, 401);
   }
   if (req.headers["x-appwrite-trigger"] === "schedule" || cron !== undefined) {
-    const vapid = vapidDetails();
-    if (!vapid) return res.json({ skipped: "no VAPID keys" });
+    if (!vapidDetails()) return res.json({ skipped: "no VAPID keys" });
     try {
-      const r = await sendReminders({
-        store: appwriteReminderStore(db, databaseId),
-        send: async (s, message) => {
-          try {
-            const sent = await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(message), {
-              vapidDetails: vapid,
-              TTL: 15 * 60, // a reminder 15 minutes late is no use
-              timeout: 8_000,
-            });
-            return sent.statusCode;
-          } catch (e) {
-            const status = (e as { statusCode?: number }).statusCode;
-            if (status) return status;
-            throw e;
-          }
-        },
-        now: () => Date.now(),
-        log,
-        plusForAll: process.env.PLUS_FOR_ALL?.trim() === "1",
-      });
-      if (r.sent) log(`reminders: ${r.sent} sent to ${r.students} students`);
+      const r = await reminderTick(reminderDeps(db, databaseId, log));
+      if (r.sent || r.planned) log(`reminders: ${r.sent} sent${r.planned === undefined ? "" : `, ${r.planned} queued`}`);
       return res.json(r);
     } catch (e) {
       error(`reminders crashed: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
@@ -105,6 +85,7 @@ export default async ({ req, res, log, error }: Ctx) => {
         store: appwriteStore(db, databaseId),
         trial: process.env.TRIAL?.trim() === "1" && process.env.PLUS_FOR_ALL?.trim() !== "1",
         subscriptions: appwriteSubscriptions(db, databaseId),
+        planReminders: vapidDetails() ? async (userId: string) => void (await planReminders(reminderDeps(db, databaseId, log), userId)) : undefined,
         now: () => Date.now(),
         log,
       },
@@ -115,6 +96,32 @@ export default async ({ req, res, log, error }: Ctx) => {
     return res.json({ error: "failed" }, 500);
   }
 };
+
+/** What planning and sending reminders need. */
+function reminderDeps(db: TablesDB, databaseId: string, log: (msg: string) => void): ReminderDeps {
+  const vapid = vapidDetails()!;
+  return {
+    store: appwriteReminderStore(db, databaseId),
+    send: async (s, message) => {
+      try {
+        const sent = await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(message), {
+          vapidDetails: vapid,
+          TTL: 15 * 60, // a reminder 15 minutes late is no use
+          timeout: 8_000,
+        });
+        return sent.statusCode;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status) return status;
+        throw e;
+      }
+    },
+    now: () => Date.now(),
+    log,
+    plusForAll: process.env.PLUS_FOR_ALL?.trim() === "1",
+    queueId,
+  };
+}
 
 /** VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (a mailto: address). null until they are set. */
 function vapidDetails(): { subject: string; publicKey: string; privateKey: string } | null {

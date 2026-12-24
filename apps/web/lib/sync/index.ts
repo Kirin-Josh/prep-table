@@ -7,6 +7,7 @@ import { getAccount, getSyncState, syncOnce } from "./engine";
 import { db } from "../db/db";
 
 const FIVE_MINUTES = 5 * 60_000;
+const REMINDER_TABLES = ["classes", "tasks", "profile"];
 
 let tail: Promise<void> = Promise.resolve();
 let queued: Promise<void> | null = null;
@@ -38,7 +39,13 @@ async function once(force: boolean): Promise<void> {
     if (!me) return;
     if (force) await db.meta.put({ key: "sync", value: { ...(await getSyncState()), retryAt: 0 } });
     const { appwriteRemote } = await import("../appwrite/remote");
-    await syncOnce(appwriteRemote, me);
+    // A class, deadline or setting about to go up: the server works out this student's reminders again.
+    const remindersChanged = (await db.outbox.where("table").anyOf(REMINDER_TABLES).count()) > 0;
+    const result = await syncOnce(appwriteRemote, me);
+    if (result === "ok" && remindersChanged && ((await db.meta.get("push"))?.value as { userId?: string } | undefined)?.userId === me.userId) {
+      const { callBilling } = await import("../billing");
+      await callBilling({ action: "plan" }).catch(() => {}); // the hourly plan catches up
+    }
     const { startTrial } = await import("../billing");
     await startTrial(me.userId).catch(() => {}); // asked again at the next sync
     const { refreshPlus } = await import("../plan");

@@ -1,9 +1,10 @@
 /**
- * Payments for Plus (SPEC §11.5). Three requests reach this function:
+ * Payments for Plus (SPEC §11.5). These requests reach this function:
  * - `start` (signed in): records the payment, then Notch Pay sends an approval prompt to the student's phone.
  * - `check` (signed in): the app asks every few seconds whether the student has approved.
  * - Notch Pay's webhook (no account, signed with the webhook secret): tells us a payment changed.
  * - `trial` (signed in): the free Plus trial, once per account, while TRIAL=1 (and Plus isn't open to all).
+ * - `plan` (signed in): the app synced a class, deadline or setting; the student's reminders are worked out again.
  * Whatever the request, the payment's status is read back from Notch Pay before Plus is given.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
@@ -22,6 +23,8 @@ export interface Subscriptions {
 export interface Deps {
   notch: NotchPay | null;
   subscriptions?: Subscriptions;
+  /** Plans the student's reminders again (after their app synced a change). Absent: reminders aren't set up. */
+  planReminders?: (userId: string) => Promise<void>;
   webhookSecret: string;
   store: Store;
   /** TRIAL=1 and PLUS_FOR_ALL empty: new students get the free trial. */
@@ -79,6 +82,10 @@ export async function handle(req: Request, d: Deps): Promise<Answer> {
   }
   if (body.action === "subscribe" || body.action === "unsubscribe") return subscription(req.userId, body, d);
   if (body.action === "trial") return trial(req.userId, d);
+  if (body.action === "plan") {
+    if (d.planReminders) await d.planReminders(req.userId);
+    return json(200, { ok: true });
+  }
   if (!d.notch) return json(503, { error: "not_set_up" });
   if (body.action === "start") return start(req.userId, body, d, d.notch);
   if (body.action === "check" && typeof body.reference === "string") return check(req.userId, body.reference, d, d.notch);
@@ -109,6 +116,8 @@ async function subscription(userId: string, body: Record<string, unknown>, d: De
   const { p256dh, auth } = s?.keys ?? {};
   if (typeof p256dh !== "string" || typeof auth !== "string" || p256dh.length > 200 || auth.length > 64) return json(400, { error: "bad_request" });
   await d.subscriptions.save({ id, userId, endpoint, p256dh, auth, createdAt: d.now() });
+  // The student's next reminders, without waiting for the hourly plan.
+  await d.planReminders?.(userId).catch((e: unknown) => d.log(`plan failed for ${userId}: ${e instanceof Error ? e.message : String(e)}`));
   return json(200, { ok: true });
 }
 

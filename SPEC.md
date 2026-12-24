@@ -257,10 +257,10 @@ db.version(1).stores({   // AI tables can arrive as version(2) in M6
 
 ### 4.4 Appwrite
 
-- Database `timetable`. One collection/table per entity in §4.2 (`profiles`, `classes`, `tasks`, `plan_inputs`, `plans`, `notes`, `topics`, `cards`, `quizzes`, `exam_plans`, `push_subscriptions`, `reminder_log`, `entitlements`, `ai_usage`, `ai_cache`, `payments`, `referrals`, `upsells`).
+- Database `timetable`. One collection/table per entity in §4.2 (`profiles`, `classes`, `tasks`, `plan_inputs`, `plans`, `notes`, `topics`, `cards`, `quizzes`, `exam_plans`, `push_subscriptions`, `reminder_queue`, `reminder_log`, `entitlements`, `ai_usage`, `ai_cache`, `payments`, `referrals`, `upsells`).
 - Storage bucket `uploads`: images and PDFs ≤ 10 MB, owner-only, originals deleted after 30 days (extracted text is kept in `Note.text`).
 - Row/document-level security ON. Each record created with read/update/delete for `Role.user(userId)` only.
-- `push_subscriptions`, `reminder_log`, `entitlements`, `ai_usage`, `payments`, `referrals`: readable by the owner, written only by functions (API key). `ai_cache` and `upsells`: functions only, except answers on their way to a student (§11.6).
+- `push_subscriptions`, `reminder_log`, `entitlements`, `ai_usage`, `payments`, `referrals`: readable by the owner, written only by functions (API key). `reminder_queue`: functions only. `ai_cache` and `upsells`: functions only, except answers on their way to a student (§11.6).
 - `feedback` (table and storage bucket, "Send feedback", the chat bubble on every screen): any signed-in student can add, nobody can read back; the owner reads them in the Appwrite console.
 - Indexes: `classes(userId, updatedAt)`, `tasks(userId, updatedAt)`, `tasks(done, dueAt)`, `reminder_log` unique `(userId, refId, kind, occurrence)`.
 - Define everything in `appwrite.json` and deploy with the Appwrite CLI. No hand-made console changes.
@@ -565,9 +565,9 @@ Rule-based; the AI only reads the topics. `packages/core/src/exam.ts`.
 
 1. **Web Push (primary).** After the user enables reminders and signs in: request `Notification` permission → `pushManager.subscribe` with the VAPID public key → store the subscription in `push_subscriptions`.
 2. **Reminder sender** (every minute: Appwrite schedule `* * * * *` on paid plans; on the free plan an outside timer such as cron-job.org calling the function with the header `x-cron-secret`). Built into the `billing` function (free plan: two functions); the app subscribes and unsubscribes through it (`action: "subscribe" | "unsubscribe"`), and it also sends "Your Plus ends tomorrow":
-   - Query users with active subscriptions (paginate).
-   - For each user, compute due reminders using `profile.timeZone` and the rules above (import the shared logic from `packages/core`).
-   - Insert into `reminder_log` first (the unique index prevents duplicates), then send with `web-push`.
+   - **Plan** (on the hour, when a device subscribes, and with `action: "plan"`, which the app sends after a sync that uploaded a class, deadline or profile change while reminders are on): for each user with a subscription, compute with `profile.timeZone` and the rules above (shared logic from `packages/core`) every reminder due in the next 125 minutes, each at the first minute it is due, leave out the ones already in `reminder_log`, and keep them in `reminder_queue` (one row per reminder; ids from user + tag; rows that no longer apply are deleted, unchanged ones are not rewritten).
+   - **Send** (every minute): read only the `reminder_queue` rows with `sendAt` ≤ now (usually none: one database read). For each, insert into `reminder_log` first (the unique index prevents duplicates), then send with `web-push`, then delete the row. A row more than 15 minutes late is dropped unsent.
+   - Why: the free plan allows 500,000 database reads a month. Reading every student's data every minute cost about 8,000 reads a day per student and used the month up in 13 days (Dec 2026).
    - On HTTP 404 or 410 from the push service, delete that subscription.
    - Payload: `{ title, body, url, tag }`, where `tag` = refId so repeats collapse.
 3. **In-page fallback:** while the app is open, a 20-second timer shows a toast and a short beep (Web Audio) using the same rules, and checks `reminder_log` locally to avoid double alerts.
